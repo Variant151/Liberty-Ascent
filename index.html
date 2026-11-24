@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#173e4a" />
+    <meta name="description" content="A calm, plain-language starting point for understanding Connecticut benefits notices and finding next steps." />
+    <title>Liberty Ascent — Find your next step</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Liberty Ascent home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
+        <span><strong>Liberty Ascent</strong><small>Clear steps through hard paperwork</small></span>
+      </a>
+      <nav aria-label="Main navigation"><a href="#understand">Understand a notice</a><a href="#find-help">Find support</a><a href="#about">About</a></nav>
+      <a class="state-pill" href="#find-help"><span aria-hidden="true">●</span> Connecticut pilot</a>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> A clearer path starts here</p>
+          <h1>Paperwork can be hard.<br /><em>Your next step can be clear.</em></h1>
+          <p class="hero-lede">Get a plain-language starting point for a benefits notice, see what to look for, and find trusted Connecticut resources.</p>
+          <a class="button button-light" href="#understand">Understand a notice <span aria-hidden="true">↓</span></a>
+          <p class="hero-note"><span aria-hidden="true">✦</span> Your words stay in this browser. Nothing is uploaded.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="sun"></div><div class="ridge ridge-back"></div><div class="ridge ridge-front"></div>
+          <div class="river"></div><div class="river-shine"></div>
+          <span class="art-label label-one">one step at a time</span><span class="art-label label-two">you deserve to understand</span>
+        </div>
+        <div class="hero-bottom"><span>START WITH WHAT YOU HAVE</span><span>Plain language · Trusted sources · Your choice</span></div>
+      </section>
+
+      <section class="notice-section section-wrap" id="understand">
+        <div class="section-intro">
+          <p class="eyebrow eyebrow-dark"><span></span> Notice interpreter · Early preview</p>
+          <h2>Let’s make sense of<br />what they sent you.</h2>
+          <p>Paste the part that’s confusing. We’ll help you spot the decision, any dates or instructions the notice itself mentions, and questions to ask.</p>
+          <div class="privacy-note"><span class="privacy-icon" aria-hidden="true">⌑</span><span><strong>Private by design</strong><br />This preview works on your device. Please remove names, case numbers, addresses, and other details that identify you.</span></div>
+        </div>
+        <div class="interpreter-card">
+          <label for="notice-text">What does the notice say?</label>
+          <p class="field-hint" id="notice-hint">Paste only the paragraphs you need help understanding.</p>
+          <textarea id="notice-text" aria-describedby="notice-hint" placeholder="For example: ‘Your SNAP benefits will end on… You may request a hearing…’" rows="8"></textarea>
+          <div class="form-row"><span id="char-count">0 / 5,000</span><button class="text-button" id="clear-button" type="button">Clear text</button></div>
+          <button class="button button-dark" id="explain-button" type="button">Show me what to look for <span aria-hidden="true">→</span></button>
+          <div class="result" id="result" aria-live="polite" hidden></div>
+        </div>
+      </section>
+
+      <section class="next-section">
+        <div class="section-wrap">
+          <div class="next-heading"><div><p class="eyebrow eyebrow-dark"><span></span> You have options</p><h2>A good next step is<br />one you understand.</h2></div><p>Start with the notice. Keep the envelope. Ask questions. You don’t have to figure it all out at once.</p></div>
+          <div class="steps-grid">
+            <article class="step-card"><span class="step-number">01</span><div class="step-icon" aria-hidden="true">⌕</div><h3>Find the decision</h3><p>Look for what changed, why the agency says it changed, and when it takes effect.</p></article>
+            <article class="step-card"><span class="step-number">02</span><div class="step-icon" aria-hidden="true">◷</div><h3>Check every date</h3><p>Notice dates can affect your options. Verify the deadline and how to respond in your own notice.</p></article>
+            <article class="step-card"><span class="step-number">03</span><div class="step-icon" aria-hidden="true">↗</div><h3>Ask for support</h3><p>Contact the agency or a legal aid group if a decision, deadline, or next step is unclear.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="resources section-wrap" id="find-help">
+        <div class="resources-title"><p class="eyebrow eyebrow-dark"><span></span> Connecticut starting points</p><h2>Helpful places<br />to turn next.</h2><p>These official and community resources can help you confirm information and find support.</p></div>
+        <div class="resource-list">
+          <a class="resource-item" href="https://portal.ct.gov/dss/the-office-of-legal-counsel-regulations-and-administrative-hearings/office-of-legal-counsel-regulations-and-administrative-hearings---olcrah/requesting-a-hearing" target="_blank" rel="noreferrer"><span class="resource-icon">↗</span><span><strong>Requesting a DSS hearing</strong><small>Connecticut DSS · Hearing options and timing</small></span><span class="resource-arrow">↗</span></a>
+          <a class="resource-item" href="https://portal.ct.gov/dss/find-benefits-and-support" target="_blank" rel="noreferrer"><span class="resource-icon">⌂</span><span><strong>Find benefits and support</strong><small>Connecticut DSS · Programs and applications</small></span><span class="resource-arrow">↗</span></a>
+          <a class="resource-item" href="https://www.ctlegal.org/get-help" target="_blank" rel="noreferrer"><span class="resource-icon">✳</span><span><strong>Connecticut Legal Services</strong><small>See whether free legal help may be available</small></span><span class="resource-arrow">↗</span></a>
+          <div class="resource-callout"><span aria-hidden="true">☎</span><span><strong>Need to speak with DSS?</strong><small>Connecticut Benefits Center: <a href="tel:18556266632">1-855-626-6632</a></small></span></div>
+        </div>
+      </section>
+
+      <section class="boundary" id="about"><div class="boundary-mark" aria-hidden="true">i</div><div><strong>A helpful starting point, not a legal decision.</strong><p>Liberty Ascent shares general information, not legal advice. Rules depend on the program and your situation. Always check the instructions and dates on your notice, and contact the agency or a qualified advocate to confirm what applies to you.</p></div></section>
+    </main>
+    <footer><a class="brand brand-footer" href="#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><span><strong>Liberty Ascent</strong><small>A clearer path, together.</small></span></a><span class="footer-right">Built with care for Connecticut neighbors <span>·</span> v0.1</span></footer>
+    <script src="app.js"></script>
+  </body>
+</html>
