@@ -509,3 +509,10 @@ interestButtons.forEach((button) => {
 });
 
 refreshInterestTally();
+
+const requestedPath = new URLSearchParams(window.location.search).get('path');
+if (requestedPath === 'benefits' || requestedPath === 'housing') {
+  const option = startingOptions.find((item) => item.value === requestedPath);
+  if (option) option.checked = true;
+  openPath(requestedPath);
+}

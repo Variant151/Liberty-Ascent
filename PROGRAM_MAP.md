@@ -22,6 +22,8 @@
 
 The standalone [Connecticut resource library](resources.html) renders structured records from `resources-data.js`. Records include an ID, name, provider, topic, provider type, description, audience, coverage, access channel, URL, search terms, and an optional `reviewedOn` date. The page filters by topic, provider type, and audience; search and filters run locally. Until a date is recorded, the UI says the review date is not recorded and asks visitors to confirm details with the provider. The initial set includes statewide starting links for food/basic needs, health coverage, housing and utilities, income and work, family and safety, disability/aging, veterans, and immigration/community support. Treat it as a useful statewide starting set, not a complete catalog of every municipal or nonprofit service. Analytics only count an opted-in resource topic opening, not the query.
 
+The **Forms & applications** tab is backed by `forms-data.js`, which stores structured form records separately from service records. It links to the issuing source and may point to a local preparation flow. A preparation packet is not an official form. For the autofill design and form-specific verification requirements, see [FORMS_CATALOG.md](FORMS_CATALOG.md).
+
 ## Shared issue categories
 
 - Applying or getting started

@@ -10,7 +10,7 @@ When enabled, the browser sends only fixed codes:
 | --- | --- |
 | `path_selected` | Which starting path visitors choose |
 | `benefit_match` | Which benefits program and issue categories are selected |
-| `resource_opened` | Which broad resource category people open |
+| `resource_opened` | Which broad resource category or form/preparation link people open (`issue = apply` marks a form-related action) |
 | `notice_helper_opened` | Whether a matched benefits visitor continues to the notice helper |
 | `housing_packet_downloaded` / `housing_packet_printed` | Which housing issue packets people choose to take away |
 
