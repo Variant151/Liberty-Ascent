@@ -18,7 +18,7 @@
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
         <span><strong>Liberty Ascent</strong><small>Clear steps through hard paperwork</small></span>
       </a>
-      <nav aria-label="Main navigation"><a href="#understand">Understand a notice</a><a href="#find-help">Find support</a><a href="#about">About</a></nav>
+      <nav aria-label="Main navigation"><a href="#start-here">Start here</a><a href="#find-help">Find support</a><a href="#about">About</a></nav>
       <a class="state-pill" href="#find-help"><span aria-hidden="true">●</span> Connecticut pilot</a>
     </header>
 
@@ -27,8 +27,8 @@
         <div class="hero-copy">
           <p class="eyebrow"><span></span> A clearer path starts here</p>
           <h1>Paperwork can be hard.<br /><em>Your next step can be clear.</em></h1>
-          <p class="hero-lede">Get a plain-language starting point for a benefits notice, see what to look for, and find trusted Connecticut resources.</p>
-          <a class="button button-light" href="#understand">Understand a notice <span aria-hidden="true">↓</span></a>
+          <p class="hero-lede">A calm place to sort out what’s happening, find the right support, and take one next step at a time.</p>
+          <a class="button button-light" href="#start-here">Find my next step <span aria-hidden="true">↓</span></a>
           <p class="hero-note"><span aria-hidden="true">✦</span> Your words stay in this browser. Nothing is uploaded.</p>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -39,10 +39,25 @@
         <div class="hero-bottom"><span>START WITH WHAT YOU HAVE</span><span>Plain language · Trusted sources · Your choice</span></div>
       </section>
 
-      <section class="notice-section section-wrap" id="understand">
+      <section class="first-step section-wrap" id="start-here" aria-labelledby="first-step-title">
+        <div class="first-step-card">
+          <div class="first-step-copy"><p class="eyebrow eyebrow-dark"><span></span> Start wherever you are</p><h2 id="first-step-title">What’s weighing on you today?</h2><p>You don’t need to know the right words or have your paperwork ready. Choose the closest fit. We’ll take it one step at a time.</p></div>
+          <fieldset class="path-choices"><legend>Choose one starting point</legend>
+            <label class="path-choice"><input type="radio" name="starting-path" value="benefits"><span class="path-choice-icon" aria-hidden="true">✉</span><span><strong>A benefits letter or notice</strong><small>Understand what it says and what to look for.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
+            <label class="path-choice"><input type="radio" name="starting-path" value="housing"><span class="path-choice-icon" aria-hidden="true">⌂</span><span><strong>Housing, eviction, or repairs</strong><small>Organize the situation and find housing help.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
+            <label class="path-choice"><input type="radio" name="starting-path" value="unsure"><span class="path-choice-icon" aria-hidden="true">⋯</span><span><strong>I’m not sure yet</strong><small>That’s okay. We’ll help you find a place to begin.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
+          </fieldset>
+          <p class="intake-privacy">No account. No paperwork required to start. Your answers stay on this device.</p>
+          <button class="button button-dark first-step-button" id="start-path" type="button" disabled>Show me a next step <span aria-hidden="true">→</span></button>
+          <p class="intake-error" id="intake-error" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="notice-section section-wrap" id="understand" hidden>
         <div class="section-intro">
-          <p class="eyebrow eyebrow-dark"><span></span> Notice interpreter · Early preview</p>
+          <p class="eyebrow eyebrow-dark"><span></span> Your next step · Benefits notice</p>
           <h2>Let’s make sense of<br />what they sent you.</h2>
+          <button class="text-button change-path" type="button">← Choose a different starting point</button>
           <p>Paste the part that’s confusing. We’ll help you spot the decision, any dates or instructions the notice itself mentions, and questions to ask.</p>
           <div class="privacy-note"><span class="privacy-icon" aria-hidden="true">⌑</span><span><strong>Private by design</strong><br />This preview works on your device. Please remove names, case numbers, addresses, and other details that identify you.</span></div>
         </div>
@@ -65,17 +80,17 @@
           <div class="form-row"><span id="char-count">0 / 5,000</span><button class="text-button" id="clear-button" type="button">Clear all</button></div>
           <button class="button button-dark" id="explain-button" type="button">Show me what to look for <span aria-hidden="true">→</span></button>
           <div class="result" id="result" aria-live="polite" hidden></div>
-          <p class="builder-link"><a href="#prepare-response">Need to respond? Open the response builder ↗</a></p>
+          <p class="builder-link"><button class="text-button" id="open-response-builder" type="button">Need help preparing a response? Continue to the next step</button></p>
         </div>
       </section>
 
-      <section class="response-section section-wrap" id="prepare-response">
+      <section class="response-section section-wrap" id="prepare-response" hidden>
         <div class="response-heading">
-          <div><p class="eyebrow eyebrow-dark"><span></span> Response builder · Connecticut</p><h2>Prepare a response<br />you can review.</h2></div>
+          <div><p class="eyebrow eyebrow-dark"><span></span> Your next step · Connecticut</p><h2>Get your situation<br />ready for help.</h2><button class="text-button change-path" type="button">← Choose a different starting point</button></div>
           <p>Choose what you’re responding to. Liberty Ascent will only create a draft when it has a source-backed route. It will never submit or sign anything for you.</p>
         </div>
         <div class="response-card">
-          <div class="field response-route-field">
+          <div class="field response-route-field" id="response-route-field">
             <label for="response-type">What kind of response are you looking for?</label>
             <select id="response-type">
               <option value="">Choose a path</option>
@@ -149,6 +164,8 @@
           </div>
         </div>
       </section>
+
+      <section class="not-sure-section section-wrap" id="not-sure-help" hidden><div class="not-sure-card"><p class="eyebrow eyebrow-dark"><span></span> You can begin anywhere</p><h2>Let’s find the right kind of help.</h2><p>You can start with a letter or notice, housing concern, or a trusted Connecticut support organization. You don’t have to solve everything today.</p><div><button class="button button-dark" type="button" data-open-path="benefits">I have a benefits letter</button><button class="button button-outline" type="button" data-open-path="housing">I need housing help</button></div><a href="#find-help">Browse Connecticut support resources ↓</a><br /><button class="text-button change-path" type="button">← Change my starting point</button></div></section>
 
       <section class="next-section">
         <div class="section-wrap">

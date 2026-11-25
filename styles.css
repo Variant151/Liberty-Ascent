@@ -97,6 +97,34 @@ img, svg { max-width: 100%; }
 .hero-bottom span:first-child { font-weight: 700; }
 
 .section-wrap { width: min(var(--content), calc(100% - 48px)); margin-inline: auto; }
+.first-step { position: relative; z-index: 2; margin-top: -42px; padding-bottom: 48px; }
+.first-step-card, .not-sure-card { max-width: 820px; margin-inline: auto; padding: clamp(24px, 5vw, 52px); border: 1px solid rgb(24 59 69 / 8%); border-radius: 28px; background: var(--paper); box-shadow: 0 22px 60px rgb(16 47 57 / 16%); }
+.first-step-copy { max-width: 620px; margin: 0 auto 28px; text-align: center; }
+.first-step-copy .eyebrow { justify-content: center; }
+.first-step-copy h2, .not-sure-card h2 { margin-bottom: 10px; font-size: clamp(30px, 4vw, 43px); }
+.first-step-copy > p:last-child, .not-sure-card > p:not(.eyebrow) { margin: 0; color: var(--ink-soft); }
+.path-choices { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+.path-choices legend { margin-bottom: 11px; color: var(--ink); font-size: 12px; font-weight: 700; }
+.path-choice { position: relative; display: grid; grid-template-columns: 42px 1fr 24px; align-items: center; gap: 13px; min-height: 74px; padding: 12px 16px; border: 1px solid #d9dfd8; border-radius: 15px; background: #fff; cursor: pointer; transition: border-color .2s, background .2s, box-shadow .2s, transform .2s; }
+.path-choice:hover { transform: translateY(-1px); border-color: #91aaa0; box-shadow: 0 8px 22px rgb(23 62 74 / 7%); }
+.path-choice:has(input:checked) { border-color: #477968; background: #eff5ef; box-shadow: 0 0 0 2px rgb(71 121 104 / 12%); }
+.path-choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.path-choice:has(input:focus-visible) { outline: 3px solid #cc842d; outline-offset: 3px; }
+.path-choice-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 13px; color: var(--rust); background: #f8eadb; font-size: 19px; }
+.path-choice:nth-of-type(3) .path-choice-icon { color: #3c6570; background: #e7eff0; }
+.path-choice strong, .path-choice small { display: block; }
+.path-choice strong { color: var(--navy); font-size: 14px; }
+.path-choice small { margin-top: 2px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.path-check { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid #c6cec6; border-radius: 50%; color: transparent; font-size: 12px; }
+.path-choice:has(input:checked) .path-check { border-color: #477968; color: white; background: #477968; }
+.intake-privacy { margin: 17px 0 12px; color: var(--muted); font-size: 11px; text-align: center; }
+.first-step-button { display: flex; width: min(100%, 360px); margin: 0 auto; border-radius: 13px; }
+.intake-error { min-height: 1.4em; margin: 7px 0 0; color: var(--rust-dark); font-size: 11px; text-align: center; }
+.change-path { margin-top: 13px; }
+.not-sure-section { padding-bottom: 50px; }
+.not-sure-card { max-width: 750px; box-shadow: var(--shadow-small); }
+.not-sure-card > div { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 12px; }
+.not-sure-card > a { display: inline-block; margin: 8px 0; font-size: 13px; }
 .notice-section { display: grid; grid-template-columns: .78fr 1.22fr; align-items: start; gap: clamp(40px, 8vw, 105px); padding-block: 100px; }
 .section-intro { position: sticky; top: 35px; padding-top: 8px; }
 h2 { margin-bottom: 17px; color: var(--navy); font-size: clamp(32px, 4vw, 47px); font-weight: 600; letter-spacing: -.04em; line-height: 1.13; }
@@ -244,6 +272,7 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
   .site-header nav { order: 3; width: 100%; justify-content: center; padding: 7px 0 3px; }
   .hero { min-height: 510px; padding-inline: 6vw; }
   .hero-art { min-height: 310px; }
+  .first-step { margin-top: -28px; }
   .notice-section { grid-template-columns: 1fr; gap: 30px; padding-block: 70px; }
   .section-intro { position: static; max-width: 700px; }
   .privacy-note { max-width: 650px; }
@@ -268,6 +297,13 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
   .hero-bottom { padding: 12px 20px; font-size: 8px; letter-spacing: .04em; }
   .hero-bottom span:last-child { max-width: 55%; text-align: right; }
   .section-wrap { width: min(100% - 32px, var(--content)); }
+  .first-step { margin-top: -22px; padding-bottom: 32px; }
+  .first-step-card, .not-sure-card { padding: 25px 18px; border-radius: 21px; }
+  .path-choice { grid-template-columns: 38px 1fr 21px; gap: 9px; min-height: 70px; padding: 10px; }
+  .path-choice-icon { width: 36px; height: 36px; }
+  .path-choice strong { font-size: 12px; }
+  .path-choice small { font-size: 10px; }
+  .not-sure-card > div { display: grid; }
   .notice-section { gap: 23px; padding-block: 55px; }
   h2 { font-size: 34px; }
   .interpreter-card, .response-card { padding: 20px 16px; border-radius: 14px; }

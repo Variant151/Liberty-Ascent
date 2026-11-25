@@ -93,6 +93,7 @@ explainButton.addEventListener('click', () => {
 });
 
 const responseType = document.querySelector('#response-type');
+const responseRouteField = document.querySelector('#response-route-field');
 const dssBuilder = document.querySelector('#dss-builder');
 const unemploymentRoute = document.querySelector('#unemployment-route');
 const housingRoute = document.querySelector('#housing-route');
@@ -100,6 +101,11 @@ const otherRoute = document.querySelector('#other-route');
 const routeMessage = document.querySelector('#route-message');
 const draftPreview = document.querySelector('#draft-preview');
 const formStatus = document.querySelector('#form-status');
+const noticeSection = document.querySelector('#understand');
+const responseSection = document.querySelector('#prepare-response');
+const notSureSection = document.querySelector('#not-sure-help');
+const startingOptions = [...document.querySelectorAll('input[name="starting-path"]')];
+const startPathButton = document.querySelector('#start-path');
 const draftFields = [
   '#letter-name', '#letter-id', '#letter-address', '#letter-phone', '#letter-date',
   '#letter-decision', '#letter-reason', '#letter-request',
@@ -112,6 +118,50 @@ function valueOf(selector) {
 function placeholder(value, hint) {
   return value || `[${hint}]`;
 }
+
+function openPath(path) {
+  noticeSection.hidden = path !== 'benefits';
+  responseSection.hidden = path !== 'housing';
+  notSureSection.hidden = path !== 'unsure';
+  responseRouteField.hidden = path === 'housing';
+  if (path === 'housing') {
+    responseType.value = 'housing';
+    responseRouteField.hidden = true;
+    showRoute();
+  }
+  const destination = path === 'benefits' ? noticeSection : path === 'housing' ? responseSection : notSureSection;
+  destination.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+startingOptions.forEach((option) => option.addEventListener('change', () => {
+  startPathButton.disabled = false;
+  document.querySelector('#intake-error').textContent = '';
+}));
+startPathButton.addEventListener('click', () => {
+  const selected = startingOptions.find((option) => option.checked);
+  if (!selected) {
+    document.querySelector('#intake-error').textContent = 'Choose whichever feels closest. You can change your path later.';
+    return;
+  }
+  openPath(selected.value);
+});
+document.querySelectorAll('[data-open-path]').forEach((button) => button.addEventListener('click', () => openPath(button.dataset.openPath)));
+document.querySelectorAll('.change-path').forEach((button) => button.addEventListener('click', () => {
+  noticeSection.hidden = true;
+  responseSection.hidden = true;
+  notSureSection.hidden = true;
+  document.querySelector('#start-here').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+document.querySelector('#open-response-builder').addEventListener('click', () => {
+  responseSection.hidden = false;
+  responseRouteField.hidden = false;
+  responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.querySelectorAll('.builder-link a').forEach((link) => link.addEventListener('click', (event) => {
+  event.preventDefault();
+  responseSection.hidden = false;
+  responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
 
 const housingFields = [
   ['Issue type', '#housing-issue'],
@@ -213,7 +263,10 @@ function showRoute() {
   }
 }
 
-responseType.addEventListener('change', showRoute);
+responseType.addEventListener('change', () => {
+  responseRouteField.hidden = false;
+  showRoute();
+});
 ['#agency-name', '#program-name'].forEach((selector) => {
   document.querySelector(selector).addEventListener('change', () => {
     showRoute();
