@@ -81,6 +81,7 @@
               <option value="">Choose a path</option>
               <option value="dss-hearing">Ask Connecticut DSS for a fair hearing</option>
               <option value="dol-appeal">Appeal a Connecticut unemployment decision</option>
+              <option value="housing">Prepare for a housing or eviction issue</option>
               <option value="other">Something else or I’m not sure</option>
             </select>
           </div>
@@ -106,6 +107,41 @@
 
           <div id="unemployment-route" hidden>
             <div class="route-source"><strong>Connecticut unemployment appeal</strong><p>Connecticut DOL directs claimants to file through ReEmployCT and has different forms and steps for different appeal stages. This starter does not yet autofill DOL forms. Follow the instructions on your decision and DOL’s current claimant appeal page.</p><a href="https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online" target="_blank" rel="noreferrer">Open DOL claimant appeal instructions ↗</a></div>
+          </div>
+
+          <div id="housing-route" hidden>
+            <div class="route-source housing-intro"><strong>Housing and eviction preparation</strong><p>Build a private summary of what happened, dates as written on your papers, documents you have, and questions for a housing attorney or advocate. This tool does not decide your rights, calculate deadlines, or complete/file court forms.</p><p><strong>If you have court papers or a court date, contact a housing lawyer or the court’s self-help resources promptly.</strong> Do not wait for this worksheet to be complete before asking for help.</p></div>
+            <div class="privacy-note response-privacy"><span class="privacy-icon" aria-hidden="true">⌑</span><span><strong>Private on this device</strong><br />Your answers stay in this browser and are not sent to Liberty Ascent. Avoid entering Social Security numbers, bank details, or other highly sensitive information. Clear this page on a shared device.</span></div>
+            <div class="housing-fields">
+              <div class="field"><label for="housing-issue">What is happening?</label><select id="housing-issue"><option value="">Choose if you can</option><option>Eviction notice or notice to quit</option><option>Summons, complaint, or court papers</option><option>Lockout or loss of access</option><option>Repairs, conditions, or utilities</option><option>Rent, fees, or payment dispute</option><option>Subsidy or voucher issue</option><option>Need a place to stay</option><option>Other housing problem</option></select></div>
+              <div class="field"><label for="housing-town">Town or city <span class="optional-label">optional</span></label><input id="housing-town" autocomplete="address-level2" placeholder="Connecticut town or city" /></div>
+              <div class="field"><label for="housing-landlord">Landlord or property manager <span class="optional-label">optional</span></label><input id="housing-landlord" autocomplete="off" /></div>
+              <div class="field"><label for="housing-address">Rental address <span class="optional-label">optional</span></label><input id="housing-address" autocomplete="street-address" /></div>
+              <div class="field"><label for="housing-paper-date">Date on the latest paper</label><input id="housing-paper-date" placeholder="Copy exactly as printed" /></div>
+              <div class="field"><label for="housing-received-date">When did you receive it?</label><input id="housing-received-date" placeholder="Your best recollection" /></div>
+              <div class="field"><label for="housing-court-date">Court date or deadline wording</label><input id="housing-court-date" placeholder="Copy exactly; do not guess" /></div>
+              <div class="field"><label for="housing-case-number">Court case number <span class="optional-label">if listed</span></label><input id="housing-case-number" autocomplete="off" /></div>
+              <div class="field field-wide"><label for="housing-story">What happened? Start with the first event and include dates if known.</label><textarea id="housing-story" rows="5" placeholder="Describe events in your own words. Separate what you know from what you are unsure about."></textarea></div>
+              <div class="field field-wide"><label for="housing-communications">What have you told the landlord or agency, and what did they say?</label><textarea id="housing-communications" rows="4" placeholder="Include approximate dates and whether it was by text, email, phone, or letter."></textarea></div>
+              <div class="field field-wide"><label for="housing-rent">Rent and payment notes <span class="optional-label">if relevant</span></label><textarea id="housing-rent" rows="3" placeholder="Amounts claimed, payments made, receipts, assistance applications, or disputes. Do not include bank or card numbers."></textarea></div>
+              <fieldset class="housing-evidence field-wide"><legend>What papers or evidence do you have?</legend><div class="evidence-grid">
+                <label><input type="checkbox" name="housing-evidence" value="Notice to quit or other notice"> Notice to quit or other notice</label>
+                <label><input type="checkbox" name="housing-evidence" value="Summons or court complaint"> Summons or court complaint</label>
+                <label><input type="checkbox" name="housing-evidence" value="Lease or rental agreement"> Lease or rental agreement</label>
+                <label><input type="checkbox" name="housing-evidence" value="Rent ledger or payment receipts"> Rent ledger or payment receipts</label>
+                <label><input type="checkbox" name="housing-evidence" value="Texts, emails, or letters"> Texts, emails, or letters</label>
+                <label><input type="checkbox" name="housing-evidence" value="Photos, videos, or repair records"> Photos, videos, or repair records</label>
+                <label><input type="checkbox" name="housing-evidence" value="Inspection or code enforcement records"> Inspection or code enforcement records</label>
+                <label><input type="checkbox" name="housing-evidence" value="Witness names or contact details"> Witness names or contact details</label>
+                <label><input type="checkbox" name="housing-evidence" value="Other documents"> Other documents</label>
+              </div></fieldset>
+              <div class="field field-wide"><label for="housing-goal">What do you want help with or want to happen?</label><textarea id="housing-goal" rows="3" placeholder="For example, understand a court paper, stay housed, get repairs addressed, or dispute an amount."></textarea></div>
+              <div class="field field-wide"><label for="housing-questions">Questions for a lawyer or advocate</label><textarea id="housing-questions" rows="3" placeholder="Add anything you want to remember to ask."></textarea></div>
+            </div>
+            <div class="housing-help-links"><strong>Connecticut help</strong><a href="https://www.jud.ct.gov/housing/" target="_blank" rel="noreferrer">Connecticut Judicial Branch · Housing resources ↗</a><a href="https://www.ctlegal.org/get-help" target="_blank" rel="noreferrer">Connecticut Legal Services · Get help ↗</a><a href="https://www.211ct.org/" target="_blank" rel="noreferrer">211 Connecticut · Housing and basic needs ↗</a></div>
+            <div class="draft-actions housing-actions"><p>Your packet is generated in this browser. Review it for accuracy and share it only with people you choose.</p><div><button class="button button-dark" id="download-housing" type="button">Download preparation packet</button><button class="button button-outline" id="print-housing" type="button">Print packet</button></div></div>
+            <pre class="draft-preview housing-packet" id="housing-packet" aria-label="Housing issue preparation packet"></pre>
+            <p class="form-status" id="housing-status" aria-live="polite"></p>
           </div>
 
           <div id="other-route" hidden>

@@ -95,6 +95,7 @@ explainButton.addEventListener('click', () => {
 const responseType = document.querySelector('#response-type');
 const dssBuilder = document.querySelector('#dss-builder');
 const unemploymentRoute = document.querySelector('#unemployment-route');
+const housingRoute = document.querySelector('#housing-route');
 const otherRoute = document.querySelector('#other-route');
 const routeMessage = document.querySelector('#route-message');
 const draftPreview = document.querySelector('#draft-preview');
@@ -110,6 +111,44 @@ function valueOf(selector) {
 
 function placeholder(value, hint) {
   return value || `[${hint}]`;
+}
+
+const housingFields = [
+  ['Issue type', '#housing-issue'],
+  ['Town or city', '#housing-town'],
+  ['Landlord or property manager', '#housing-landlord'],
+  ['Rental address', '#housing-address'],
+  ['Date on latest paper', '#housing-paper-date'],
+  ['Date received', '#housing-received-date'],
+  ['Court date or deadline wording copied from papers', '#housing-court-date'],
+  ['Court case number', '#housing-case-number'],
+  ['What happened', '#housing-story'],
+  ['Communications with landlord or agency', '#housing-communications'],
+  ['Rent and payment notes', '#housing-rent'],
+  ['What help or outcome is wanted', '#housing-goal'],
+  ['Questions for a lawyer or advocate', '#housing-questions'],
+];
+
+function buildHousingPacket() {
+  const answers = housingFields.map(([label, selector]) => `${label}:\n${valueOf(selector) || '(Not provided)'}`);
+  const evidence = [...document.querySelectorAll('input[name="housing-evidence"]:checked')].map((input) => input.value);
+  return [
+    'LIBERTY ASCENT — HOUSING ISSUE PREPARATION PACKET',
+    'For discussion with a housing attorney, advocate, court self-help resource, or service provider.',
+    '',
+    'This is your own summary, not a legal filing or legal advice. Confirm every fact and date against the original papers. Do not rely on this packet to calculate a deadline.',
+    '',
+    ...answers,
+    '',
+    'Papers or evidence available:',
+    evidence.length ? evidence.map((item) => `☐ ${item}`).join('\n') : '(None selected)',
+    '',
+    'Before contacting help, gather copies of the papers selected above if available. Keep originals safe. Ask the helper what to do next and how soon. Do not delay contacting help while completing this packet.',
+  ].join('\n');
+}
+
+function refreshHousingPacket() {
+  document.querySelector('#housing-packet').textContent = buildHousingPacket();
 }
 
 function buildDssDraft() {
@@ -135,6 +174,7 @@ function refreshDraft() {
 function showRoute() {
   dssBuilder.hidden = true;
   unemploymentRoute.hidden = true;
+  housingRoute.hidden = true;
   otherRoute.hidden = true;
   routeMessage.hidden = true;
   routeMessage.textContent = '';
@@ -165,6 +205,9 @@ function showRoute() {
     refreshDraft();
   } else if (route === 'dol-appeal') {
     unemploymentRoute.hidden = false;
+  } else if (route === 'housing') {
+    housingRoute.hidden = false;
+    refreshHousingPacket();
   } else {
     otherRoute.hidden = false;
   }
@@ -184,6 +227,23 @@ responseType.addEventListener('change', showRoute);
 draftFields.forEach((selector) => {
   document.querySelector(selector).addEventListener('input', refreshDraft);
 });
+
+housingFields.forEach(([, selector]) => {
+  const field = document.querySelector(selector);
+  field.addEventListener(field.tagName === 'SELECT' ? 'change' : 'input', refreshHousingPacket);
+});
+document.querySelectorAll('input[name="housing-evidence"]').forEach((input) => input.addEventListener('change', refreshHousingPacket));
+document.querySelector('#download-housing').addEventListener('click', () => {
+  const file = new Blob([buildHousingPacket()], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'liberty-ascent-housing-preparation.txt';
+  link.click();
+  URL.revokeObjectURL(url);
+  document.querySelector('#housing-status').textContent = 'Packet downloaded to this device. Check it carefully before sharing.';
+});
+document.querySelector('#print-housing').addEventListener('click', () => window.print());
 
 document.querySelector('#copy-draft').addEventListener('click', async () => {
   try {
@@ -212,6 +272,10 @@ document.querySelector('#clear-button').addEventListener('click', () => {
   showRoute();
   draftFields.forEach((selector) => { document.querySelector(selector).value = ''; });
   document.querySelector('#letter-date').value = '';
+  housingFields.forEach(([, selector]) => { document.querySelector(selector).value = ''; });
+  document.querySelectorAll('input[name="housing-evidence"]').forEach((input) => { input.checked = false; });
+  document.querySelector('#housing-status').textContent = '';
+  refreshHousingPacket();
 });
 
 const interestLabels = {
