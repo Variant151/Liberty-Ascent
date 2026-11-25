@@ -6,5 +6,5 @@ pages_build_output_dir = "./dist"
 binding = "DB"
 database_name = "liberty-ascent-analytics"
 # Replace with the database_id returned by `wrangler d1 create` before deployment.
-database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+database_id = "54dba97d-c00c-41cc-b7e4-a81d639b91ed"
 migrations_dir = "migrations"
