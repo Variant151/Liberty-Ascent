@@ -4,7 +4,7 @@ A small, Connecticut-first foundation for helping people understand public benef
 
 ## Run it
 
-Open `index.html` in a browser, or serve this folder with any static web server. There is no build step and no account or backend.
+Open `index.html` in a browser, or serve this folder with any static web server. There is no build step for the local-only notice and response tools. The live popularity tally requires the Cloudflare Pages Function and D1 setup below.
 
 ## What is here
 
@@ -12,10 +12,30 @@ Open `index.html` in a browser, or serve this folder with any static web server.
 - A local-only notice text scanner that spots possible decision words, dates, time phrases, and response words.
 - A source-backed Connecticut DSS fair-hearing letter builder that reuses the checklist details and creates a draft for review, copying, download, or printing.
 - A Connecticut unemployment route that links to the Department of Labor’s filing instructions without trying to fill a stage-specific form.
+- An optional site-interest poll and Cloudflare Pages Function that store only monthly aggregate category counts in D1.
 - Connecticut DSS and legal help links.
 - Clear boundary language: general information, not legal advice.
 
 The scanner and response builder are intentionally modest. They do not use AI, identify a legal deadline, calculate a due date, determine eligibility, or submit a response. They run in the current browser page and do not save form values. The scanner only scans up to 5,000 characters. People should verify dates and instructions against the complete notice. A generated DSS letter is a draft, not the official DSS PDF; DSS says to use the form attached to the Notice of Action when possible.
+
+The optional interest poll sends one fixed category only after a visitor chooses it. The D1 schema stores one row per category per month, with an aggregate selection count—no individual event records, names, account IDs, free text, or document content. The tally counts submissions, not unique visitors; refreshing the page permits another selection. The poll is not automatic page-view analytics. The hosting provider may still process standard connection information. The live endpoint is inactive until deployed with a D1 binding; the local preview explains that it did not record a selection.
+
+## Connect the aggregate database
+
+The backend is prepared for Cloudflare Pages Functions. For a buildless static deployment, configure the Pages project with the repository root as its root, the build command below, and `dist` as the output directory. Keep `functions/` at the repository root so Pages can route `/api/interest` to the Function. Create a D1 database, apply `migrations/0001_interest_counts.sql`, bind it to the Pages project as `DB`, and redeploy. Cloudflare’s Pages Functions documentation supports D1 bindings through Wrangler configuration or the dashboard: [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
+
+```sh
+mkdir -p dist && cp index.html styles.css app.js dist/
+```
+
+For example, after installing and authenticating Wrangler for the Cloudflare account, create the database and apply the schema:
+
+```sh
+npx wrangler d1 create liberty-ascent-analytics
+npx wrangler d1 execute liberty-ascent-analytics --remote --file=migrations/0001_interest_counts.sql
+```
+
+The code is ready for that setup, but no live D1 database or public hosting connection has been created in this workspace.
 
 ## Product guardrails
 
@@ -41,6 +61,7 @@ Pages checked November 24, 2026:
 - [Connecticut DSS: Requesting a hearing](https://portal.ct.gov/dss/the-office-of-legal-counsel-regulations-and-administrative-hearings/office-of-legal-counsel-regulations-and-administrative-hearings---olcrah/requesting-a-hearing) — describes program-specific hearing request timelines and continuation-of-benefits rules. The actual notice remains essential because exceptions apply.
 - [Connecticut DSS: W-0534FH hearing notice and request form](https://portal.ct.gov/-/media/departments-and-agencies/dss/olcrah/w-0534-fair-hearing-notice.pdf) — official form linked for people who want to ask DSS for a hearing.
 - [Connecticut DOL: Filing a claimant appeal](https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online) — unemployment-specific online filing directions and stage-specific forms.
+- [Cloudflare Pages Functions: D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases) — hosting guide for connecting the aggregate database to this API.
 - [Connecticut DSS: Find benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) — official program and application starting point.
 - [Connecticut Legal Services: Get help](https://www.ctlegal.org/get-help) — community legal support intake.
 - [Connecticut DSS: Benefits Center](https://portal.ct.gov/dsshome/contact-us) — 1-855-626-6632.
