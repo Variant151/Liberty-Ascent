@@ -213,3 +213,92 @@ document.querySelector('#clear-button').addEventListener('click', () => {
   draftFields.forEach((selector) => { document.querySelector(selector).value = ''; });
   document.querySelector('#letter-date').value = '';
 });
+
+const interestLabels = {
+  understand_notice: 'Understand a notice or letter',
+  find_benefits: 'Explore benefits or rights',
+  prepare_response: 'Prepare a response',
+  find_help: 'Find local support',
+  explore: 'Explore Liberty Ascent',
+};
+const interestButtons = [...document.querySelectorAll('.interest-choice')];
+const interestStatus = document.querySelector('#interest-status');
+const interestTally = document.querySelector('#interest-tally');
+let interestSubmittedOnPage = false;
+
+function renderInterestTally(data) {
+  const totals = Object.fromEntries(Object.keys(interestLabels).map((category) => [category, Number(data.totals?.[category]) || 0]));
+  const totalSelections = Object.values(totals).reduce((sum, count) => sum + count, 0);
+  interestTally.replaceChildren();
+
+  const headline = document.createElement('p');
+  headline.className = 'interest-popular';
+  if (totalSelections === 0) {
+    headline.textContent = 'No category selections yet.';
+  } else {
+    const highest = Math.max(...Object.values(totals));
+    const leaders = Object.keys(totals).filter((category) => totals[category] === highest).map((category) => interestLabels[category]);
+    headline.textContent = `Most selected ${leaders.length === 1 ? 'use' : 'uses'}: ${leaders.join(' · ')} (${highest} ${highest === 1 ? 'selection' : 'selections'})`;
+  }
+  interestTally.append(headline);
+
+  const monthTotal = Object.values(data.monthly ?? {}).reduce((sum, count) => sum + (Number(count) || 0), 0);
+  const monthSummary = document.createElement('p');
+  monthSummary.className = 'interest-month-total';
+  monthSummary.textContent = `This month (${data.month} UTC): ${monthTotal} ${monthTotal === 1 ? 'selection' : 'selections'}.`;
+  interestTally.append(monthSummary);
+
+  const list = document.createElement('ul');
+  list.className = 'interest-count-list';
+  for (const [category, label] of Object.entries(interestLabels)) {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = label;
+    const count = document.createElement('strong');
+    count.textContent = String(totals[category]);
+    item.append(name, count);
+    list.append(item);
+  }
+  interestTally.append(list);
+  interestTally.hidden = false;
+}
+
+async function refreshInterestTally() {
+  try {
+    const response = await fetch('/api/interest', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Analytics is not connected.');
+    const data = await response.json();
+    renderInterestTally(data);
+    interestStatus.textContent = 'Aggregate selections across all months. This counts submissions, not unique people.';
+    return true;
+  } catch {
+    interestStatus.textContent = 'Live counting is not connected in this preview. No reason has been recorded.';
+    return false;
+  }
+}
+
+interestButtons.forEach((button) => {
+  button.addEventListener('click', async () => {
+    if (interestSubmittedOnPage) return;
+    interestButtons.forEach((choice) => { choice.disabled = true; });
+    interestStatus.textContent = 'Sending only your selected category…';
+    try {
+      const response = await fetch('/api/interest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: button.dataset.category }),
+      });
+      if (!response.ok) throw new Error('The aggregate database is not connected.');
+      interestSubmittedOnPage = true;
+      button.setAttribute('aria-pressed', 'true');
+      interestStatus.textContent = 'Thank you. One anonymous category selection was counted.';
+      await refreshInterestTally();
+      interestStatus.textContent = 'Thank you. One anonymous category selection was counted. Totals are submissions, not unique people.';
+    } catch {
+      interestButtons.forEach((choice) => { choice.disabled = false; });
+      interestStatus.textContent = 'The database is not connected, so your choice was not recorded.';
+    }
+  });
+});
+
+refreshInterestTally();
