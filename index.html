@@ -47,7 +47,8 @@
             <label class="path-choice"><input type="radio" name="starting-path" value="housing"><span class="path-choice-icon" aria-hidden="true">⌂</span><span><strong>Housing, eviction, or repairs</strong><small>Organize the situation and find housing help.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
             <label class="path-choice"><input type="radio" name="starting-path" value="unsure"><span class="path-choice-icon" aria-hidden="true">⋯</span><span><strong>I’m not sure yet</strong><small>That’s okay. We’ll help you find a place to begin.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
           </fieldset>
-          <p class="intake-privacy">No account. No paperwork required to start. Your answers stay on this device.</p>
+          <p class="intake-privacy">No account or paperwork needed to start. Your written answers stay on this device.</p>
+          <label class="analytics-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: help us improve this resource</strong><small>If checked, we count the path, program, and issue category chosen, plus whether someone opens the notice helper or downloads/prints a housing packet. We never send written answers, notice text, names, or case details. The hosting provider may process basic connection data.</small></span></label>
           <button class="button button-dark first-step-button" id="start-path" type="button" disabled>Show me a next step <span aria-hidden="true">→</span></button>
           <p class="intake-error" id="intake-error" role="status" aria-live="polite"></p>
         </div>
@@ -198,10 +199,10 @@
       <section class="resources section-wrap" id="find-help">
         <div class="resources-title"><p class="eyebrow eyebrow-dark"><span></span> Connecticut starting points</p><h2>Helpful places<br />to turn next.</h2><p>These official and community resources can help you confirm information and find support.</p></div>
         <div class="resource-list">
-          <a class="resource-item" href="https://portal.ct.gov/dss/the-office-of-legal-counsel-regulations-and-administrative-hearings/office-of-legal-counsel-regulations-and-administrative-hearings---olcrah/requesting-a-hearing" target="_blank" rel="noreferrer"><span class="resource-icon">↗</span><span><strong>Requesting a DSS hearing</strong><small>Connecticut DSS · Hearing options and timing</small></span><span class="resource-arrow">↗</span></a>
-          <a class="resource-item" href="https://portal.ct.gov/dss/find-benefits-and-support" target="_blank" rel="noreferrer"><span class="resource-icon">⌂</span><span><strong>Find benefits and support</strong><small>Connecticut DSS · Programs and applications</small></span><span class="resource-arrow">↗</span></a>
-          <a class="resource-item" href="https://www.ctlegal.org/get-help" target="_blank" rel="noreferrer"><span class="resource-icon">✳</span><span><strong>Connecticut Legal Services</strong><small>See whether free legal help may be available</small></span><span class="resource-arrow">↗</span></a>
-          <div class="resource-callout"><span aria-hidden="true">☎</span><span><strong>Need to speak with DSS?</strong><small>Connecticut Benefits Center: <a href="tel:18556266632">1-855-626-6632</a></small></span></div>
+          <a class="resource-item" data-analytics-topic="legal_help" href="https://portal.ct.gov/dss/the-office-of-legal-counsel-regulations-and-administrative-hearings/office-of-legal-counsel-regulations-and-administrative-hearings---olcrah/requesting-a-hearing" target="_blank" rel="noreferrer"><span class="resource-icon">↗</span><span><strong>Requesting a DSS hearing</strong><small>Connecticut DSS · Hearing options and timing</small></span><span class="resource-arrow">↗</span></a>
+          <a class="resource-item" data-analytics-topic="basic_needs" href="https://portal.ct.gov/dss/find-benefits-and-support" target="_blank" rel="noreferrer"><span class="resource-icon">⌂</span><span><strong>Find benefits and support</strong><small>Connecticut DSS · Programs and applications</small></span><span class="resource-arrow">↗</span></a>
+          <a class="resource-item" data-analytics-topic="legal_help" href="https://www.ctlegal.org/get-help" target="_blank" rel="noreferrer"><span class="resource-icon">✳</span><span><strong>Connecticut Legal Services</strong><small>See whether free legal help may be available</small></span><span class="resource-arrow">↗</span></a>
+          <div class="resource-callout"><span aria-hidden="true">☎</span><span><strong>Need to speak with DSS?</strong><small>Connecticut Benefits Center: <a data-analytics-topic="basic_needs" href="tel:18556266632">1-855-626-6632</a></small></span></div>
           <a class="resource-item resource-directory-link" href="resources.html"><span class="resource-icon">＋</span><span><strong>Browse all Connecticut resources</strong><small>Food, health, housing, utilities, work, family, legal help, and more</small></span><span class="resource-arrow">↗</span></a>
         </div>
       </section>
@@ -231,6 +232,7 @@
       <section class="boundary" id="about"><div class="boundary-mark" aria-hidden="true">i</div><div><strong>A helpful starting point, not a legal decision.</strong><p>Liberty Ascent shares general information, not legal advice. Rules depend on the program and your situation. Always check the instructions and dates on your notice, and contact the agency or a qualified advocate to confirm what applies to you.</p></div></section>
     </main>
     <footer><a class="brand brand-footer" href="#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><span><strong>Liberty Ascent</strong><small>A clearer path, together.</small></span></a><span class="footer-right">Built with care for Connecticut neighbors <span>·</span> v0.1</span></footer>
+    <script src="use-cases.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

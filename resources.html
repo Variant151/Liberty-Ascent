@@ -37,10 +37,11 @@
           <div><span aria-hidden="true">⌕</span><input id="resource-search" type="search" placeholder="Try “food”, “rent”, “HUSKY”, or “legal help”" autocomplete="off" /><button id="clear-resource-search" class="text-button" type="button" hidden>Clear</button></div>
           <p id="resource-count" aria-live="polite">Browse resources by topic below.</p>
         </div>
+        <label class="analytics-consent resource-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: help us improve this resource</strong><small>If checked, we send only a count of the resource category you open. Search words and personal information are never sent. The hosting provider may process basic connection data.</small></span></label>
         <div class="urgent-resource"><span class="urgent-icon" aria-hidden="true">☎</span><div><strong>Not sure which service to call?</strong><p>211 Connecticut connects people to local help with housing, food, utilities, health, and other needs. Call <a href="tel:211">2-1-1</a> or search online.</p></div><a href="https://www.211ct.org/" target="_blank" rel="noreferrer">Open 211 ↗</a></div>
 
         <div class="resource-groups">
-          <details class="resource-group" data-resource-group>
+          <details class="resource-group" data-resource-group data-topic="basic_needs">
             <summary>Benefits, food, and basic needs</summary><div class="resource-cards">
               <article class="directory-card" data-search="211 connecticut local services food housing utility healthcare help directory"><span class="resource-type">Statewide service directory</span><h4>211 Connecticut</h4><p>Search for local food, housing, utility, health, and community services.</p><a href="https://www.211ct.org/" target="_blank" rel="noreferrer">Search 211 Connecticut ↗</a></article>
               <article class="directory-card" data-search="dss department social services benefits snap food cash energy connecticut applications"><span class="resource-type">State agency · DSS</span><h4>Benefits and support</h4><p>Connecticut DSS program information and starting points for public assistance.</p><a href="https://portal.ct.gov/dss/find-benefits-and-support" target="_blank" rel="noreferrer">Explore DSS benefits ↗</a></article>
@@ -51,7 +52,7 @@
             </div>
           </details>
 
-          <details class="resource-group" data-resource-group>
+          <details class="resource-group" data-resource-group data-topic="health">
             <summary>Health coverage and care</summary><div class="resource-cards">
               <article class="directory-card" data-search="husky health medicaid connecticut coverage children adults dss"><span class="resource-type">Health coverage</span><h4>HUSKY Health</h4><p>Connecticut’s HUSKY Health program information and member resources.</p><a href="https://portal.ct.gov/HUSKY" target="_blank" rel="noreferrer">Visit HUSKY Health ↗</a></article>
               <article class="directory-card" data-search="access health connecticut health insurance marketplace coverage enroll"><span class="resource-type">Health coverage</span><h4>Access Health CT</h4><p>Connecticut’s health insurance marketplace for coverage information and enrollment support.</p><a href="https://www.accesshealthct.com/" target="_blank" rel="noreferrer">Visit Access Health CT ↗</a></article>
@@ -59,7 +60,7 @@
             </div>
           </details>
 
-          <details class="resource-group" data-resource-group>
+          <details class="resource-group" data-resource-group data-topic="housing_utilities">
             <summary>Housing, eviction, and utilities</summary><div class="resource-cards">
               <article class="directory-card" data-search="eviction housing court landlord tenant notice quit summons court papers connecticut judicial branch"><span class="resource-type">Court information</span><h4>Connecticut Housing Session</h4><p>Judicial Branch housing information and court resources. If you have court papers, contact qualified help promptly.</p><a href="https://www.jud.ct.gov/housing/" target="_blank" rel="noreferrer">Open Judicial Branch housing resources ↗</a></article>
               <article class="directory-card" data-search="tenant landlord fair housing discrimination disability connecticut"><span class="resource-type">Fair housing support</span><h4>Connecticut Fair Housing Center</h4><p>Information and assistance related to fair housing in Connecticut.</p><a href="https://www.ctfairhousing.org/" target="_blank" rel="noreferrer">Visit the Fair Housing Center ↗</a></article>
@@ -71,7 +72,7 @@
             </div>
           </details>
 
-          <details class="resource-group" data-resource-group>
+          <details class="resource-group" data-resource-group data-topic="income_work">
             <summary>Income, work, and disability</summary><div class="resource-cards">
               <article class="directory-card" data-search="unemployment insurance claim appeal connecticut department labor DOL"><span class="resource-type">Unemployment</span><h4>Connecticut Department of Labor</h4><p>Claimant information and appeal instructions. Appeal steps can vary by stage; check your decision.</p><a href="https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online" target="_blank" rel="noreferrer">Read claimant appeal information ↗</a></article>
               <article class="directory-card" data-search="jobs workforce training American Job Center connecticut employment career"><span class="resource-type">Job and career help</span><h4>American Job Centers</h4><p>Connecticut workforce services for job searches, training, and employment support.</p><a href="https://portal.ct.gov/dol/divisions/american-job-centers" target="_blank" rel="noreferrer">Find an American Job Center ↗</a></article>
@@ -81,7 +82,7 @@
             </div>
           </details>
 
-          <details class="resource-group" data-resource-group>
+          <details class="resource-group" data-resource-group data-topic="family_safety">
             <summary>Children, family, and safety</summary><div class="resource-cards">
               <article class="directory-card" data-search="child care subsidy Care 4 Kids Connecticut daycare assistance family"><span class="resource-type">Child care assistance</span><h4>Care 4 Kids</h4><p>Connecticut child care assistance program information for families and providers.</p><a href="https://www.ctcare4kids.com/" target="_blank" rel="noreferrer">Visit Care 4 Kids ↗</a></article>
               <article class="directory-card" data-search="child support family Connecticut DSS payments services"><span class="resource-type">Family support</span><h4>Connecticut Child Support Services</h4><p>State information and services related to child support.</p><a href="https://portal.ct.gov/dss/child-support" target="_blank" rel="noreferrer">Visit Child Support Services ↗</a></article>
@@ -90,7 +91,7 @@
             </div>
           </details>
 
-          <details class="resource-group" data-resource-group>
+          <details class="resource-group" data-resource-group data-topic="specialized">
             <summary>Veterans, immigration, and community support</summary><div class="resource-cards">
               <article class="directory-card" data-search="veterans benefits housing services Connecticut Department Veterans Affairs"><span class="resource-type">State agency · veterans</span><h4>Connecticut Department of Veterans Affairs</h4><p>State programs, services, and support for veterans and their families.</p><a href="https://portal.ct.gov/dva" target="_blank" rel="noreferrer">Visit Connecticut DVA ↗</a></article>
               <article class="directory-card" data-search="immigrant refugee resettlement legal services Connecticut CIRI"><span class="resource-type">Community support · nonprofit</span><h4>Connecticut Institute for Refugees and Immigrants</h4><p>Community services and support for immigrants and refugees.</p><a href="https://cirict.org/" target="_blank" rel="noreferrer">Visit CIRI ↗</a></article>
@@ -102,6 +103,7 @@
       </section>
     </main>
     <footer><a class="brand brand-footer" href="index.html#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><span><strong>Liberty Ascent</strong><small>A clearer path, together.</small></span></a><span class="footer-right"><a href="index.html#start-here">Back to start ↑</a></span></footer>
+    <script src="use-cases.js"></script>
     <script src="resources.js"></script>
   </body>
 </html>

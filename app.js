@@ -135,6 +135,7 @@ function openPath(path) {
     responseRouteField.hidden = false;
     showRoute();
   }
+  void window.LAUseCases?.record('path_selected', path);
   const destination = path === 'benefits' ? benefitIntake : path === 'housing' ? responseSection : notSureSection;
   destination.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -180,6 +181,8 @@ function renderBenefitMatch() {
     document.querySelector('#benefit-error').textContent = 'Choose the closest program and situation to see a starting point.';
     return;
   }
+  const issueCodes = { apply: 'apply', renew: 'renewal', documents: 'documents', change: 'change', denial: 'denial_overpayment', unsure: 'unsure' };
+  void window.LAUseCases?.record('benefit_match', 'benefits', benefitProgram.value, issueCodes[benefitProblem.value] || 'unsure');
   document.querySelector('#benefit-error').textContent = '';
   benefitMatchPanel.replaceChildren();
   const title = document.createElement('h3');
@@ -191,6 +194,7 @@ function renderBenefitMatch() {
   link.target = '_blank';
   link.rel = 'noreferrer';
   link.textContent = `${resource.title} ↗`;
+  link.addEventListener('click', () => void window.LAUseCases?.record('resource_opened', 'benefits', benefitProgram.value));
   const actions = document.createElement('div');
   actions.className = 'benefit-match-actions';
   const noticeButton = document.createElement('button');
@@ -198,6 +202,7 @@ function renderBenefitMatch() {
   noticeButton.type = 'button';
   noticeButton.textContent = 'I have a letter to look at';
   noticeButton.addEventListener('click', () => {
+    void window.LAUseCases?.record('notice_helper_opened', 'benefits', benefitProgram.value, issueCodes[benefitProblem.value] || 'unsure');
     noticeSection.hidden = false;
     document.querySelector('#agency-name').value = resource.agency;
     const programSelect = document.querySelector('#program-name');
@@ -225,6 +230,9 @@ document.querySelector('#open-response-builder').addEventListener('click', () =>
   responseRouteField.hidden = false;
   responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+document.querySelectorAll('[data-analytics-topic]').forEach((link) => link.addEventListener('click', () => {
+  void window.LAUseCases?.record('resource_opened', 'benefits', link.dataset.analyticsTopic);
+}));
 document.querySelectorAll('.builder-link a').forEach((link) => link.addEventListener('click', (event) => {
   event.preventDefault();
   responseSection.hidden = false;
@@ -354,6 +362,16 @@ housingFields.forEach(([, selector]) => {
   field.addEventListener(field.tagName === 'SELECT' ? 'change' : 'input', refreshHousingPacket);
 });
 document.querySelectorAll('input[name="housing-evidence"]').forEach((input) => input.addEventListener('change', refreshHousingPacket));
+const housingIssueCodes = {
+  'Eviction notice or notice to quit': 'eviction_notice',
+  'Summons, complaint, or court papers': 'court_papers',
+  'Lockout or loss of access': 'lockout',
+  'Repairs, conditions, or utilities': 'repairs',
+  'Rent, fees, or payment dispute': 'rent_dispute',
+  'Subsidy or voucher issue': 'subsidy',
+  'Need a place to stay': 'shelter',
+  'Other housing problem': 'other',
+};
 document.querySelector('#download-housing').addEventListener('click', () => {
   const file = new Blob([buildHousingPacket()], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(file);
@@ -362,9 +380,13 @@ document.querySelector('#download-housing').addEventListener('click', () => {
   link.download = 'liberty-ascent-housing-preparation.txt';
   link.click();
   URL.revokeObjectURL(url);
+  void window.LAUseCases?.record('housing_packet_downloaded', 'housing', 'housing_utilities', housingIssueCodes[valueOf('#housing-issue')] || 'unsure');
   document.querySelector('#housing-status').textContent = 'Packet downloaded to this device. Check it carefully before sharing.';
 });
-document.querySelector('#print-housing').addEventListener('click', () => window.print());
+document.querySelector('#print-housing').addEventListener('click', () => {
+  void window.LAUseCases?.record('housing_packet_printed', 'housing', 'housing_utilities', housingIssueCodes[valueOf('#housing-issue')] || 'unsure');
+  window.print();
+});
 
 document.querySelector('#copy-draft').addEventListener('click', async () => {
   try {

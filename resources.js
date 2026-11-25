@@ -4,6 +4,13 @@ const count = document.querySelector('#resource-count');
 const groups = [...document.querySelectorAll('[data-resource-group]')];
 const cards = [...document.querySelectorAll('.directory-card')];
 
+for (const card of cards) {
+  card.querySelector('a')?.addEventListener('click', () => {
+    const topic = card.closest('[data-resource-group]')?.dataset.topic || 'specialized';
+    void window.LAUseCases?.record('resource_opened', 'resources', topic);
+  });
+}
+
 function filterResources() {
   const query = search.value.trim().toLowerCase();
   let visible = 0;

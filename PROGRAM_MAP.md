@@ -50,7 +50,7 @@ Keep source links visible beside the related guidance. If a source cannot confir
 
 - Keep intake answers, notice text, and preparation packets in the browser unless the user explicitly chooses a future reviewed service that requires data transmission.
 - Do not ask for Social Security numbers, bank details, passwords, or full document uploads in the initial intake.
-- Store no personal intake data in the analytics database. The optional poll accepts only a fixed category choice.
+- Store no personal intake data in analytics. The interest poll and separately opt-in use-case counter accept fixed categories only; use-case tracking is unchecked by default. See [USE_CASE_ANALYTICS.md](USE_CASE_ANALYTICS.md).
 - Show dates exactly as the person entered them. Do not rank, calculate, or predict deadlines in the shared intake layer.
 - Keep generated packets distinct from official forms. Do not submit, sign, or autofill a government filing until the exact current form, required fields, accepted methods, and source are verified for that program and process.
 - Make “I’m not sure,” “change my path,” clear, print, and human-support options easy to find.
