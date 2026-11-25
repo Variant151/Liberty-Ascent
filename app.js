@@ -2,6 +2,13 @@ const noticeInput = document.querySelector('#notice-text');
 const counter = document.querySelector('#char-count');
 const result = document.querySelector('#result');
 const explainButton = document.querySelector('#explain-button');
+const checklistFields = [
+  ['Agency', '#agency-name'],
+  ['Program', '#program-name'],
+  ['Notice date (as printed)', '#notice-date'],
+  ['Action or change date (as printed)', '#action-date'],
+  ['Response wording copied from the notice', '#response-instructions'],
+];
 
 noticeInput.addEventListener('input', () => {
   counter.textContent = `${noticeInput.value.length.toLocaleString()} / 5,000`;
@@ -10,6 +17,7 @@ noticeInput.addEventListener('input', () => {
 
 document.querySelector('#clear-button').addEventListener('click', () => {
   noticeInput.value = '';
+  checklistFields.forEach(([, selector]) => { document.querySelector(selector).value = ''; });
   counter.textContent = '0 / 5,000';
   result.hidden = true;
   noticeInput.focus();
@@ -40,8 +48,11 @@ function nearbySentence(text, phrase) {
 
 explainButton.addEventListener('click', () => {
   const text = noticeInput.value.trim();
-  if (!text) {
-    result.innerHTML = '<h3>Start with a few lines</h3><p>Paste the part that is confusing you. Remove personal details first.</p>';
+  const enteredDetails = checklistFields
+    .map(([label, selector]) => [label, document.querySelector(selector).value.trim()])
+    .filter(([, value]) => value);
+  if (!text && !enteredDetails.length) {
+    result.innerHTML = '<h3>Start with your checklist</h3><p>Fill in any details you can, paste a few lines from the notice, or do both. Remove personal details first.</p>';
     result.hidden = false;
     noticeInput.focus();
     return;
@@ -66,13 +77,17 @@ explainButton.addEventListener('click', () => {
     ? '<p>These date or time phrases appear in your text. This preview does not know which one is your response deadline.</p>'
     : '<p>I did not spot a clear date or time period. The notice may still include one elsewhere.</p>';
 
-  result.innerHTML = `
-    <h3>Here’s what to review</h3>
-    <div class="result-group"><strong>Possible decision words</strong>${list(decisionWords)}</div>
-    <div class="result-group"><strong>Dates and time periods mentioned</strong>${deadlineIntro}${list([...dates, ...periods])}</div>
-    <div class="result-group"><strong>Response words to look for</strong>${list(responseWords)}</div>
-    ${dates[0] ? excerpt(dates[0]) : ''}
-    <p class="result-warning"><strong>Please verify:</strong> This is a simple text scan, not an explanation of your case. It cannot tell which deadline applies or calculate a due date. Read the full notice and contact the agency or a qualified advocate to confirm.</p>`;
+  const detailsSummary = enteredDetails.length
+    ? `<section class="result-checklist"><h4>Your notice checklist</h4>${enteredDetails.map(([label, value]) => `<div class="checklist-answer"><strong>${escapeHTML(label)}</strong><p>${escapeHTML(value)}</p></div>`).join('')}<p class="checklist-footnote">Dates and response instructions above are shown as you entered them. Check them against the complete notice.</p></section>`
+    : '';
+  const scanSummary = text
+    ? `<div class="result-group"><strong>Possible decision words</strong>${list(decisionWords)}</div>
+       <div class="result-group"><strong>Dates and time periods mentioned in the pasted text</strong>${deadlineIntro}${list([...dates, ...periods])}</div>
+       <div class="result-group"><strong>Response words to look for</strong>${list(responseWords)}</div>
+       ${dates[0] ? excerpt(dates[0]) : ''}
+       <p class="result-warning"><strong>Please verify:</strong> This is a simple text scan, not an explanation of your case. It cannot tell which deadline applies or calculate a due date. Read the full notice and contact the agency or a qualified advocate to confirm.</p>`
+    : '<p>Add a few lines from the notice if you would like the local scanner to look for decision words, dates, and response language.</p>';
+  result.innerHTML = `<h3>${text ? 'Here’s what to review' : 'Checklist saved for this session'}</h3>${detailsSummary}${scanSummary}`;
   result.hidden = false;
   result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
