@@ -91,3 +91,125 @@ explainButton.addEventListener('click', () => {
   result.hidden = false;
   result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
+
+const responseType = document.querySelector('#response-type');
+const dssBuilder = document.querySelector('#dss-builder');
+const unemploymentRoute = document.querySelector('#unemployment-route');
+const otherRoute = document.querySelector('#other-route');
+const routeMessage = document.querySelector('#route-message');
+const draftPreview = document.querySelector('#draft-preview');
+const formStatus = document.querySelector('#form-status');
+const draftFields = [
+  '#letter-name', '#letter-id', '#letter-address', '#letter-phone', '#letter-date',
+  '#letter-decision', '#letter-reason', '#letter-request',
+];
+
+function valueOf(selector) {
+  return document.querySelector(selector).value.trim();
+}
+
+function placeholder(value, hint) {
+  return value || `[${hint}]`;
+}
+
+function buildDssDraft() {
+  const name = placeholder(valueOf('#letter-name'), 'Your full name');
+  const address = placeholder(valueOf('#letter-address'), 'Your mailing address');
+  const caseId = placeholder(valueOf('#letter-id'), 'Your DSS client or case ID');
+  const phone = valueOf('#letter-phone');
+  const program = placeholder(valueOf('#program-name'), 'DSS program');
+  const noticeDate = placeholder(valueOf('#notice-date'), 'Date shown on the notice');
+  const actionDate = placeholder(valueOf('#action-date'), 'Action date shown on the notice');
+  const decision = placeholder(valueOf('#letter-decision'), 'Describe the DSS action or decision');
+  const reason = placeholder(valueOf('#letter-reason'), 'Explain in your own words why you disagree');
+  const request = valueOf('#letter-request');
+
+  return `${name}\n${address}${phone ? `\n${phone}` : ''}\n\n${valueOf('#letter-date') || '[Date you sign this letter]'}\n\nDepartment of Social Services\nOffice of Legal Counsel, Regulations and Administrative Hearings\n55 Farmington Avenue\nHartford, CT 06105\n\nSubject: Request for a fair hearing\nDSS client or case ID: ${caseId}\nProgram: ${program}\n\nDear Hearing Office:\n\nI am requesting a fair hearing to review this DSS action or decision: ${decision}\n\nThe notice date is ${noticeDate}. The action or change date shown on the notice is ${actionDate}.\n\nI disagree because:\n${reason}${request ? `\n\nI am asking DSS to review or change:\n${request}` : ''}\n\nPlease send hearing information to my mailing address above.\n\nSincerely,\n\n${name}\n\nSignature: ____________________________________\nDate: _________________________________________\n`;
+}
+
+function refreshDraft() {
+  draftPreview.textContent = buildDssDraft();
+  formStatus.textContent = '';
+}
+
+function showRoute() {
+  dssBuilder.hidden = true;
+  unemploymentRoute.hidden = true;
+  otherRoute.hidden = true;
+  routeMessage.hidden = true;
+  routeMessage.textContent = '';
+  formStatus.textContent = '';
+
+  const route = responseType.value;
+  const agency = valueOf('#agency-name').toLowerCase();
+  const program = valueOf('#program-name').toLowerCase();
+  const dssMismatch = agency.includes('dol') || agency.includes('labor') || program.includes('unemployment');
+  const dolMismatch = agency.includes('dss') || program.includes('snap') || program.includes('husky') || program.includes('cash assistance');
+
+  if (!route) return;
+  if (route === 'dss-hearing' && dssMismatch) {
+    routeMessage.innerHTML = '<strong>Check the agency and program:</strong> Your checklist mentions Labor or unemployment, while this draft is only for DSS benefit hearings. Choose the unemployment path or confirm the notice is from DSS.';
+    routeMessage.hidden = false;
+    otherRoute.hidden = false;
+    return;
+  }
+  if (route === 'dol-appeal' && dolMismatch) {
+    routeMessage.innerHTML = '<strong>Check the agency and program:</strong> Your checklist mentions DSS benefits, while this route is only for Connecticut unemployment appeals. Choose the DSS hearing path or confirm the notice is from DOL.';
+    routeMessage.hidden = false;
+    otherRoute.hidden = false;
+    return;
+  }
+
+  if (route === 'dss-hearing') {
+    dssBuilder.hidden = false;
+    refreshDraft();
+  } else if (route === 'dol-appeal') {
+    unemploymentRoute.hidden = false;
+  } else {
+    otherRoute.hidden = false;
+  }
+}
+
+responseType.addEventListener('change', showRoute);
+['#agency-name', '#program-name'].forEach((selector) => {
+  document.querySelector(selector).addEventListener('change', () => {
+    showRoute();
+  });
+});
+['#notice-date', '#action-date'].forEach((selector) => {
+  document.querySelector(selector).addEventListener('input', () => {
+    if (!dssBuilder.hidden) refreshDraft();
+  });
+});
+draftFields.forEach((selector) => {
+  document.querySelector(selector).addEventListener('input', refreshDraft);
+});
+
+document.querySelector('#copy-draft').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(draftPreview.textContent);
+    formStatus.textContent = 'Draft copied. Review it before you use it.';
+  } catch {
+    formStatus.textContent = 'Copy is unavailable here. Select the draft text and copy it manually.';
+  }
+});
+
+document.querySelector('#download-draft').addEventListener('click', () => {
+  const file = new Blob([draftPreview.textContent], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'liberty-ascent-hearing-request-draft.txt';
+  link.click();
+  URL.revokeObjectURL(url);
+  formStatus.textContent = 'Draft downloaded to this device. Review it and fill every bracketed blank.';
+});
+
+document.querySelector('#print-draft').addEventListener('click', () => window.print());
+
+document.querySelector('#clear-button').addEventListener('click', () => {
+  responseType.value = '';
+  showRoute();
+  draftFields.forEach((selector) => { document.querySelector(selector).value = ''; });
+  document.querySelector('#letter-date').value = '';
+});
