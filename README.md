@@ -25,7 +25,7 @@ The scanner is intentionally modest. It does not use AI, identify a legal deadli
 
 ## Small build-next roadmap
 
-1. **Notice checklist:** Add fields for agency, program, notice date, action date, and the exact response instructions quoted from the notice. Keep deadlines user-confirmed.
+1. **Notice checklist (starter added):** Enter agency, program, notice date, action date, and response instructions copied from the notice. The app displays those entries as provided; it does not calculate or interpret deadlines.
 2. **Connecticut source cards:** Add reviewed program pages for SNAP, HUSKY/Medicaid, cash assistance, and unemployment. Record source URL, owner, review date, and covered statement.
 3. **Benefits navigator:** Ask a few optional, non-identifying questions and link to official screeners and applications. Do not label a person eligible.
 4. **Language and access:** Add Spanish, keyboard checks, screen-reader review, and a print-friendly summary.
