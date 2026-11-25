@@ -1,0 +1,610 @@
+const noticeInput = document.querySelector('#notice-text');
+const counter = document.querySelector('#char-count');
+const result = document.querySelector('#result');
+const explainButton = document.querySelector('#explain-button');
+const checklistFields = [
+  ['Agency', '#agency-name'],
+  ['Program', '#program-name'],
+  ['Notice date (as printed)', '#notice-date'],
+  ['Action or change date (as printed)', '#action-date'],
+  ['Response wording copied from the notice', '#response-instructions'],
+];
+
+noticeInput.addEventListener('input', () => {
+  counter.textContent = `${noticeInput.value.length.toLocaleString()} / 5,000`;
+  explainButton.disabled = noticeInput.value.length > 5000;
+});
+
+document.querySelector('#clear-button').addEventListener('click', () => {
+  noticeInput.value = '';
+  checklistFields.forEach(([, selector]) => { document.querySelector(selector).value = ''; });
+  counter.textContent = '0 / 5,000';
+  result.hidden = true;
+  noticeInput.focus();
+});
+
+function escapeHTML(value) {
+  return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
+function findMatches(text, pattern) {
+  const found = [];
+  const regex = new RegExp(pattern, 'gi');
+  for (const match of text.matchAll(regex)) {
+    found.push(match[0]);
+    if (found.length === 8) break;
+  }
+  return [...new Set(found)];
+}
+
+function nearbySentence(text, phrase) {
+  const index = text.toLowerCase().indexOf(phrase.toLowerCase());
+  if (index < 0) return '';
+  const start = Math.max(0, text.lastIndexOf('.', index), text.lastIndexOf('\n', index)) + 1;
+  const endCandidates = [text.indexOf('.', index), text.indexOf('\n', index)].filter((i) => i >= 0);
+  const end = endCandidates.length ? Math.min(...endCandidates) + 1 : Math.min(text.length, index + 220);
+  return text.slice(start, Math.min(end, start + 300)).trim();
+}
+
+explainButton.addEventListener('click', () => {
+  const text = noticeInput.value.trim();
+  const enteredDetails = checklistFields
+    .map(([label, selector]) => [label, document.querySelector(selector).value.trim()])
+    .filter(([, value]) => value);
+  if (!text && !enteredDetails.length) {
+    result.innerHTML = '<h3>Start with your checklist</h3><p>Fill in any details you can, paste a few lines from the notice, or do both. Remove personal details first.</p>';
+    result.hidden = false;
+    noticeInput.focus();
+    return;
+  }
+  if (text.length > 5000) {
+    result.innerHTML = '<h3>This preview handles up to 5,000 characters</h3><p>Try a shorter section of the notice, such as the decision or appeal instructions.</p>';
+    result.hidden = false;
+    return;
+  }
+
+  // Deliberately simple local scanning: it does not interpret law or infer missing deadlines.
+  const dates = findMatches(text, String.raw`\b(?:\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?)\b`);
+  const periods = findMatches(text, String.raw`\b\d+\s*(?:calendar\s+days?|business\s+days?|days?|weeks?|months?)\b`);
+  const responseWords = findMatches(text, String.raw`\b(?:appeal|hearing|request|respond|provide|submit|send|call|contact|deadline|due|by|before)\b`);
+  const decisionWords = findMatches(text, String.raw`\b(?:denied|closed|terminated|reduced|changed|approved|suspended|overpayment|eligible|ineligible|discontinued)\b`);
+  const excerpt = (phrase) => {
+    const sentence = nearbySentence(text, phrase);
+    return sentence ? `<p class="found-quote">“${escapeHTML(sentence)}”</p>` : '';
+  };
+  const list = (values) => values.length ? `<ul>${values.map((value) => `<li>${escapeHTML(value)}</li>`).join('')}</ul>` : '<p>No clear match found in the text you pasted.</p>';
+  const deadlineIntro = dates.length || periods.length
+    ? '<p>These date or time phrases appear in your text. This preview does not know which one is your response deadline.</p>'
+    : '<p>I did not spot a clear date or time period. The notice may still include one elsewhere.</p>';
+
+  const detailsSummary = enteredDetails.length
+    ? `<section class="result-checklist"><h4>Your notice checklist</h4>${enteredDetails.map(([label, value]) => `<div class="checklist-answer"><strong>${escapeHTML(label)}</strong><p>${escapeHTML(value)}</p></div>`).join('')}<p class="checklist-footnote">Dates and response instructions above are shown as you entered them. Check them against the complete notice.</p></section>`
+    : '';
+  const scanSummary = text
+    ? `<div class="result-group"><strong>Possible decision words</strong>${list(decisionWords)}</div>
+       <div class="result-group"><strong>Dates and time periods mentioned in the pasted text</strong>${deadlineIntro}${list([...dates, ...periods])}</div>
+       <div class="result-group"><strong>Response words to look for</strong>${list(responseWords)}</div>
+       ${dates[0] ? excerpt(dates[0]) : ''}
+       <p class="result-warning"><strong>Please verify:</strong> This is a simple text scan, not an explanation of your case. It cannot tell which deadline applies or calculate a due date. Read the full notice and contact the agency or a qualified advocate to confirm.</p>`
+    : '<p>Add a few lines from the notice if you would like the local scanner to look for decision words, dates, and response language.</p>';
+  result.innerHTML = `<h3>${text ? 'Here’s what to review' : 'Your checklist summary'}</h3>${detailsSummary}${scanSummary}`;
+  result.hidden = false;
+  result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+
+const responseType = document.querySelector('#response-type');
+const responseRouteField = document.querySelector('#response-route-field');
+const dssBuilder = document.querySelector('#dss-builder');
+const unemploymentRoute = document.querySelector('#unemployment-route');
+const housingRoute = document.querySelector('#housing-route');
+const otherRoute = document.querySelector('#other-route');
+const routeMessage = document.querySelector('#route-message');
+const draftPreview = document.querySelector('#draft-preview');
+const formStatus = document.querySelector('#form-status');
+const noticeSection = document.querySelector('#understand');
+const benefitIntake = document.querySelector('#benefit-intake');
+const needFinder = document.querySelector('#need-finder');
+const responseSection = document.querySelector('#prepare-response');
+const notSureSection = document.querySelector('#not-sure-help');
+const startingOptions = [...document.querySelectorAll('input[name="starting-path"]')];
+const startPathButton = document.querySelector('#start-path');
+const draftFields = [
+  '#letter-name', '#letter-id', '#letter-address', '#letter-phone', '#letter-date',
+  '#letter-decision', '#letter-reason', '#letter-request',
+];
+
+function valueOf(selector) {
+  return document.querySelector(selector).value.trim();
+}
+
+function placeholder(value, hint) {
+  return value || `[${hint}]`;
+}
+
+function openPath(path) {
+  benefitIntake.hidden = path !== 'benefits';
+  needFinder.hidden = true;
+  noticeSection.hidden = true;
+  responseSection.hidden = path !== 'housing';
+  notSureSection.hidden = path !== 'unsure';
+  responseRouteField.hidden = path === 'housing';
+  if (path === 'housing') {
+    responseType.value = 'housing';
+    responseRouteField.hidden = true;
+    showRoute();
+  } else {
+    responseType.value = '';
+    responseRouteField.hidden = false;
+    showRoute();
+  }
+  void window.LAUseCases?.record('path_selected', path === 'benefits' ? 'benefits' : path);
+  const destination = path === 'benefits' ? benefitIntake : path === 'housing' ? responseSection : notSureSection;
+  destination.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+startingOptions.forEach((option) => option.addEventListener('change', () => {
+  startPathButton.disabled = false;
+  document.querySelector('#intake-error').textContent = '';
+}));
+startPathButton.addEventListener('click', () => {
+  const selected = startingOptions.find((option) => option.checked);
+  if (!selected) {
+    document.querySelector('#intake-error').textContent = 'Choose whichever feels closest. You can change your path later.';
+    return;
+  }
+  openPath(selected.value);
+});
+document.querySelectorAll('[data-open-path]').forEach((button) => button.addEventListener('click', () => openPath(button.dataset.openPath)));
+document.querySelectorAll('.change-path').forEach((button) => button.addEventListener('click', () => {
+  benefitIntake.hidden = true;
+  noticeSection.hidden = true;
+  responseSection.hidden = true;
+  notSureSection.hidden = true;
+  document.querySelector('#start-here').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+
+const benefitProgram = document.querySelector('#benefit-program');
+const benefitProblem = document.querySelector('#benefit-problem');
+const benefitMatchButton = document.querySelector('#match-benefit');
+const benefitMatchPanel = document.querySelector('#benefit-match');
+const benefitResources = {
+  snap: { name: 'SNAP / food assistance', agency: 'DSS', title: 'Connecticut DSS benefits and support', url: 'https://portal.ct.gov/dss/find-benefits-and-support', detail: 'Start with DSS program information and follow the instructions for your specific notice or account.' },
+  husky: { name: 'HUSKY Health / Medicaid', agency: 'DSS', title: 'HUSKY Health', url: 'https://portal.ct.gov/HUSKY', detail: 'Start with Connecticut’s HUSKY Health information. Use the contact instructions on your notice for questions about your case.' },
+  energy: { name: 'Energy assistance', agency: 'DSS', title: 'Connecticut DSS benefits and support', url: 'https://portal.ct.gov/dss/find-benefits-and-support', detail: 'Start with DSS benefits and support information and check current energy assistance instructions.' },
+  cash: { name: 'Cash assistance', agency: 'DSS', title: 'Connecticut DSS benefits and support', url: 'https://portal.ct.gov/dss/find-benefits-and-support', detail: 'Start with DSS benefits and support information and follow the instructions for your program and notice.' },
+  unemployment: { name: 'Unemployment', agency: 'DOL', title: 'Connecticut DOL claimant appeal information', url: 'https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online', detail: 'Appeal steps can depend on the stage. Check the decision and use the DOL instructions that match it.' },
+  other: { name: 'Another program / not sure', agency: '', title: '211 Connecticut service directory', url: 'https://www.211ct.org/', detail: 'If this is not a DSS program, use the agency name on your paperwork to find its official contact instructions. You can also browse community support resources below.' },
+};
+
+function renderBenefitMatch() {
+  const resource = benefitResources[benefitProgram.value];
+  const issue = benefitProblem.options[benefitProblem.selectedIndex]?.textContent;
+  if (!resource || !benefitProblem.value) {
+    document.querySelector('#benefit-error').textContent = 'Choose the closest program and situation to see a starting point.';
+    return;
+  }
+  const issueCodes = { apply: 'apply', renew: 'renewal', documents: 'documents', change: 'change', denial: 'denial_overpayment', unsure: 'unsure' };
+  void window.LAUseCases?.record('benefit_match', 'benefits', benefitProgram.value, issueCodes[benefitProblem.value] || 'unsure');
+  document.querySelector('#benefit-error').textContent = '';
+  benefitMatchPanel.replaceChildren();
+  const title = document.createElement('h3');
+  title.textContent = `A starting point for ${resource.name}`;
+  const summary = document.createElement('p');
+  summary.textContent = `You said: ${issue}. ${resource.detail}`;
+  const link = document.createElement('a');
+  link.href = resource.url;
+  link.target = '_blank';
+  link.rel = 'noreferrer';
+  link.textContent = `${resource.title} ↗`;
+  link.addEventListener('click', () => void window.LAUseCases?.record('resource_opened', 'benefits', benefitProgram.value));
+  const actions = document.createElement('div');
+  actions.className = 'benefit-match-actions';
+  const noticeButton = document.createElement('button');
+  noticeButton.className = 'button button-dark';
+  noticeButton.type = 'button';
+  noticeButton.textContent = 'I have a letter to look at';
+  noticeButton.addEventListener('click', () => {
+    void window.LAUseCases?.record('notice_helper_opened', 'benefits', benefitProgram.value, issueCodes[benefitProblem.value] || 'unsure');
+    noticeSection.hidden = false;
+    document.querySelector('#agency-name').value = resource.agency;
+    const programSelect = document.querySelector('#program-name');
+    const programValues = { snap: 'SNAP / food assistance', husky: 'HUSKY / Medicaid', energy: 'Energy assistance', cash: 'Cash assistance', unemployment: 'Unemployment', other: 'Other' };
+    programSelect.value = programValues[benefitProgram.value] || 'Not sure';
+    noticeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const resourcesLink = document.createElement('a');
+  resourcesLink.href = '#find-help';
+  resourcesLink.textContent = 'Browse support resources';
+  actions.append(noticeButton, resourcesLink);
+  benefitMatchPanel.append(title, summary, link, actions);
+  benefitMatchPanel.hidden = false;
+}
+
+function updateBenefitMatchButton() {
+  benefitMatchButton.disabled = !benefitProgram.value || !benefitProblem.value;
+  benefitMatchPanel.hidden = true;
+}
+benefitProgram.addEventListener('change', updateBenefitMatchButton);
+benefitProblem.addEventListener('change', updateBenefitMatchButton);
+benefitMatchButton.addEventListener('click', renderBenefitMatch);
+document.querySelector('#open-benefit-finder').addEventListener('click', () => {
+  benefitIntake.hidden = true;
+  needFinder.hidden = false;
+  needFinder.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.querySelector('#back-to-program-match').addEventListener('click', () => {
+  needFinder.hidden = true;
+  benefitIntake.hidden = false;
+  benefitIntake.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+const needBoxes = [...document.querySelectorAll('.need-options input[type="checkbox"]')];
+const needMatchButton = document.querySelector('#show-need-matches');
+const needResults = document.querySelector('#need-results');
+const needCategoryLabels = {
+  basic_needs: 'Food or basic expenses',
+  health: 'Health coverage or care',
+  housing: 'Housing, rent, or eviction help',
+  utilities: 'Energy or utility bills',
+  income_work: 'Income, unemployment, or work support',
+  family: 'Child care or family support',
+  safety: 'Safety or crisis support',
+  specialized: 'Disability, veteran, or other support',
+};
+const needToCatalogCategories = {
+  basic_needs: ['basic_needs'],
+  health: ['health'],
+  housing: ['housing'],
+  utilities: ['utilities'],
+  income_work: ['income_work'],
+  family: ['family'],
+  safety: ['safety'],
+  specialized: ['specialized', 'family'],
+};
+const needToAnalyticsTopic = {
+  basic_needs: 'basic_needs', health: 'health', housing: 'housing_utilities', utilities: 'housing_utilities',
+  income_work: 'income_work', family: 'family_safety', safety: 'family_safety', specialized: 'specialized',
+};
+
+needBoxes.forEach((box) => box.addEventListener('change', () => {
+  needMatchButton.disabled = !needBoxes.some((item) => item.checked);
+  needResults.hidden = true;
+}));
+
+needMatchButton.addEventListener('click', () => {
+  const chosenNeeds = needBoxes.filter((box) => box.checked).map((box) => box.value);
+  const records = window.CT_RESOURCE_RECORDS || [];
+  needResults.replaceChildren();
+  const intro = document.createElement('p');
+  intro.className = 'need-result-intro';
+  intro.textContent = 'These are programs and support organizations to check based on the areas you chose. This is not an eligibility decision; each provider can explain its current rules.';
+  needResults.append(intro);
+
+  for (const need of chosenNeeds) {
+    void window.LAUseCases?.record('benefit_match', 'benefits', needToAnalyticsTopic[need], 'unsure');
+    const matchingRecords = records.filter((record) => needToCatalogCategories[need]?.includes(record.category));
+    const group = document.createElement('section');
+    group.className = 'need-result-group';
+    const heading = document.createElement('h3');
+    heading.textContent = needCategoryLabels[need];
+    group.append(heading);
+    const list = document.createElement('div');
+    list.className = 'need-result-list';
+    for (const record of matchingRecords) {
+      const item = document.createElement('article');
+      item.className = 'need-result-item';
+      const title = document.createElement('h4');
+      title.textContent = record.name;
+      const description = document.createElement('p');
+      description.textContent = record.description;
+      const link = document.createElement('a');
+      link.href = record.url;
+      link.target = '_blank';
+      link.rel = 'noreferrer';
+      link.textContent = 'Open starting resource ↗';
+      link.addEventListener('click', () => void window.LAUseCases?.record('resource_opened', 'benefits', needToAnalyticsTopic[need]));
+      item.append(title, description, link);
+      list.append(item);
+    }
+    group.append(list);
+    needResults.append(group);
+  }
+
+  const moreHelp = document.createElement('p');
+  moreHelp.className = 'need-result-note';
+  moreHelp.textContent = 'To estimate eligibility, a trusted program screener or agency may need personal details such as household size and income. Liberty Ascent does not collect or transmit those details in this finder.';
+  needResults.append(moreHelp);
+  needResults.hidden = false;
+  needResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+document.querySelector('#open-response-builder').addEventListener('click', () => {
+  responseSection.hidden = false;
+  responseRouteField.hidden = false;
+  responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.querySelectorAll('[data-analytics-topic]').forEach((link) => link.addEventListener('click', () => {
+  void window.LAUseCases?.record('resource_opened', 'benefits', link.dataset.analyticsTopic);
+}));
+document.querySelectorAll('.builder-link a').forEach((link) => link.addEventListener('click', (event) => {
+  event.preventDefault();
+  responseSection.hidden = false;
+  responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+
+const housingFields = [
+  ['Issue type', '#housing-issue'],
+  ['Town or city', '#housing-town'],
+  ['Landlord or property manager', '#housing-landlord'],
+  ['Rental address', '#housing-address'],
+  ['Date on latest paper', '#housing-paper-date'],
+  ['Date received', '#housing-received-date'],
+  ['Court date or deadline wording copied from papers', '#housing-court-date'],
+  ['Court case number', '#housing-case-number'],
+  ['What happened', '#housing-story'],
+  ['Communications with landlord or agency', '#housing-communications'],
+  ['Rent and payment notes', '#housing-rent'],
+  ['What help or outcome is wanted', '#housing-goal'],
+  ['Questions for a lawyer or advocate', '#housing-questions'],
+];
+
+function buildHousingPacket() {
+  const answers = housingFields.map(([label, selector]) => `${label}:\n${valueOf(selector) || '(Not provided)'}`);
+  const evidence = [...document.querySelectorAll('input[name="housing-evidence"]:checked')].map((input) => input.value);
+  return [
+    'LIBERTY ASCENT — HOUSING ISSUE PREPARATION PACKET',
+    'For discussion with a housing attorney, advocate, court self-help resource, or service provider.',
+    '',
+    'This is your own summary, not a legal filing or legal advice. Confirm every fact and date against the original papers. Do not rely on this packet to calculate a deadline.',
+    '',
+    ...answers,
+    '',
+    'Papers or evidence available:',
+    evidence.length ? evidence.map((item) => `☐ ${item}`).join('\n') : '(None selected)',
+    '',
+    'Before contacting help, gather copies of the papers selected above if available. Keep originals safe. Ask the helper what to do next and how soon. Do not delay contacting help while completing this packet.',
+  ].join('\n');
+}
+
+function refreshHousingPacket() {
+  document.querySelector('#housing-packet').textContent = buildHousingPacket();
+}
+
+function buildDssDraft() {
+  const name = placeholder(valueOf('#letter-name'), 'Your full name');
+  const address = placeholder(valueOf('#letter-address'), 'Your mailing address');
+  const caseId = placeholder(valueOf('#letter-id'), 'Your DSS client or case ID');
+  const phone = valueOf('#letter-phone');
+  const program = placeholder(valueOf('#program-name'), 'DSS program');
+  const noticeDate = placeholder(valueOf('#notice-date'), 'Date shown on the notice');
+  const actionDate = placeholder(valueOf('#action-date'), 'Action date shown on the notice');
+  const decision = placeholder(valueOf('#letter-decision'), 'Describe the DSS action or decision');
+  const reason = placeholder(valueOf('#letter-reason'), 'Explain in your own words why you disagree');
+  const request = valueOf('#letter-request');
+
+  return `${name}\n${address}${phone ? `\n${phone}` : ''}\n\n${valueOf('#letter-date') || '[Date you sign this letter]'}\n\nDepartment of Social Services\nOffice of Legal Counsel, Regulations and Administrative Hearings\n55 Farmington Avenue\nHartford, CT 06105\n\nSubject: Request for a fair hearing\nDSS client or case ID: ${caseId}\nProgram: ${program}\n\nDear Hearing Office:\n\nI am requesting a fair hearing to review this DSS action or decision: ${decision}\n\nThe notice date is ${noticeDate}. The action or change date shown on the notice is ${actionDate}.\n\nI disagree because:\n${reason}${request ? `\n\nI am asking DSS to review or change:\n${request}` : ''}\n\nPlease send hearing information to my mailing address above.\n\nSincerely,\n\n${name}\n\nSignature: ____________________________________\nDate: _________________________________________\n`;
+}
+
+function refreshDraft() {
+  draftPreview.textContent = buildDssDraft();
+  formStatus.textContent = '';
+}
+
+function showRoute() {
+  dssBuilder.hidden = true;
+  unemploymentRoute.hidden = true;
+  housingRoute.hidden = true;
+  otherRoute.hidden = true;
+  routeMessage.hidden = true;
+  routeMessage.textContent = '';
+  formStatus.textContent = '';
+
+  const route = responseType.value;
+  const agency = valueOf('#agency-name').toLowerCase();
+  const program = valueOf('#program-name').toLowerCase();
+  const dssMismatch = agency.includes('dol') || agency.includes('labor') || program.includes('unemployment');
+  const dolMismatch = agency.includes('dss') || program.includes('snap') || program.includes('husky') || program.includes('cash assistance');
+
+  if (!route) return;
+  if (route === 'dss-hearing' && dssMismatch) {
+    routeMessage.innerHTML = '<strong>Check the agency and program:</strong> Your checklist mentions Labor or unemployment, while this draft is only for DSS benefit hearings. Choose the unemployment path or confirm the notice is from DSS.';
+    routeMessage.hidden = false;
+    otherRoute.hidden = false;
+    return;
+  }
+  if (route === 'dol-appeal' && dolMismatch) {
+    routeMessage.innerHTML = '<strong>Check the agency and program:</strong> Your checklist mentions DSS benefits, while this route is only for Connecticut unemployment appeals. Choose the DSS hearing path or confirm the notice is from DOL.';
+    routeMessage.hidden = false;
+    otherRoute.hidden = false;
+    return;
+  }
+
+  if (route === 'dss-hearing') {
+    dssBuilder.hidden = false;
+    refreshDraft();
+  } else if (route === 'dol-appeal') {
+    unemploymentRoute.hidden = false;
+  } else if (route === 'housing') {
+    housingRoute.hidden = false;
+    refreshHousingPacket();
+  } else {
+    otherRoute.hidden = false;
+  }
+}
+
+responseType.addEventListener('change', () => {
+  responseRouteField.hidden = false;
+  showRoute();
+});
+['#agency-name', '#program-name'].forEach((selector) => {
+  document.querySelector(selector).addEventListener('change', () => {
+    showRoute();
+  });
+});
+['#notice-date', '#action-date'].forEach((selector) => {
+  document.querySelector(selector).addEventListener('input', () => {
+    if (!dssBuilder.hidden) refreshDraft();
+  });
+});
+draftFields.forEach((selector) => {
+  document.querySelector(selector).addEventListener('input', refreshDraft);
+});
+
+housingFields.forEach(([, selector]) => {
+  const field = document.querySelector(selector);
+  field.addEventListener(field.tagName === 'SELECT' ? 'change' : 'input', refreshHousingPacket);
+});
+document.querySelectorAll('input[name="housing-evidence"]').forEach((input) => input.addEventListener('change', refreshHousingPacket));
+const housingIssueCodes = {
+  'Eviction notice or notice to quit': 'eviction_notice',
+  'Summons, complaint, or court papers': 'court_papers',
+  'Lockout or loss of access': 'lockout',
+  'Repairs, conditions, or utilities': 'repairs',
+  'Rent, fees, or payment dispute': 'rent_dispute',
+  'Subsidy or voucher issue': 'subsidy',
+  'Need a place to stay': 'shelter',
+  'Other housing problem': 'other',
+};
+document.querySelector('#download-housing').addEventListener('click', () => {
+  const file = new Blob([buildHousingPacket()], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'liberty-ascent-housing-preparation.txt';
+  link.click();
+  URL.revokeObjectURL(url);
+  void window.LAUseCases?.record('housing_packet_downloaded', 'housing', 'housing_utilities', housingIssueCodes[valueOf('#housing-issue')] || 'unsure');
+  document.querySelector('#housing-status').textContent = 'Packet downloaded to this device. Check it carefully before sharing.';
+});
+document.querySelector('#print-housing').addEventListener('click', () => {
+  void window.LAUseCases?.record('housing_packet_printed', 'housing', 'housing_utilities', housingIssueCodes[valueOf('#housing-issue')] || 'unsure');
+  window.print();
+});
+
+document.querySelector('#copy-draft').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(draftPreview.textContent);
+    formStatus.textContent = 'Draft copied. Review it before you use it.';
+  } catch {
+    formStatus.textContent = 'Copy is unavailable here. Select the draft text and copy it manually.';
+  }
+});
+
+document.querySelector('#download-draft').addEventListener('click', () => {
+  const file = new Blob([draftPreview.textContent], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'liberty-ascent-hearing-request-draft.txt';
+  link.click();
+  URL.revokeObjectURL(url);
+  formStatus.textContent = 'Draft downloaded to this device. Review it and fill every bracketed blank.';
+});
+
+document.querySelector('#print-draft').addEventListener('click', () => window.print());
+
+document.querySelector('#clear-button').addEventListener('click', () => {
+  responseType.value = '';
+  showRoute();
+  draftFields.forEach((selector) => { document.querySelector(selector).value = ''; });
+  document.querySelector('#letter-date').value = '';
+  housingFields.forEach(([, selector]) => { document.querySelector(selector).value = ''; });
+  document.querySelectorAll('input[name="housing-evidence"]').forEach((input) => { input.checked = false; });
+  document.querySelector('#housing-status').textContent = '';
+  refreshHousingPacket();
+});
+
+const interestLabels = {
+  understand_notice: 'Understand a notice or letter',
+  find_benefits: 'Explore benefits or rights',
+  prepare_response: 'Prepare a response',
+  find_help: 'Find local support',
+  explore: 'Explore Liberty Ascent',
+};
+const interestButtons = [...document.querySelectorAll('.interest-choice')];
+const interestStatus = document.querySelector('#interest-status');
+const interestTally = document.querySelector('#interest-tally');
+let interestSubmittedOnPage = false;
+
+function renderInterestTally(data) {
+  const totals = Object.fromEntries(Object.keys(interestLabels).map((category) => [category, Number(data.totals?.[category]) || 0]));
+  const totalSelections = Object.values(totals).reduce((sum, count) => sum + count, 0);
+  interestTally.replaceChildren();
+
+  const headline = document.createElement('p');
+  headline.className = 'interest-popular';
+  if (totalSelections === 0) {
+    headline.textContent = 'No category selections yet.';
+  } else {
+    const highest = Math.max(...Object.values(totals));
+    const leaders = Object.keys(totals).filter((category) => totals[category] === highest).map((category) => interestLabels[category]);
+    headline.textContent = `Most selected ${leaders.length === 1 ? 'use' : 'uses'}: ${leaders.join(' · ')} (${highest} ${highest === 1 ? 'selection' : 'selections'})`;
+  }
+  interestTally.append(headline);
+
+  const monthTotal = Object.values(data.monthly ?? {}).reduce((sum, count) => sum + (Number(count) || 0), 0);
+  const monthSummary = document.createElement('p');
+  monthSummary.className = 'interest-month-total';
+  monthSummary.textContent = `This month (${data.month} UTC): ${monthTotal} ${monthTotal === 1 ? 'selection' : 'selections'}.`;
+  interestTally.append(monthSummary);
+
+  const list = document.createElement('ul');
+  list.className = 'interest-count-list';
+  for (const [category, label] of Object.entries(interestLabels)) {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = label;
+    const count = document.createElement('strong');
+    count.textContent = String(totals[category]);
+    item.append(name, count);
+    list.append(item);
+  }
+  interestTally.append(list);
+  interestTally.hidden = false;
+}
+
+async function refreshInterestTally() {
+  try {
+    const response = await fetch('/api/interest', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Analytics is not connected.');
+    const data = await response.json();
+    renderInterestTally(data);
+    interestStatus.textContent = 'Aggregate selections across all months. This counts submissions, not unique people.';
+    return true;
+  } catch {
+    interestStatus.textContent = 'Live counting is not connected in this preview. No reason has been recorded.';
+    return false;
+  }
+}
+
+interestButtons.forEach((button) => {
+  button.addEventListener('click', async () => {
+    if (interestSubmittedOnPage) return;
+    interestButtons.forEach((choice) => { choice.disabled = true; });
+    interestStatus.textContent = 'Sending only your selected category…';
+    try {
+      const response = await fetch('/api/interest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: button.dataset.category }),
+      });
+      if (!response.ok) throw new Error('The aggregate database is not connected.');
+      interestSubmittedOnPage = true;
+      button.setAttribute('aria-pressed', 'true');
+      interestStatus.textContent = 'Thank you. One anonymous category selection was counted.';
+      await refreshInterestTally();
+      interestStatus.textContent = 'Thank you. One anonymous category selection was counted. Totals are submissions, not unique people.';
+    } catch {
+      interestButtons.forEach((choice) => { choice.disabled = false; });
+      interestStatus.textContent = 'The database is not connected, so your choice was not recorded.';
+    }
+  });
+});
+
+refreshInterestTally();
+
+const requestedPath = new URLSearchParams(window.location.search).get('path');
+if (requestedPath === 'benefits' || requestedPath === 'housing') {
+  const option = startingOptions.find((item) => item.value === requestedPath);
+  if (option) option.checked = true;
+  openPath(requestedPath);
+}

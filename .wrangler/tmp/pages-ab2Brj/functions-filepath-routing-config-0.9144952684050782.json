@@ -1,0 +1,13 @@
+{
+  "routes": [
+    {
+      "routePath": "/api/interest",
+      "mountPath": "/api",
+      "method": "",
+      "module": [
+        "api/interest.js:onRequest"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}
