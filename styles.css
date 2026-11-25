@@ -118,7 +118,7 @@ img, svg { max-width: 100%; }
 .path-check { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid #c6cec6; border-radius: 50%; color: transparent; font-size: 12px; }
 .path-choice:has(input:checked) .path-check { border-color: #477968; color: white; background: #477968; }
 .intake-privacy { margin: 17px 0 12px; color: var(--muted); font-size: 11px; text-align: center; }
-.first-step-button { display: flex; width: min(100%, 360px); margin: 0 auto; border-radius: 13px; }
+.button.first-step-button { display: flex; width: min(100%, 360px); margin: 0 auto; border-radius: 13px; }
 .intake-error { min-height: 1.4em; margin: 7px 0 0; color: var(--rust-dark); font-size: 11px; text-align: center; }
 .change-path { margin-top: 13px; }
 .not-sure-section { padding-bottom: 50px; }
