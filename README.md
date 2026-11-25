@@ -11,6 +11,7 @@ Open `index.html` in a browser, or serve this folder with any static web server.
 - Responsive, accessible starter page with orange fall colors, lake blues, and mountain and creek details.
 - A local-only notice text scanner that spots possible decision words, dates, time phrases, and response words.
 - A guided, two-question benefits intake that routes people to official starting resources for SNAP, HUSKY Health, energy assistance, cash assistance, and unemployment.
+- A searchable Connecticut resource directory at `resources.html`, organized by basic needs, health, housing, income, family, safety, and specialized support.
 - A source-backed Connecticut DSS fair-hearing letter builder that reuses the checklist details and creates a draft for review, copying, download, or printing.
 - A Connecticut unemployment route that links to the Department of Labor’s filing instructions without trying to fill a stage-specific form.
 - A Connecticut housing and eviction preparation packet that helps people organize notices, court dates as printed, events, communications, rent notes, documents, goals, and questions for a lawyer or advocate. It stays in the browser and can be printed or downloaded.
@@ -31,7 +32,7 @@ See [PROGRAM_MAP.md](PROGRAM_MAP.md) for the current intake-to-resource map and 
 The backend is prepared for Cloudflare Pages Functions. For a buildless static deployment, configure the Pages project with the repository root as its root, the build command below, and `dist` as the output directory. Keep `functions/` at the repository root so Pages can route `/api/interest` to the Function. Create a D1 database, apply `migrations/0001_interest_counts.sql`, bind it to the Pages project as `DB`, and redeploy. Cloudflare’s Pages Functions documentation supports D1 bindings through Wrangler configuration or the dashboard: [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
 
 ```sh
-mkdir -p dist && cp index.html styles.css app.js dist/
+mkdir -p dist && cp index.html resources.html styles.css app.js resources.js dist/
 ```
 
 For example, after installing and authenticating Wrangler for the Cloudflare account, create the database and apply the schema:
