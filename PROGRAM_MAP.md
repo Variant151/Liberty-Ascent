@@ -6,7 +6,7 @@
 2. **Match a benefits topic:** choose one program and the kind of issue. This is routing only; it does not assess eligibility or rights.
 3. **Offer a useful next step:** show an official starting resource. If the person has a notice, open the local notice scanner with the matched program and agency prefilled.
 4. **Prepare for human help:** collect only details needed for the selected path, create a local review packet, and make it easy to contact an agency, advocate, or lawyer.
-5. **Browse resources without an intake:** link to the standalone `resources.html` directory, searchable by common needs and grouped so the full catalog does not overwhelm the landing page.
+5. **Browse resources without an intake:** link to the standalone `resources.html` library. Structured records in `resources-data.js` power on-device search, topic/provider filters, and citizen-readable coverage and audience metadata.
 
 ## Current program map
 
@@ -20,7 +20,7 @@
 | Housing / eviction | [Connecticut Judicial Branch housing resources](https://www.jud.ct.gov/housing/), [Connecticut Legal Services](https://www.ctlegal.org/get-help), and [211 Connecticut](https://www.211ct.org/) | Local housing issue preparation packet | Separate eviction court papers, lockout, repairs, rental assistance, subsidy, and shelter routes; add reviewed preparation checklists |
 | Not sure / another topic | [DSS benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) and [211 Connecticut](https://www.211ct.org/) | General starting links and choice to switch paths | Expand directory by agency and need after source review |
 
-The standalone [Connecticut resource directory](resources.html) includes statewide starting links for food/basic needs, health coverage, housing and utilities, income and work, family and safety, disability/aging, veterans, and immigration/community support. Treat it as a useful statewide starting set, not a complete catalog of every municipal or nonprofit service.
+The standalone [Connecticut resource library](resources.html) renders structured records from `resources-data.js`. Records include an ID, name, provider, topic, provider type, description, audience, coverage, access channel, URL, search terms, and an optional `reviewedOn` date. The page filters by topic, provider type, and audience; search and filters run locally. Until a date is recorded, the UI says the review date is not recorded and asks visitors to confirm details with the provider. The initial set includes statewide starting links for food/basic needs, health coverage, housing and utilities, income and work, family and safety, disability/aging, veterans, and immigration/community support. Treat it as a useful statewide starting set, not a complete catalog of every municipal or nonprofit service. Analytics only count an opted-in resource topic opening, not the query.
 
 ## Shared issue categories
 
