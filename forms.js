@@ -2,6 +2,7 @@ const formRecords = window.CT_FORM_RECORDS || [];
 const tabs = [document.querySelector('#services-tab'), document.querySelector('#forms-tab')];
 const panels = [document.querySelector('#services-panel'), document.querySelector('#forms-panel')];
 const serviceFilters = document.querySelector('#service-filters');
+const libraryShell = document.querySelector('.library-shell');
 const libraryTitle = document.querySelector('#library-title');
 const formSearch = document.querySelector('#form-search');
 const formCategory = document.querySelector('#form-category');
@@ -18,6 +19,7 @@ function selectTab(index, focus = false) {
     panels[tabIndex].hidden = !selected;
   });
   serviceFilters.hidden = index !== 0;
+  libraryShell.classList.toggle('forms-mode', index === 1);
   libraryTitle.textContent = index === 0 ? 'Search services and programs' : 'Search forms and applications';
   if (focus) tabs[index].focus();
 }

@@ -3,7 +3,7 @@
 ## User journey
 
 1. **Start with one choice:** benefits letter, housing/eviction, or “I’m not sure yet.” No account or paperwork is required.
-2. **Match a benefits topic:** choose one program and the kind of issue. This is routing only; it does not assess eligibility or rights.
+2. **Match a benefits topic:** choose one program and the kind of issue, or browse support by need. This is routing only; it does not assess eligibility or rights.
 3. **Offer a useful next step:** show an official starting resource. If the person has a notice, open the local notice scanner with the matched program and agency prefilled.
 4. **Prepare for human help:** collect only details needed for the selected path, create a local review packet, and make it easy to contact an agency, advocate, or lawyer.
 5. **Browse resources without an intake:** link to the standalone `resources.html` library. Structured records in `resources-data.js` power on-device search, topic/provider filters, and citizen-readable coverage and audience metadata.
@@ -53,6 +53,7 @@ Keep source links visible beside the related guidance. If a source cannot confir
 - Keep intake answers, notice text, and preparation packets in the browser unless the user explicitly chooses a future reviewed service that requires data transmission.
 - Do not ask for Social Security numbers, bank details, passwords, or full document uploads in the initial intake.
 - Store no personal intake data in analytics. The interest poll and separately opt-in use-case counter accept fixed categories only; use-case tracking is unchecked by default. See [USE_CASE_ANALYTICS.md](USE_CASE_ANALYTICS.md).
+- The needs finder returns official starting points from broad support categories. It deliberately does not collect household or income data or estimate eligibility; those details are personal, and current program rules require source-reviewed screening logic before a responsible estimate can be offered.
 - Show dates exactly as the person entered them. Do not rank, calculate, or predict deadlines in the shared intake layer.
 - Keep generated packets distinct from official forms. Do not submit, sign, or autofill a government filing until the exact current form, required fields, accepted methods, and source are verified for that program and process.
 - Make “I’m not sure,” “change my path,” clear, print, and human-support options easy to find.

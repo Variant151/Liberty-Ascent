@@ -11,6 +11,7 @@ Open `index.html` in a browser, or serve this folder with any static web server.
 - Responsive, accessible starter page with orange fall colors, lake blues, and mountain and creek details.
 - A local-only notice text scanner that spots possible decision words, dates, time phrases, and response words.
 - A guided, two-question benefits intake that routes people to official starting resources for SNAP, HUSKY Health, energy assistance, cash assistance, and unemployment.
+- A privacy-first needs finder that suggests public programs and support organizations without asking for names, exact income, addresses, case numbers, or documents.
 - A searchable Connecticut resource library at `resources.html`, backed by a structured public catalog in `resources-data.js` and organized by need, provider, coverage, and audience.
 - A dedicated Forms & applications tab, backed by `forms-data.js`, with official-source links and clear labels for the local preparation tools available for each form route.
 - A source-backed Connecticut DSS fair-hearing letter builder that reuses the checklist details and creates a draft for review, copying, download, or printing.

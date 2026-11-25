@@ -103,6 +103,7 @@ const draftPreview = document.querySelector('#draft-preview');
 const formStatus = document.querySelector('#form-status');
 const noticeSection = document.querySelector('#understand');
 const benefitIntake = document.querySelector('#benefit-intake');
+const needFinder = document.querySelector('#need-finder');
 const responseSection = document.querySelector('#prepare-response');
 const notSureSection = document.querySelector('#not-sure-help');
 const startingOptions = [...document.querySelectorAll('input[name="starting-path"]')];
@@ -122,6 +123,7 @@ function placeholder(value, hint) {
 
 function openPath(path) {
   benefitIntake.hidden = path !== 'benefits';
+  needFinder.hidden = true;
   noticeSection.hidden = true;
   responseSection.hidden = path !== 'housing';
   notSureSection.hidden = path !== 'unsure';
@@ -135,7 +137,7 @@ function openPath(path) {
     responseRouteField.hidden = false;
     showRoute();
   }
-  void window.LAUseCases?.record('path_selected', path);
+  void window.LAUseCases?.record('path_selected', path === 'benefits' ? 'benefits' : path);
   const destination = path === 'benefits' ? benefitIntake : path === 'housing' ? responseSection : notSureSection;
   destination.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -225,6 +227,96 @@ function updateBenefitMatchButton() {
 benefitProgram.addEventListener('change', updateBenefitMatchButton);
 benefitProblem.addEventListener('change', updateBenefitMatchButton);
 benefitMatchButton.addEventListener('click', renderBenefitMatch);
+document.querySelector('#open-benefit-finder').addEventListener('click', () => {
+  benefitIntake.hidden = true;
+  needFinder.hidden = false;
+  needFinder.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.querySelector('#back-to-program-match').addEventListener('click', () => {
+  needFinder.hidden = true;
+  benefitIntake.hidden = false;
+  benefitIntake.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+const needBoxes = [...document.querySelectorAll('.need-options input[type="checkbox"]')];
+const needMatchButton = document.querySelector('#show-need-matches');
+const needResults = document.querySelector('#need-results');
+const needCategoryLabels = {
+  basic_needs: 'Food or basic expenses',
+  health: 'Health coverage or care',
+  housing: 'Housing, rent, or eviction help',
+  utilities: 'Energy or utility bills',
+  income_work: 'Income, unemployment, or work support',
+  family: 'Child care or family support',
+  safety: 'Safety or crisis support',
+  specialized: 'Disability, veteran, or other support',
+};
+const needToCatalogCategories = {
+  basic_needs: ['basic_needs'],
+  health: ['health'],
+  housing: ['housing'],
+  utilities: ['utilities'],
+  income_work: ['income_work'],
+  family: ['family'],
+  safety: ['safety'],
+  specialized: ['specialized', 'family'],
+};
+const needToAnalyticsTopic = {
+  basic_needs: 'basic_needs', health: 'health', housing: 'housing_utilities', utilities: 'housing_utilities',
+  income_work: 'income_work', family: 'family_safety', safety: 'family_safety', specialized: 'specialized',
+};
+
+needBoxes.forEach((box) => box.addEventListener('change', () => {
+  needMatchButton.disabled = !needBoxes.some((item) => item.checked);
+  needResults.hidden = true;
+}));
+
+needMatchButton.addEventListener('click', () => {
+  const chosenNeeds = needBoxes.filter((box) => box.checked).map((box) => box.value);
+  const records = window.CT_RESOURCE_RECORDS || [];
+  needResults.replaceChildren();
+  const intro = document.createElement('p');
+  intro.className = 'need-result-intro';
+  intro.textContent = 'These are programs and support organizations to check based on the areas you chose. This is not an eligibility decision; each provider can explain its current rules.';
+  needResults.append(intro);
+
+  for (const need of chosenNeeds) {
+    void window.LAUseCases?.record('benefit_match', 'benefits', needToAnalyticsTopic[need], 'unsure');
+    const matchingRecords = records.filter((record) => needToCatalogCategories[need]?.includes(record.category));
+    const group = document.createElement('section');
+    group.className = 'need-result-group';
+    const heading = document.createElement('h3');
+    heading.textContent = needCategoryLabels[need];
+    group.append(heading);
+    const list = document.createElement('div');
+    list.className = 'need-result-list';
+    for (const record of matchingRecords) {
+      const item = document.createElement('article');
+      item.className = 'need-result-item';
+      const title = document.createElement('h4');
+      title.textContent = record.name;
+      const description = document.createElement('p');
+      description.textContent = record.description;
+      const link = document.createElement('a');
+      link.href = record.url;
+      link.target = '_blank';
+      link.rel = 'noreferrer';
+      link.textContent = 'Open starting resource ↗';
+      link.addEventListener('click', () => void window.LAUseCases?.record('resource_opened', 'benefits', needToAnalyticsTopic[need]));
+      item.append(title, description, link);
+      list.append(item);
+    }
+    group.append(list);
+    needResults.append(group);
+  }
+
+  const moreHelp = document.createElement('p');
+  moreHelp.className = 'need-result-note';
+  moreHelp.textContent = 'To estimate eligibility, a trusted program screener or agency may need personal details such as household size and income. Liberty Ascent does not collect or transmit those details in this finder.';
+  needResults.append(moreHelp);
+  needResults.hidden = false;
+  needResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
 document.querySelector('#open-response-builder').addEventListener('click', () => {
   responseSection.hidden = false;
   responseRouteField.hidden = false;

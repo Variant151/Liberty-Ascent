@@ -143,6 +143,28 @@ img, svg { max-width: 100%; }
 .benefit-match p { color: var(--ink-soft); font-size: 13px; }
 .benefit-match a { display: inline-flex; margin: 4px 12px 6px 0; font-size: 13px; font-weight: 700; }
 .benefit-match-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+.benefit-finder-link { margin: 13px 0 0; }
+.need-finder { padding-bottom: 48px; }
+.need-finder-card { max-width: 900px; margin-inline: auto; padding: clamp(24px, 5vw, 48px); border: 1px solid rgb(24 59 69 / 8%); border-radius: 25px; background: var(--paper); box-shadow: var(--shadow-small); }
+.need-finder-card > .eyebrow { margin-top: 18px; }
+.need-finder-card h2 { max-width: 690px; margin-bottom: 9px; font-size: clamp(29px, 4vw, 40px); }
+.need-finder-card > p:not(.eyebrow) { max-width: 720px; color: var(--ink-soft); font-size: 12px; }
+.need-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 20px 0 10px; padding: 0; border: 0; }
+.need-options legend { grid-column: 1 / -1; margin-bottom: 3px; color: var(--ink); font-size: 11px; font-weight: 700; }
+.need-options label { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 10px 12px; border: 1px solid #d9dfd8; border-radius: 10px; color: var(--ink-soft); background: #fff; font-size: 11px; cursor: pointer; }
+.need-options label:has(input:checked) { border-color: #477968; color: var(--navy); background: #eff5ef; }
+.need-options input { width: 17px; height: 17px; margin: 0; accent-color: #477968; }
+.need-privacy { padding: 11px 13px; border-radius: 9px; color: #526661 !important; background: #f0f3ec; font-size: 10px !important; line-height: 1.5; }
+.need-results { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); }
+.need-result-intro { color: var(--ink-soft); font-size: 12px; }
+.need-result-group { margin-top: 17px; }
+.need-result-group h3 { margin-bottom: 8px; color: var(--navy); font-size: 16px; }
+.need-result-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.need-result-item { padding: 13px; border: 1px solid #e4e2d9; border-radius: 10px; background: #fff; }
+.need-result-item h4 { margin: 0 0 5px; color: var(--navy); font-size: 12px; }
+.need-result-item p { margin: 0 0 7px; color: var(--ink-soft); font-size: 10px; line-height: 1.5; }
+.need-result-item a { font-size: 10px; font-weight: 700; }
+.need-result-note { margin-top: 18px; padding: 12px; border-left: 3px solid #c9944b; color: #655331 !important; background: #fbf4e7; font-size: 10px !important; }
 .notice-section { display: grid; grid-template-columns: .78fr 1.22fr; align-items: start; gap: clamp(40px, 8vw, 105px); padding-block: 100px; }
 .section-intro { position: sticky; top: 35px; padding-top: 8px; }
 h2 { margin-bottom: 17px; color: var(--navy); font-size: clamp(32px, 4vw, 47px); font-weight: 600; letter-spacing: -.04em; line-height: 1.13; }
@@ -342,6 +364,7 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .library-sun { position: absolute; top: 25px; right: 35px; width: 93px; height: 93px; border-radius: 50%; background: #e7b96f; box-shadow: 0 0 50px rgb(231 185 111 / 26%); }
 .library-water { position: absolute; right: -7px; bottom: 52px; left: -7px; height: 83px; border-radius: 55% 45% 0 0; background: linear-gradient(170deg, #668f8b, #285660); transform: rotate(-7deg); }
 .library-shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 28px; width: min(1220px, calc(100% - 48px)); margin: 30px auto 70px; align-items: start; }
+.library-shell.forms-mode { grid-template-columns: minmax(0, 1fr); }
 .library-sidebar { position: sticky; top: 18px; padding: 20px; border: 1px solid #deddd3; border-radius: 16px; background: #fbfaf6; box-shadow: var(--shadow-small); }
 .library-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .side-label { color: #627470; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
@@ -443,6 +466,8 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
   .first-step { margin-top: -22px; padding-bottom: 32px; }
   .benefit-intake-fields { grid-template-columns: 1fr; }
   .benefit-intake-card { padding: 23px 17px; border-radius: 20px; }
+  .need-finder-card { padding: 23px 17px; border-radius: 20px; }
+  .need-options, .need-result-list { grid-template-columns: 1fr; }
   .first-step-card, .not-sure-card { padding: 25px 18px; border-radius: 21px; }
   .path-choice { grid-template-columns: 38px 1fr 21px; gap: 9px; min-height: 70px; padding: 10px; }
   .path-choice-icon { width: 36px; height: 36px; }

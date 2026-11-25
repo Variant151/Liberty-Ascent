@@ -43,7 +43,7 @@
         <div class="first-step-card">
           <div class="first-step-copy"><p class="eyebrow eyebrow-dark"><span></span> Start wherever you are</p><h2 id="first-step-title">What’s weighing on you today?</h2><p>You don’t need to know the right words or have your paperwork ready. Choose the closest fit. We’ll take it one step at a time.</p></div>
           <fieldset class="path-choices"><legend>Choose one starting point</legend>
-            <label class="path-choice"><input type="radio" name="starting-path" value="benefits"><span class="path-choice-icon" aria-hidden="true">✉</span><span><strong>A benefits letter or notice</strong><small>Understand what it says and what to look for.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
+            <label class="path-choice"><input type="radio" name="starting-path" value="benefits"><span class="path-choice-icon" aria-hidden="true">✉</span><span><strong>Benefits or public assistance</strong><small>Understand a letter or find programs that may help.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
             <label class="path-choice"><input type="radio" name="starting-path" value="housing"><span class="path-choice-icon" aria-hidden="true">⌂</span><span><strong>Housing, eviction, or repairs</strong><small>Organize the situation and find housing help.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
             <label class="path-choice"><input type="radio" name="starting-path" value="unsure"><span class="path-choice-icon" aria-hidden="true">⋯</span><span><strong>I’m not sure yet</strong><small>That’s okay. We’ll help you find a place to begin.</small></span><span class="path-check" aria-hidden="true">✓</span></label>
           </fieldset>
@@ -66,8 +66,31 @@
           </div>
           <p class="intake-privacy">No names or case numbers needed here. Your choices stay in this browser.</p>
           <button class="button button-dark" id="match-benefit" type="button" disabled>Find my starting resources <span aria-hidden="true">→</span></button>
+          <p class="benefit-finder-link"><button class="text-button" id="open-benefit-finder" type="button">Not sure which program? Browse help by need →</button></p>
           <div class="benefit-match" id="benefit-match" aria-live="polite" hidden></div>
           <p class="intake-error" id="benefit-error" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="need-finder section-wrap" id="need-finder" hidden aria-labelledby="need-finder-title">
+        <div class="need-finder-card">
+          <button class="text-button" id="back-to-program-match" type="button">← Back to program matching</button>
+          <p class="eyebrow eyebrow-dark"><span></span> Start with what you need</p>
+          <h2 id="need-finder-title">What kind of help would make a difference?</h2>
+          <p>Choose any areas you want to explore. We’ll suggest official places to start—not decide eligibility.</p>
+          <fieldset class="need-options"><legend>Select all that fit. You can skip anything.</legend>
+            <label><input type="checkbox" value="basic_needs"> Food or basic expenses</label>
+            <label><input type="checkbox" value="health"> Health coverage or care</label>
+            <label><input type="checkbox" value="housing"> Housing, rent, or eviction help</label>
+            <label><input type="checkbox" value="utilities"> Energy or utility bills</label>
+            <label><input type="checkbox" value="income_work"> Income, unemployment, or work support</label>
+            <label><input type="checkbox" value="family"> Child care or family support</label>
+            <label><input type="checkbox" value="safety"> Safety or crisis support</label>
+            <label><input type="checkbox" value="specialized"> Disability, veteran, or other support</label>
+          </fieldset>
+          <p class="need-privacy">This finder does not ask for your name, exact income, address, case number, or documents. Your selections stay in this browser; if you checked optional analytics at the start, only broad category counts are shared.</p>
+          <button class="button button-dark" id="show-need-matches" type="button" disabled>Show places to start</button>
+          <div id="need-results" class="need-results" aria-live="polite" hidden></div>
         </div>
       </section>
 
@@ -233,6 +256,7 @@
     </main>
     <footer><a class="brand brand-footer" href="#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><span><strong>Liberty Ascent</strong><small>A clearer path, together.</small></span></a><span class="footer-right">Built with care for Connecticut neighbors <span>·</span> v0.1</span></footer>
     <script src="use-cases.js"></script>
+    <script src="resources-data.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
