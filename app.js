@@ -102,6 +102,7 @@ const routeMessage = document.querySelector('#route-message');
 const draftPreview = document.querySelector('#draft-preview');
 const formStatus = document.querySelector('#form-status');
 const noticeSection = document.querySelector('#understand');
+const benefitIntake = document.querySelector('#benefit-intake');
 const responseSection = document.querySelector('#prepare-response');
 const notSureSection = document.querySelector('#not-sure-help');
 const startingOptions = [...document.querySelectorAll('input[name="starting-path"]')];
@@ -120,7 +121,8 @@ function placeholder(value, hint) {
 }
 
 function openPath(path) {
-  noticeSection.hidden = path !== 'benefits';
+  benefitIntake.hidden = path !== 'benefits';
+  noticeSection.hidden = true;
   responseSection.hidden = path !== 'housing';
   notSureSection.hidden = path !== 'unsure';
   responseRouteField.hidden = path === 'housing';
@@ -128,8 +130,12 @@ function openPath(path) {
     responseType.value = 'housing';
     responseRouteField.hidden = true;
     showRoute();
+  } else {
+    responseType.value = '';
+    responseRouteField.hidden = false;
+    showRoute();
   }
-  const destination = path === 'benefits' ? noticeSection : path === 'housing' ? responseSection : notSureSection;
+  const destination = path === 'benefits' ? benefitIntake : path === 'housing' ? responseSection : notSureSection;
   destination.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -147,11 +153,73 @@ startPathButton.addEventListener('click', () => {
 });
 document.querySelectorAll('[data-open-path]').forEach((button) => button.addEventListener('click', () => openPath(button.dataset.openPath)));
 document.querySelectorAll('.change-path').forEach((button) => button.addEventListener('click', () => {
+  benefitIntake.hidden = true;
   noticeSection.hidden = true;
   responseSection.hidden = true;
   notSureSection.hidden = true;
   document.querySelector('#start-here').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
+
+const benefitProgram = document.querySelector('#benefit-program');
+const benefitProblem = document.querySelector('#benefit-problem');
+const benefitMatchButton = document.querySelector('#match-benefit');
+const benefitMatchPanel = document.querySelector('#benefit-match');
+const benefitResources = {
+  snap: { name: 'SNAP / food assistance', agency: 'DSS', title: 'Connecticut DSS benefits and support', url: 'https://portal.ct.gov/dss/find-benefits-and-support', detail: 'Start with DSS program information and follow the instructions for your specific notice or account.' },
+  husky: { name: 'HUSKY Health / Medicaid', agency: 'DSS', title: 'HUSKY Health', url: 'https://portal.ct.gov/HUSKY', detail: 'Start with Connecticut’s HUSKY Health information. Use the contact instructions on your notice for questions about your case.' },
+  energy: { name: 'Energy assistance', agency: 'DSS', title: 'Connecticut DSS benefits and support', url: 'https://portal.ct.gov/dss/find-benefits-and-support', detail: 'Start with DSS benefits and support information and check current energy assistance instructions.' },
+  cash: { name: 'Cash assistance', agency: 'DSS', title: 'Connecticut DSS benefits and support', url: 'https://portal.ct.gov/dss/find-benefits-and-support', detail: 'Start with DSS benefits and support information and follow the instructions for your program and notice.' },
+  unemployment: { name: 'Unemployment', agency: 'DOL', title: 'Connecticut DOL claimant appeal information', url: 'https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online', detail: 'Appeal steps can depend on the stage. Check the decision and use the DOL instructions that match it.' },
+  other: { name: 'Another program / not sure', agency: '', title: '211 Connecticut service directory', url: 'https://www.211ct.org/', detail: 'If this is not a DSS program, use the agency name on your paperwork to find its official contact instructions. You can also browse community support resources below.' },
+};
+
+function renderBenefitMatch() {
+  const resource = benefitResources[benefitProgram.value];
+  const issue = benefitProblem.options[benefitProblem.selectedIndex]?.textContent;
+  if (!resource || !benefitProblem.value) {
+    document.querySelector('#benefit-error').textContent = 'Choose the closest program and situation to see a starting point.';
+    return;
+  }
+  document.querySelector('#benefit-error').textContent = '';
+  benefitMatchPanel.replaceChildren();
+  const title = document.createElement('h3');
+  title.textContent = `A starting point for ${resource.name}`;
+  const summary = document.createElement('p');
+  summary.textContent = `You said: ${issue}. ${resource.detail}`;
+  const link = document.createElement('a');
+  link.href = resource.url;
+  link.target = '_blank';
+  link.rel = 'noreferrer';
+  link.textContent = `${resource.title} ↗`;
+  const actions = document.createElement('div');
+  actions.className = 'benefit-match-actions';
+  const noticeButton = document.createElement('button');
+  noticeButton.className = 'button button-dark';
+  noticeButton.type = 'button';
+  noticeButton.textContent = 'I have a letter to look at';
+  noticeButton.addEventListener('click', () => {
+    noticeSection.hidden = false;
+    document.querySelector('#agency-name').value = resource.agency;
+    const programSelect = document.querySelector('#program-name');
+    const programValues = { snap: 'SNAP / food assistance', husky: 'HUSKY / Medicaid', energy: 'Energy assistance', cash: 'Cash assistance', unemployment: 'Unemployment', other: 'Other' };
+    programSelect.value = programValues[benefitProgram.value] || 'Not sure';
+    noticeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const resourcesLink = document.createElement('a');
+  resourcesLink.href = '#find-help';
+  resourcesLink.textContent = 'Browse support resources';
+  actions.append(noticeButton, resourcesLink);
+  benefitMatchPanel.append(title, summary, link, actions);
+  benefitMatchPanel.hidden = false;
+}
+
+function updateBenefitMatchButton() {
+  benefitMatchButton.disabled = !benefitProgram.value || !benefitProblem.value;
+  benefitMatchPanel.hidden = true;
+}
+benefitProgram.addEventListener('change', updateBenefitMatchButton);
+benefitProblem.addEventListener('change', updateBenefitMatchButton);
+benefitMatchButton.addEventListener('click', renderBenefitMatch);
 document.querySelector('#open-response-builder').addEventListener('click', () => {
   responseSection.hidden = false;
   responseRouteField.hidden = false;

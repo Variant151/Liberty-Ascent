@@ -53,6 +53,23 @@
         </div>
       </section>
 
+      <section class="benefit-intake section-wrap" id="benefit-intake" hidden aria-labelledby="benefit-intake-title">
+        <div class="benefit-intake-card">
+          <button class="text-button change-path" type="button">← Change my starting point</button>
+          <p class="eyebrow eyebrow-dark"><span></span> A little more direction</p>
+          <h2 id="benefit-intake-title">Which program is this about?</h2>
+          <p class="benefit-intake-lede">Choose the closest match. We’ll point you to a trusted place to start. You can still ask for help if you’re unsure.</p>
+          <div class="benefit-intake-fields">
+            <div class="field"><label for="benefit-program">Program</label><select id="benefit-program"><option value="">Choose a program</option><option value="snap">SNAP / food assistance</option><option value="husky">HUSKY Health / Medicaid</option><option value="energy">Energy assistance</option><option value="cash">Cash assistance</option><option value="unemployment">Unemployment</option><option value="other">Another program / not sure</option></select></div>
+            <div class="field"><label for="benefit-problem">What are you dealing with?</label><select id="benefit-problem"><option value="">Choose what feels closest</option><option value="apply">Applying or getting started</option><option value="renew">Renewing or recertifying</option><option value="documents">They asked me for information or documents</option><option value="change">My benefits changed or stopped</option><option value="denial">I received a denial, debt, or overpayment notice</option><option value="unsure">I’m not sure</option></select></div>
+          </div>
+          <p class="intake-privacy">No names or case numbers needed here. Your choices stay in this browser.</p>
+          <button class="button button-dark" id="match-benefit" type="button" disabled>Find my starting resources <span aria-hidden="true">→</span></button>
+          <div class="benefit-match" id="benefit-match" aria-live="polite" hidden></div>
+          <p class="intake-error" id="benefit-error" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
       <section class="notice-section section-wrap" id="understand" hidden>
         <div class="section-intro">
           <p class="eyebrow eyebrow-dark"><span></span> Your next step · Benefits notice</p>
@@ -68,7 +85,7 @@
           </div>
           <div class="checklist-grid">
             <div class="field"><label for="agency-name">Agency</label><input id="agency-name" type="text" autocomplete="off" placeholder="For example, DSS or DOL" /></div>
-            <div class="field"><label for="program-name">Program</label><select id="program-name"><option value="">Choose if known</option><option>SNAP / food assistance</option><option>HUSKY / Medicaid</option><option>Cash assistance</option><option>Unemployment</option><option>Housing</option><option>Other</option><option>Not sure</option></select></div>
+            <div class="field"><label for="program-name">Program</label><select id="program-name"><option value="">Choose if known</option><option>SNAP / food assistance</option><option>HUSKY / Medicaid</option><option>Energy assistance</option><option>Cash assistance</option><option>Unemployment</option><option>Housing</option><option>Other</option><option>Not sure</option></select></div>
             <div class="field"><label for="notice-date">Notice date</label><input id="notice-date" type="text" autocomplete="off" placeholder="As printed on the notice" /></div>
             <div class="field"><label for="action-date">Action or change date</label><input id="action-date" type="text" autocomplete="off" placeholder="As printed on the notice" /></div>
           </div>

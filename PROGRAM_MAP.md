@@ -1,0 +1,61 @@
+# Liberty Ascent program pathway map
+
+## User journey
+
+1. **Start with one choice:** benefits letter, housing/eviction, or “I’m not sure yet.” No account or paperwork is required.
+2. **Match a benefits topic:** choose one program and the kind of issue. This is routing only; it does not assess eligibility or rights.
+3. **Offer a useful next step:** show an official starting resource. If the person has a notice, open the local notice scanner with the matched program and agency prefilled.
+4. **Prepare for human help:** collect only details needed for the selected path, create a local review packet, and make it easy to contact an agency, advocate, or lawyer.
+
+## Current program map
+
+| Program/topic | Starting resource | Current capability | Future guided preparation |
+| --- | --- | --- | --- |
+| SNAP / food assistance | [Connecticut DSS benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) | Program match and local notice scanner | Application or renewal checklist; verification request organizer; benefit change or denial packet |
+| HUSKY Health / Medicaid | [HUSKY Health](https://portal.ct.gov/HUSKY) | Program match and local notice scanner | Coverage or renewal checklist; requested document organizer; notice and appeal preparation |
+| Energy assistance | [Connecticut DSS benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) | Program match and local notice scanner | Seasonal application preparation; requested document organizer; status or denial questions |
+| Cash assistance | [Connecticut DSS benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) | Program match and local notice scanner | Application or renewal checklist; benefit change, work activity, or overpayment preparation |
+| Unemployment | [Connecticut DOL claimant appeal information](https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online) | Program match and local notice scanner; appeal-stage details remain with DOL | Identify stage from the user's own paperwork; prepare questions and a document checklist for the correct DOL route |
+| Housing / eviction | [Connecticut Judicial Branch housing resources](https://www.jud.ct.gov/housing/), [Connecticut Legal Services](https://www.ctlegal.org/get-help), and [211 Connecticut](https://www.211ct.org/) | Local housing issue preparation packet | Separate eviction court papers, lockout, repairs, rental assistance, subsidy, and shelter routes; add reviewed preparation checklists |
+| Not sure / another topic | [DSS benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) and [211 Connecticut](https://www.211ct.org/) | General starting links and choice to switch paths | Expand directory by agency and need after source review |
+
+## Shared issue categories
+
+- Applying or getting started
+- Renewal or recertification
+- Requested information or documents
+- Benefits changed, reduced, or stopped
+- Denial, debt, or overpayment notice
+- Unsure / another situation
+
+These categories help route a person to a starting place. The same label can mean different things across programs, so it must not trigger legal conclusions or deadline calculations on its own.
+
+## Source review record required before adding guidance
+
+For each claim or form workflow, record:
+
+- Agency or source owner
+- Exact source URL and the date it was checked
+- The exact statement, form, or process the source supports
+- Programs and situations covered, including known exceptions
+- A named reviewer or qualified partner for legal interpretations
+- A review-by date and a path for reporting a broken or changed source
+
+Keep source links visible beside the related guidance. If a source cannot confirm a rule for the user's program and situation, show the source contact and recommend qualified help instead of guessing.
+
+## Data and safety boundaries
+
+- Keep intake answers, notice text, and preparation packets in the browser unless the user explicitly chooses a future reviewed service that requires data transmission.
+- Do not ask for Social Security numbers, bank details, passwords, or full document uploads in the initial intake.
+- Store no personal intake data in the analytics database. The optional poll accepts only a fixed category choice.
+- Show dates exactly as the person entered them. Do not rank, calculate, or predict deadlines in the shared intake layer.
+- Keep generated packets distinct from official forms. Do not submit, sign, or autofill a government filing until the exact current form, required fields, accepted methods, and source are verified for that program and process.
+- Make “I’m not sure,” “change my path,” clear, print, and human-support options easy to find.
+
+## Suggested build sequence
+
+1. Verify each program's current official landing page and improve the match text without adding legal claims.
+2. Add document-specific preparation checklists for SNAP, HUSKY, energy assistance, and cash assistance.
+3. Add reviewed source cards for common notice types and clearly mark their review dates.
+4. Work with Connecticut legal aid and community organizations to review case-preparation prompts and escalation paths.
+5. Only then evaluate assisted completion of official forms, using current forms and explicit user review before export or submission.
