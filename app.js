@@ -87,7 +87,7 @@ explainButton.addEventListener('click', () => {
        ${dates[0] ? excerpt(dates[0]) : ''}
        <p class="result-warning"><strong>Please verify:</strong> This is a simple text scan, not an explanation of your case. It cannot tell which deadline applies or calculate a due date. Read the full notice and contact the agency or a qualified advocate to confirm.</p>`
     : '<p>Add a few lines from the notice if you would like the local scanner to look for decision words, dates, and response language.</p>';
-  result.innerHTML = `<h3>${text ? 'Here’s what to review' : 'Checklist saved for this session'}</h3>${detailsSummary}${scanSummary}`;
+  result.innerHTML = `<h3>${text ? 'Here’s what to review' : 'Your checklist summary'}</h3>${detailsSummary}${scanSummary}`;
   result.hidden = false;
   result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
