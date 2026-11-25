@@ -12,6 +12,12 @@ The catalog links to the official issuing source instead of storing stale copies
 - **Housing Session:** the official Judicial Branch housing resource is linked. The local housing tool creates a private case-preparation packet for discussion with a lawyer or advocate. It is not an eviction answer, court pleading, or court filing.
 - Other program entries link to their official application or instruction source; their current local preparation capability is labeled in the catalog.
 
+## Browser-only field maps
+
+`forms-data.js` also defines versioned maps for `dss-hearing-letter-v1` and `housing-preparation-v1`. These maps connect labeled fields in the local page to a separate letter draft or preparation packet. Choosing **Prepare** opens that flow directly. Names, case identifiers, addresses, contact details, and personal narratives stay in the browser; they are not sent to D1 or included in analytics. The user can review, edit, download, print, or clear the generated output. The housing name and safe contact fields are optional. Users should avoid entering Social Security numbers, bank details, or other highly sensitive information.
+
+These are maps for Liberty Ascent outputs, not maps for the official DSS PDF or Connecticut court forms. The DSS flow creates a separate request-letter draft. The housing flow creates a case-preparation packet. Neither is submitted or signed by the site. The housing packet includes personal information only when the user chooses to enter it, so it can be shared with a chosen lawyer or advocate after review.
+
 ## Safe autofill workflow
 
 For each form, complete and review these steps before describing a feature as autofill:
@@ -39,4 +45,4 @@ For each `forms-data.js` record:
 - `autofillStatus` (`official-site-only`, `notice-preparation-only`, `housing-preparation-packet`, `local-letter-draft`, or a future verified form mapping ID)
 - Future fields: exact form ID/revision, source/review date, reviewer, field map ID, export format, and known limitations
 
-Never put a person's form answers, documents, or case details in `forms-data.js`, analytics, or the resource catalog.
+Never put a person's form answers, documents, or case details in `forms-data.js`, analytics, or the resource catalog. Do not add personal field values to telemetry: current analytics use fixed event and topic codes only.

@@ -108,13 +108,19 @@ const responseSection = document.querySelector('#prepare-response');
 const notSureSection = document.querySelector('#not-sure-help');
 const startingOptions = [...document.querySelectorAll('input[name="starting-path"]')];
 const startPathButton = document.querySelector('#start-path');
-const draftFields = [
-  '#letter-name', '#letter-id', '#letter-address', '#letter-phone', '#letter-date',
-  '#letter-decision', '#letter-reason', '#letter-request',
-];
+const dssFieldMap = window.CT_FORM_FIELD_MAPS?.['dss-hearing-letter-v1'];
+const housingFieldMap = window.CT_FORM_FIELD_MAPS?.['housing-preparation-v1'];
+const draftFields = (dssFieldMap?.fields || [])
+  .filter(({ selector }) => selector !== '#notice-date' && selector !== '#action-date')
+  .map(({ selector }) => selector);
 
 function valueOf(selector) {
   return document.querySelector(selector).value.trim();
+}
+
+function mappedValue(fieldMap, key) {
+  const field = fieldMap?.fields.find((item) => item.key === key);
+  return field ? valueOf(field.selector) : '';
 }
 
 function placeholder(value, hint) {
@@ -331,21 +337,7 @@ document.querySelectorAll('.builder-link a').forEach((link) => link.addEventList
   responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
 
-const housingFields = [
-  ['Issue type', '#housing-issue'],
-  ['Town or city', '#housing-town'],
-  ['Landlord or property manager', '#housing-landlord'],
-  ['Rental address', '#housing-address'],
-  ['Date on latest paper', '#housing-paper-date'],
-  ['Date received', '#housing-received-date'],
-  ['Court date or deadline wording copied from papers', '#housing-court-date'],
-  ['Court case number', '#housing-case-number'],
-  ['What happened', '#housing-story'],
-  ['Communications with landlord or agency', '#housing-communications'],
-  ['Rent and payment notes', '#housing-rent'],
-  ['What help or outcome is wanted', '#housing-goal'],
-  ['Questions for a lawyer or advocate', '#housing-questions'],
-];
+const housingFields = (housingFieldMap?.fields || []).map(({ label, selector }) => [label, selector]);
 
 function buildHousingPacket() {
   const answers = housingFields.map(([label, selector]) => `${label}:\n${valueOf(selector) || '(Not provided)'}`);
@@ -370,18 +362,18 @@ function refreshHousingPacket() {
 }
 
 function buildDssDraft() {
-  const name = placeholder(valueOf('#letter-name'), 'Your full name');
-  const address = placeholder(valueOf('#letter-address'), 'Your mailing address');
-  const caseId = placeholder(valueOf('#letter-id'), 'Your DSS client or case ID');
-  const phone = valueOf('#letter-phone');
-  const program = placeholder(valueOf('#program-name'), 'DSS program');
-  const noticeDate = placeholder(valueOf('#notice-date'), 'Date shown on the notice');
-  const actionDate = placeholder(valueOf('#action-date'), 'Action date shown on the notice');
-  const decision = placeholder(valueOf('#letter-decision'), 'Describe the DSS action or decision');
-  const reason = placeholder(valueOf('#letter-reason'), 'Explain in your own words why you disagree');
-  const request = valueOf('#letter-request');
+  const name = placeholder(mappedValue(dssFieldMap, 'full_name'), 'Your full name');
+  const address = placeholder(mappedValue(dssFieldMap, 'mailing_address'), 'Your mailing address');
+  const caseId = placeholder(mappedValue(dssFieldMap, 'case_id'), 'Your DSS client or case ID');
+  const phone = mappedValue(dssFieldMap, 'phone');
+  const program = placeholder(mappedValue(dssFieldMap, 'program'), 'DSS program');
+  const noticeDate = placeholder(mappedValue(dssFieldMap, 'notice_date'), 'Date shown on the notice');
+  const actionDate = placeholder(mappedValue(dssFieldMap, 'action_date'), 'Action date shown on the notice');
+  const decision = placeholder(mappedValue(dssFieldMap, 'decision'), 'Describe the DSS action or decision');
+  const reason = placeholder(mappedValue(dssFieldMap, 'reason'), 'Explain in your own words why you disagree');
+  const request = mappedValue(dssFieldMap, 'requested_change');
 
-  return `${name}\n${address}${phone ? `\n${phone}` : ''}\n\n${valueOf('#letter-date') || '[Date you sign this letter]'}\n\nDepartment of Social Services\nOffice of Legal Counsel, Regulations and Administrative Hearings\n55 Farmington Avenue\nHartford, CT 06105\n\nSubject: Request for a fair hearing\nDSS client or case ID: ${caseId}\nProgram: ${program}\n\nDear Hearing Office:\n\nI am requesting a fair hearing to review this DSS action or decision: ${decision}\n\nThe notice date is ${noticeDate}. The action or change date shown on the notice is ${actionDate}.\n\nI disagree because:\n${reason}${request ? `\n\nI am asking DSS to review or change:\n${request}` : ''}\n\nPlease send hearing information to my mailing address above.\n\nSincerely,\n\n${name}\n\nSignature: ____________________________________\nDate: _________________________________________\n`;
+  return `${name}\n${address}${phone ? `\n${phone}` : ''}\n\n${mappedValue(dssFieldMap, 'letter_date') || '[Date you sign this letter]'}\n\nDepartment of Social Services\nOffice of Legal Counsel, Regulations and Administrative Hearings\n55 Farmington Avenue\nHartford, CT 06105\n\nSubject: Request for a fair hearing\nDSS client or case ID: ${caseId}\nProgram: ${program}\n\nDear Hearing Office:\n\nI am requesting a fair hearing to review this DSS action or decision: ${decision}\n\nThe notice date is ${noticeDate}. The action or change date shown on the notice is ${actionDate}.\n\nI disagree because:\n${reason}${request ? `\n\nI am asking DSS to review or change:\n${request}` : ''}\n\nPlease send hearing information to my mailing address above.\n\nSincerely,\n\n${name}\n\nSignature: ____________________________________\nDate: _________________________________________\n`;
 }
 
 function refreshDraft() {
@@ -501,6 +493,24 @@ document.querySelector('#download-draft').addEventListener('click', () => {
 });
 
 document.querySelector('#print-draft').addEventListener('click', () => window.print());
+document.querySelector('#clear-dss-fields').addEventListener('click', () => {
+  dssFieldMap?.fields.forEach(({ selector }) => {
+    const field = document.querySelector(selector);
+    if (field) field.value = '';
+  });
+  refreshDraft();
+  formStatus.textContent = 'Your DSS draft details were cleared from this page.';
+});
+
+document.querySelector('#clear-housing-fields').addEventListener('click', () => {
+  housingFieldMap?.fields.forEach(({ selector }) => {
+    const field = document.querySelector(selector);
+    if (field) field.value = '';
+  });
+  document.querySelectorAll('input[name="housing-evidence"]').forEach((input) => { input.checked = false; });
+  refreshHousingPacket();
+  document.querySelector('#housing-status').textContent = 'Your housing details were cleared from this page.';
+});
 
 document.querySelector('#clear-button').addEventListener('click', () => {
   responseType.value = '';
@@ -602,8 +612,20 @@ interestButtons.forEach((button) => {
 
 refreshInterestTally();
 
-const requestedPath = new URLSearchParams(window.location.search).get('path');
-if (requestedPath === 'benefits' || requestedPath === 'housing') {
+const query = new URLSearchParams(window.location.search);
+const requestedForm = query.get('form');
+const requestedPath = query.get('path');
+if (requestedForm === 'dss-hearing' || requestedForm === 'housing-prep') {
+  benefitIntake.hidden = true;
+  needFinder.hidden = true;
+  noticeSection.hidden = true;
+  notSureSection.hidden = true;
+  responseSection.hidden = false;
+  responseRouteField.hidden = true;
+  responseType.value = requestedForm === 'dss-hearing' ? 'dss-hearing' : 'housing';
+  showRoute();
+  window.setTimeout(() => responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+} else if (requestedPath === 'benefits' || requestedPath === 'housing') {
   const option = startingOptions.find((item) => item.value === requestedPath);
   if (option) option.checked = true;
   openPath(requestedPath);

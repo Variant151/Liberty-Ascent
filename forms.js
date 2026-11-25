@@ -92,7 +92,9 @@ function createFormCard(form) {
   footer.append(officialLink);
   if (form.prepPath) {
     const prepLink = document.createElement('a');
-    prepLink.href = `index.html?path=${encodeURIComponent(form.prepPath)}#start-here`;
+    prepLink.href = form.prepForm
+      ? `index.html?form=${encodeURIComponent(form.prepForm)}#prepare-response`
+      : `index.html?path=${encodeURIComponent(form.prepPath)}#start-here`;
     prepLink.className = 'button button-dark';
     prepLink.textContent = form.prepLabel;
     prepLink.addEventListener('click', () => {

@@ -17,6 +17,8 @@ window.CT_FORM_RECORDS = [
     prepPath: 'benefits',
     prepLabel: 'Prepare supporting details',
     prepNote: 'Liberty Ascent can prepare a separate letter draft from your own words. It does not fill or submit W-0534FH.',
+    prepForm: 'dss-hearing',
+    fieldMapId: 'dss-hearing-letter-v1',
     autofillStatus: 'local-letter-draft',
   },
   {
@@ -31,6 +33,8 @@ window.CT_FORM_RECORDS = [
     prepPath: 'housing',
     prepLabel: 'Prepare my information',
     prepNote: 'Creates a private preparation packet for a lawyer or advocate; it is not an eviction answer or court filing.',
+    prepForm: 'housing-prep',
+    fieldMapId: 'housing-preparation-v1',
     autofillStatus: 'housing-preparation-packet',
   },
   {
@@ -45,6 +49,8 @@ window.CT_FORM_RECORDS = [
     prepPath: null,
     prepLabel: null,
     prepNote: null,
+    prepForm: null,
+    fieldMapId: null,
     autofillStatus: 'official-portal-only',
   },
   {
@@ -59,6 +65,8 @@ window.CT_FORM_RECORDS = [
     prepPath: 'benefits',
     prepLabel: 'Prepare for a notice or appointment',
     prepNote: 'Opens a local notice helper. It does not submit a HUSKY application.',
+    prepForm: null,
+    fieldMapId: null,
     autofillStatus: 'notice-preparation-only',
   },
   {
@@ -73,6 +81,8 @@ window.CT_FORM_RECORDS = [
     prepPath: 'benefits',
     prepLabel: 'Prepare for a notice or appointment',
     prepNote: 'Opens a local notice helper; no application is filled or submitted.',
+    prepForm: null,
+    fieldMapId: null,
     autofillStatus: 'notice-preparation-only',
   },
   {
@@ -87,6 +97,8 @@ window.CT_FORM_RECORDS = [
     prepPath: 'benefits',
     prepLabel: 'Organize my notice details',
     prepNote: 'Opens a local notice helper and does not complete a DOL appeal form.',
+    prepForm: null,
+    fieldMapId: null,
     autofillStatus: 'notice-preparation-only',
   },
   {
@@ -101,6 +113,8 @@ window.CT_FORM_RECORDS = [
     prepPath: null,
     prepLabel: null,
     prepNote: null,
+    prepForm: null,
+    fieldMapId: null,
     autofillStatus: 'official-site-only',
   },
   {
@@ -115,6 +129,58 @@ window.CT_FORM_RECORDS = [
     prepPath: null,
     prepLabel: null,
     prepNote: null,
+    prepForm: null,
+    fieldMapId: null,
     autofillStatus: 'official-site-only',
   },
 ];
+
+/*
+ * Field maps populate Liberty Ascent's own local drafts/packets only.
+ * An official court or agency form needs its own verified, source-specific map.
+ */
+window.CT_FORM_FIELD_MAPS = {
+  'dss-hearing-letter-v1': {
+    formRecordId: 'dss-fair-hearing',
+    outputTemplate: 'local-dss-hearing-request-letter',
+    officialForm: false,
+    fields: [
+      { key: 'full_name', label: 'Your full name', selector: '#letter-name', sensitive: true },
+      { key: 'case_id', label: 'DSS client or case ID', selector: '#letter-id', sensitive: true },
+      { key: 'mailing_address', label: 'Your mailing address', selector: '#letter-address', sensitive: true },
+      { key: 'phone', label: 'Best phone number', selector: '#letter-phone', sensitive: true },
+      { key: 'letter_date', label: 'Date you sign', selector: '#letter-date', sensitive: false },
+      { key: 'program', label: 'Program', selector: '#program-name', sensitive: false },
+      { key: 'notice_date', label: 'Notice date', selector: '#notice-date', sensitive: false },
+      { key: 'action_date', label: 'Action date', selector: '#action-date', sensitive: false },
+      { key: 'decision', label: 'Decision to review', selector: '#letter-decision', sensitive: true },
+      { key: 'reason', label: 'Why you disagree', selector: '#letter-reason', sensitive: true },
+      { key: 'requested_change', label: 'What you want reviewed or changed', selector: '#letter-request', sensitive: true },
+    ],
+  },
+  'housing-preparation-v1': {
+    formRecordId: 'housing-court-forms',
+    outputTemplate: 'local-housing-case-preparation-packet',
+    officialForm: false,
+    fields: [
+      { key: 'tenant_name', label: 'Name as shown on case papers', selector: '#housing-name', sensitive: true },
+      { key: 'safe_mailing_address', label: 'Safe mailing address', selector: '#housing-mailing-address', sensitive: true },
+      { key: 'safe_phone', label: 'Safe phone number', selector: '#housing-phone', sensitive: true },
+      { key: 'safe_email', label: 'Safe email address', selector: '#housing-email', sensitive: true },
+      { key: 'contact_preference', label: 'Safe way to contact you', selector: '#housing-contact-preference', sensitive: true },
+      { key: 'issue_type', label: 'Housing issue', selector: '#housing-issue', sensitive: false },
+      { key: 'town', label: 'Town or city', selector: '#housing-town', sensitive: true },
+      { key: 'landlord', label: 'Landlord or property manager', selector: '#housing-landlord', sensitive: true },
+      { key: 'rental_address', label: 'Rental address', selector: '#housing-address', sensitive: true },
+      { key: 'paper_date', label: 'Date on latest paper', selector: '#housing-paper-date', sensitive: false },
+      { key: 'received_date', label: 'Date received', selector: '#housing-received-date', sensitive: false },
+      { key: 'court_date_text', label: 'Court date or deadline wording', selector: '#housing-court-date', sensitive: false },
+      { key: 'case_number', label: 'Court case number', selector: '#housing-case-number', sensitive: true },
+      { key: 'event_timeline', label: 'What happened', selector: '#housing-story', sensitive: true },
+      { key: 'communications', label: 'Communications', selector: '#housing-communications', sensitive: true },
+      { key: 'payment_notes', label: 'Rent and payment notes', selector: '#housing-rent', sensitive: true },
+      { key: 'requested_help', label: 'What help or outcome is wanted', selector: '#housing-goal', sensitive: true },
+      { key: 'questions', label: 'Questions for an advocate', selector: '#housing-questions', sensitive: true },
+    ],
+  },
+};
