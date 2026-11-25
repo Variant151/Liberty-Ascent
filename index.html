@@ -47,6 +47,18 @@
           <div class="privacy-note"><span class="privacy-icon" aria-hidden="true">⌑</span><span><strong>Private by design</strong><br />This preview works on your device. Please remove names, case numbers, addresses, and other details that identify you.</span></div>
         </div>
         <div class="interpreter-card">
+          <div class="checklist-heading">
+            <div><p class="mini-label">YOUR NOTICE CHECKLIST</p><p class="field-hint">Optional. Fill in what you can from the notice.</p></div>
+            <span class="local-tag"><span aria-hidden="true">●</span> stays on this device</span>
+          </div>
+          <div class="checklist-grid">
+            <div class="field"><label for="agency-name">Agency</label><input id="agency-name" type="text" autocomplete="off" placeholder="For example, DSS or DOL" /></div>
+            <div class="field"><label for="program-name">Program</label><select id="program-name"><option value="">Choose if known</option><option>SNAP / food assistance</option><option>HUSKY / Medicaid</option><option>Cash assistance</option><option>Unemployment</option><option>Housing</option><option>Other</option><option>Not sure</option></select></div>
+            <div class="field"><label for="notice-date">Notice date</label><input id="notice-date" type="text" autocomplete="off" placeholder="As printed on the notice" /></div>
+            <div class="field"><label for="action-date">Action or change date</label><input id="action-date" type="text" autocomplete="off" placeholder="As printed on the notice" /></div>
+          </div>
+          <div class="field instructions-field"><label for="response-instructions">Response deadline or instructions</label><textarea id="response-instructions" rows="3" placeholder="Copy the wording from the notice. Leave blank if you can’t find it."></textarea><span class="field-hint">We’ll show your wording back to you; we won’t calculate or interpret a deadline.</span></div>
+          <div class="checklist-divider"></div>
           <label for="notice-text">What does the notice say?</label>
           <p class="field-hint" id="notice-hint">Paste only the paragraphs you need help understanding.</p>
           <textarea id="notice-text" aria-describedby="notice-hint" placeholder="For example: ‘Your SNAP benefits will end on… You may request a hearing…’" rows="8"></textarea>
