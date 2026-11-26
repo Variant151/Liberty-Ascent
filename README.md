@@ -4,7 +4,7 @@ A small, Connecticut-first foundation for helping people understand public benef
 
 ## Run it
 
-Open `index.html` in a browser, or serve this folder with any static web server. There is no build step for the local-only notice and response tools. The live popularity tally requires the Cloudflare Pages Function and D1 setup below.
+Open `index.html` in a browser for the local-only notice and response tools. To serve the stable site with a static web server, run `node scripts/build.mjs` and serve `dist/`. The live popularity tally requires the Cloudflare Pages Function and D1 setup below.
 
 ## What is here
 
@@ -49,11 +49,13 @@ All use-case analytics are optional and unchecked by default. See [USE_CASE_ANAL
 
 ## Connect the aggregate database
 
-The backend is prepared for Cloudflare Pages Functions. For a buildless static deployment, configure the Pages project with the repository root as its root, the build command below, and `dist` as the output directory. Keep `functions/` at the repository root so Pages can route `/api/interest` and `/api/use-cases` to their Functions. Create a D1 database, apply `migrations/0001_interest_counts.sql` and `migrations/0002_use_case_counts.sql`, bind it to the Pages project as `DB`, and redeploy. Cloudflare’s Pages Functions documentation supports D1 bindings through Wrangler configuration or the dashboard: [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
+The backend is prepared for Cloudflare Pages Functions. Configure the Pages project with the repository root as its root, the build command below, and `dist` as the output directory. Keep `functions/` at the repository root so Pages can route `/api/interest` and `/api/use-cases` to their Functions. Create a D1 database, apply `migrations/0001_interest_counts.sql` and `migrations/0002_use_case_counts.sql`, bind it to the Pages project as `DB`, and redeploy. Cloudflare’s Pages Functions documentation supports D1 bindings through Wrangler configuration or the dashboard: [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
 
 ```sh
-mkdir -p dist && cp -R index.html resources.html styles.css app.js resources.js resources-data.js forms.js forms-data.js use-cases.js case-vault.js assets forms vendor dist/
+node scripts/build.mjs
 ```
+
+The default build excludes the invite-only `/beta/` application. Its opt-in interest and use-case counts use a dedicated database and carry `source = 'beta'` for reporting. See the [private beta runbook](docs/PRIVATE_BETA.md) for access controls, activation, and report queries.
 
 For example, after installing and authenticating Wrangler for the Cloudflare account, create the database and apply the schema:
 
