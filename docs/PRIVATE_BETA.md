@@ -17,6 +17,10 @@ From the repository root, run `node scripts/build.mjs` to build `dist/` without 
 | `BETA_ACCESS_AUD` | Application Audience tag from the Access application above |
 | `BETA_ENABLED` | `true` to enable after the edge and binding checks pass |
 
+## Serve only the beta
+
+Set `BUILD_BETA_ONLY=true` when building the production release to omit the stable pages and assets. Set `BETA_ONLY=true` in the production runtime so the Pages Function returns a 404 for the homepage and other stable routes, including APIs. Keep the beta build and runtime switches unset for a disabled release during Access verification. Enable them only after the same Access, cache, and binding checks as the regular beta. Confirm the stable paths return 404 on the canonical hostname and the active Pages deployment, and keep historical deployment URLs protected by Access.
+
 ## Beta database
 
 Create a dedicated test D1 database named `liberty-ascent-beta` and bind it as `BETA_DB`. The existing Wrangler file sets `pages_build_output_dir` and is the source of truth when used for deployment. Add the entry below to the canonical environment's D1 configuration with that database's UUID. Preserve the existing `DB` entry. If using `env.production` overrides, specify both bindings under `env.production.d1_databases` and include all existing runtime variables for that environment. Confirm the two database IDs differ before applying anything. [Pages Wrangler configuration](https://developers.cloudflare.com/pages/functions/wrangler-configuration/) · [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).

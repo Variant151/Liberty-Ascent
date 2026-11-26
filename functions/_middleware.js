@@ -33,7 +33,7 @@ export async function onRequest(context) {
   const canonical = BETA_PATH.test(url.pathname);
   const normalized = hasNormalizedBetaPath(url.pathname);
 
-  if (!canonical && !normalized) return context.next();
+  if (!canonical && !normalized && env.BETA_ONLY !== "true") return context.next();
 
   if (!canonical || !normalized || env.BETA_ENABLED !== "true"
       || url.protocol !== "https:" || url.port || url.hostname !== env.BETA_HOSTNAME

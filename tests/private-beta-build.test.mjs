@@ -30,9 +30,11 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
   await write('beta/404.html', 'beta not found');
   await write('beta/internal-notes.md', 'do not publish');
 
-  const build = (switchValue) => {
+  const build = (switchValue, { betaOnly = false } = {}) => {
     const env = { ...process.env };
     delete env.BUILD_PRIVATE_BETA;
+    delete env.BUILD_BETA_ONLY;
+    if (betaOnly) env.BUILD_BETA_ONLY = "true";
     if (switchValue !== undefined) env.BUILD_PRIVATE_BETA = switchValue;
     const result = spawnSync(process.execPath, [buildScript], { env, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
@@ -65,4 +67,18 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
   build();
   await assert.rejects(readOutput('beta/app.js'), { code: 'ENOENT' });
   await verifyStable();
+
+  build(undefined, { betaOnly: true });
+  assert.match(await readOutput('404.html'), /<h1>Not found<\/h1>/);
+  for (const file of stableFiles) await assert.rejects(readOutput(file), { code: 'ENOENT' });
+  await assert.rejects(readOutput('beta/index.html'), { code: 'ENOENT' });
+  assert.deepEqual(JSON.parse(await readOutput('_routes.json')).include, ['/*']);
+
+  build('true', { betaOnly: true });
+  for (const file of stableFiles) {
+    await assert.rejects(readOutput(file), { code: 'ENOENT' });
+    const expected = file === 'app.js' ? 'next beta iteration' : `beta ${file}`;
+    assert.equal(await readOutput(`beta/${file}`), expected);
+  }
+  assert.deepEqual(JSON.parse(await readOutput('_routes.json')).include, ['/*']);
 });

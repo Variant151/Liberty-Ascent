@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = join(root, 'dist');
 const includeBeta = process.env.BUILD_PRIVATE_BETA === 'true';
+const betaOnly = process.env.BUILD_BETA_ONLY === 'true';
 const siteFiles = [
   'index.html', 'resources.html', 'styles.css', 'app.js', 'resources.js',
   'resources-data.js', 'forms.js', 'forms-data.js', 'use-cases.js', 'case-vault.js',
@@ -20,7 +21,7 @@ async function copySite(source, destination, files) {
 
 await rm(output, { recursive: true, force: true });
 try {
-  await copySite(root, output, siteFiles);
+  if (!betaOnly) await copySite(root, output, siteFiles);
   if (includeBeta) {
     await copySite(join(root, 'beta'), join(output, 'beta'), [...siteFiles, '404.html']);
   }
@@ -29,9 +30,13 @@ try {
     version: 1,
     // Route every request through middleware for beta builds so alternate URL
     // spellings can't bypass the access check and reach a static beta file.
-    include: includeBeta ? ['/*'] : ['/api/*', '/beta', '/beta/*'],
+    include: includeBeta || betaOnly ? ['/*'] : ['/api/*', '/beta', '/beta/*'],
     exclude: [],
   };
+  await mkdir(output, { recursive: true });
+  if (betaOnly) {
+    await writeFile(join(output, '404.html'), '<!doctype html><meta charset="utf-8"><title>Not found</title><h1>Not found</h1>\n');
+  }
   await writeFile(join(output, '_routes.json'), `${JSON.stringify(routes, null, 2)}\n`);
 } catch (error) {
   await rm(output, { recursive: true, force: true });
