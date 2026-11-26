@@ -9,6 +9,17 @@ const categoryNames = {
   safety: 'Safety & crisis support',
   specialized: 'Specialized support',
 };
+const topicLabels = {
+  all: 'All topics',
+  basic_needs: 'Food & benefits',
+  health: 'Health',
+  housing: 'Housing',
+  utilities: 'Utilities',
+  income_work: 'Work & income',
+  family: 'Family',
+  safety: 'Safety',
+  specialized: 'Specialized support',
+};
 const analyticsTopics = {
   basic_needs: 'basic_needs',
   health: 'health',
@@ -28,6 +39,11 @@ const sortSelect = document.querySelector('#sort-resources');
 const count = document.querySelector('#resource-count');
 const list = document.querySelector('#resource-list');
 const emptyState = document.querySelector('#no-resources');
+const filterDialog = document.querySelector('#service-filters');
+const filterButton = document.querySelector('#open-filters');
+const filterCount = document.querySelector('#active-filter-count');
+const showResults = document.querySelector('#show-filter-results');
+const topicChips = document.querySelector('#topic-chips');
 
 for (const [value, label] of Object.entries(categoryNames)) {
   const option = document.createElement('option');
@@ -35,7 +51,18 @@ for (const [value, label] of Object.entries(categoryNames)) {
   option.textContent = label;
   categoryFilter.append(option);
 }
-document.querySelector('#library-total').textContent = String(records.length);
+for (const [value, label] of Object.entries(topicLabels)) {
+  const chip = document.createElement('button');
+  chip.className = 'topic-chip';
+  chip.type = 'button';
+  chip.dataset.topic = value;
+  chip.textContent = label;
+  chip.addEventListener('click', () => {
+    categoryFilter.value = value;
+    renderResources();
+  });
+  topicChips.append(chip);
+}
 
 const audiences = [...new Set(records.flatMap((resource) => resource.audience))].sort((a, b) => a.localeCompare(b));
 for (const audience of audiences) {
@@ -87,37 +114,56 @@ function createResourceCard(resource) {
   link.rel = 'noreferrer';
   link.className = 'button button-dark';
   link.textContent = 'Visit resource ↗';
+  link.setAttribute('aria-label', `Visit resource for ${resource.name}`);
   link.addEventListener('click', () => {
     void window.LAUseCases?.record('resource_opened', 'resources', analyticsTopics[resource.category] || 'specialized');
   });
-  footer.append(status, link);
-  article.append(heading, description, metadata, footer);
+  const details = document.createElement('details');
+  details.className = 'disclosure record-details';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Details and coverage';
+  details.append(summary, metadata, status);
+  footer.append(link);
+  article.append(heading, description, details, footer);
   return article;
 }
 
 function matchingRecords() {
   const query = search.value.trim().toLowerCase();
+  const words = query ? query.split(/\s+/) : [];
   const filtered = records.filter((resource) => {
     const matchesCategory = categoryFilter.value === 'all' || resource.category === categoryFilter.value;
     const matchesProvider = providerFilter.value === 'all' || resource.providerType === providerFilter.value;
     const matchesAudience = audienceFilter.value === 'all' || resource.audience.includes(audienceFilter.value);
     const searchable = [resource.name, resource.provider, resource.categoryLabel, resource.description, resource.coverage, resource.access, ...resource.audience, resource.keywords].join(' ').toLowerCase();
-    return matchesCategory && matchesProvider && matchesAudience && (!query || searchable.includes(query));
+    return matchesCategory && matchesProvider && matchesAudience && words.every((word) => searchable.includes(word));
   });
   if (sortSelect.value === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
+  else if (query) {
+    const titleMatches = (resource) => resource.name.toLowerCase().includes(query);
+    filtered.sort((a, b) => Number(titleMatches(b)) - Number(titleMatches(a)));
+  }
   return filtered;
 }
 
 function renderResources() {
   const visible = matchingRecords();
+  const resultLabel = `${visible.length} ${visible.length === 1 ? 'resource' : 'resources'}`;
   list.replaceChildren(...visible.map(createResourceCard));
   emptyState.hidden = visible.length > 0;
-  count.textContent = `${visible.length} ${visible.length === 1 ? 'resource' : 'resources'}${search.value.trim() ? ` matching “${search.value.trim()}”` : ''}`;
+  count.textContent = resultLabel;
+  showResults.textContent = `Show ${resultLabel}`;
   clearButton.hidden = !search.value;
+  const activeCount = [categoryFilter, providerFilter, audienceFilter].filter((select) => select.value !== 'all').length;
+  filterCount.textContent = String(activeCount);
+  filterCount.hidden = activeCount === 0;
+  filterButton.setAttribute('aria-label', activeCount ? `Filters, ${activeCount} active` : 'Filters');
+  for (const chip of topicChips.children) {
+    chip.setAttribute('aria-pressed', String(chip.dataset.topic === categoryFilter.value));
+  }
 }
 
 function resetFilters() {
-  search.value = '';
   categoryFilter.value = 'all';
   providerFilter.value = 'all';
   audienceFilter.value = 'all';
@@ -130,7 +176,20 @@ categoryFilter.addEventListener('change', renderResources);
 providerFilter.addEventListener('change', renderResources);
 audienceFilter.addEventListener('change', renderResources);
 sortSelect.addEventListener('change', renderResources);
-clearButton.addEventListener('click', () => { search.value = ''; renderResources(); search.focus(); });
+clearButton.addEventListener('click', () => {
+  search.value = '';
+  renderResources();
+  search.focus();
+});
+filterButton.addEventListener('click', () => filterDialog.showModal());
+filterDialog.addEventListener('close', () => filterButton.focus({ preventScroll: true }));
 document.querySelector('#reset-filters').addEventListener('click', resetFilters);
-document.querySelector('#empty-reset').addEventListener('click', resetFilters);
+document.querySelector('#empty-reset').addEventListener('click', () => {
+  search.value = '';
+  resetFilters();
+  search.focus();
+});
+
+const requestedTopic = new URLSearchParams(window.location.search).get('topic');
+if (Object.hasOwn(categoryNames, requestedTopic)) categoryFilter.value = requestedTopic;
 renderResources();

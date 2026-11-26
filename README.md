@@ -8,15 +8,15 @@ Open `index.html` in a browser, or serve this folder with any static web server.
 
 ## What is here
 
-- Responsive, accessible starter page with orange fall colors, lake blues, and mountain and creek details.
+- Mobile-first navigation with direct access to the notice helper, benefits navigator, housing preparation, and resource library.
 - A local-only notice text scanner that spots possible decision words, dates, time phrases, and response words.
 - A guided, two-question benefits intake that routes people to official starting resources for SNAP, HUSKY Health, energy assistance, cash assistance, and unemployment.
 - A privacy-first needs finder that suggests public programs and support organizations without asking for names, exact income, addresses, case numbers, or documents.
 - A searchable Connecticut resource library at `resources.html`, backed by a structured public catalog in `resources-data.js` and organized by need, provider, coverage, and audience.
 - A dedicated Forms & applications tab, backed by `forms-data.js`, with official-source links and clear labels for the local preparation tools available for each form route.
-- A source-backed Connecticut DSS fair-hearing letter builder that reuses the checklist details and creates a draft for review, copying, download, or printing.
+- A guided Connecticut DSS fair-hearing letter builder that reuses checklist details and creates a source-backed draft for review, copying, download, or printing.
 - A Connecticut unemployment route that links to the Department of Labor’s filing instructions without trying to fill a stage-specific form.
-- A Connecticut housing and eviction preparation packet that helps people organize notices, court dates as printed, events, communications, rent notes, documents, goals, and questions for a lawyer or advocate. It stays in the browser and can be printed or downloaded.
+- A four-step Connecticut housing and eviction worksheet that helps people organize notices, court dates as printed, events, communications, rent notes, documents, goals, and questions for a lawyer or advocate. It stays in the browser and can be printed or downloaded.
 - An optional site-interest poll and opt-in use-case analytics, backed by Cloudflare Pages Functions and monthly aggregate counts in D1.
 - Connecticut DSS and legal help links.
 - Clear boundary language: general information, not legal advice.
@@ -52,7 +52,7 @@ All use-case analytics are optional and unchecked by default. See [USE_CASE_ANAL
 The backend is prepared for Cloudflare Pages Functions. For a buildless static deployment, configure the Pages project with the repository root as its root, the build command below, and `dist` as the output directory. Keep `functions/` at the repository root so Pages can route `/api/interest` and `/api/use-cases` to their Functions. Create a D1 database, apply `migrations/0001_interest_counts.sql` and `migrations/0002_use_case_counts.sql`, bind it to the Pages project as `DB`, and redeploy. Cloudflare’s Pages Functions documentation supports D1 bindings through Wrangler configuration or the dashboard: [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
 
 ```sh
-mkdir -p dist && cp index.html resources.html styles.css app.js resources.js resources-data.js forms.js forms-data.js use-cases.js dist/
+mkdir -p dist && cp -R index.html resources.html styles.css app.js resources.js resources-data.js forms.js forms-data.js use-cases.js assets dist/
 ```
 
 For example, after installing and authenticating Wrangler for the Cloudflare account, create the database and apply the schema:
