@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#173e4a" />
+    <meta name="theme-color" content="#153b48" />
     <meta name="description" content="Search Connecticut-wide starting points for food, health, housing, utilities, income, legal help, family support, and safety." />
-    <title>Resource Library — Liberty Ascent</title>
+    <title>Connecticut Resource Library — Liberty Ascent</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body class="resources-page">
@@ -16,19 +16,18 @@
     <header class="site-header">
       <a class="brand" href="index.html#top" aria-label="Liberty Ascent home">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
-        <span><strong>Liberty Ascent</strong><small>Clear steps through hard paperwork</small></span>
+        <span><strong>Liberty Ascent</strong><small>Connecticut benefits and housing help</small></span>
       </a>
       <nav aria-label="Main navigation"><a href="index.html#start-here">Start here</a><a href="resources.html" aria-current="page">Resource library</a></nav>
-      <span class="state-pill">Connecticut · Resource library</span>
     </header>
 
     <main id="main" class="library-main">
       <section class="library-banner">
-        <div class="library-banner-inner"><p class="eyebrow"><span></span> Connecticut · Searchable directory</p><h1>Find the right<br /><em>door to knock on.</em></h1><p>A practical library of public programs and community support. Search by what you need, then narrow the list. You can browse without answering intake questions.</p><div class="library-stats"><span><strong id="library-total">—</strong> starting points</span><span><strong>8</strong> topics</span><span>Search stays on this device</span></div></div>
-        <div class="library-banner-art" aria-hidden="true"><div class="library-sun"></div><div class="library-water"></div></div>
+        <div class="library-banner-inner"><p class="eyebrow"><span></span> Resource library</p><h1>Find Connecticut <em>services and forms.</em></h1><p>Search for public programs, community services, and official forms. You can browse without completing an intake.</p><div class="library-stats"><span><strong id="library-total">—</strong> starting points</span><span><strong>8</strong> topics</span><span>Search stays on this device</span></div></div>
+        <div class="library-banner-art" aria-hidden="true"><div class="sun"></div><div class="ridge ridge-back"></div><div class="ridge ridge-front"></div><div class="river"></div></div>
       </section>
 
-      <section class="library-shell" aria-labelledby="library-heading">
+      <section class="library-shell" aria-labelledby="library-title">
         <aside class="library-sidebar" id="service-filters" aria-label="Resource filters">
           <div class="library-side-head"><span class="side-label">BROWSE THE LIBRARY</span><button id="reset-filters" class="text-button" type="button">Reset</button></div>
           <label class="filter-label" for="category-filter">Topic</label>
@@ -41,7 +40,8 @@
         </aside>
 
         <div class="library-content">
-          <div class="library-heading"><div><p class="eyebrow eyebrow-dark"><span></span> Public resource directory</p><h2 id="library-title">Search services and programs</h2></div><a class="library-back" href="index.html#start-here">Need help with a notice? Start here →</a></div>
+          <p class="legal-notice"><strong>Not legal advice.</strong> Confirm current instructions with the agency or court before filing. <a href="index.html#legal-disclaimer">Read the disclaimer</a></p>
+          <div class="library-heading"><div><h2 id="library-title">Search services and programs</h2></div><a class="library-back" href="index.html#start-here">Need help with a notice? Start here →</a></div>
           <div class="library-tabs" role="tablist" aria-label="Browse resources or forms">
             <button class="library-tab" id="services-tab" type="button" role="tab" aria-selected="true" aria-controls="services-panel">Services</button>
             <button class="library-tab" id="forms-tab" type="button" role="tab" aria-selected="false" aria-controls="forms-panel">Forms &amp; applications</button>
@@ -57,7 +57,7 @@
           <div id="no-resources" class="no-resources" hidden><strong>No resources match those filters.</strong><p>Try a broader search or reset the filters.</p><button class="button button-outline" id="empty-reset" type="button">Reset filters</button></div>
           </div>
           <div id="forms-panel" role="tabpanel" aria-labelledby="forms-tab" hidden>
-            <div class="forms-intro"><div><p class="eyebrow eyebrow-dark"><span></span> Official links · Local preparation</p><h2>Find a form fast.</h2><p>Search common applications, notices, and court form starting points. Open official forms at their source. Preparation tools help organize your own information and do not submit anything.</p></div><div class="forms-notice"><strong>Using a court form?</strong><p>Check the exact form, instructions, and current requirements with the court or a qualified legal helper before filing.</p></div></div>
+            <div class="forms-intro"><div><p class="eyebrow eyebrow-dark"><span></span> Official links · Local preparation</p><h2>Find applications and forms</h2><p>Search common applications, notices, and court form starting points. Open official forms at their source. Preparation tools help organize your own information and do not submit anything.</p></div><div class="forms-notice"><strong>Using a court form?</strong><p>Check the exact form, instructions, and current requirements with the court or a qualified legal helper before filing.</p></div></div>
             <div class="forms-controls"><label class="library-search" for="form-search"><span aria-hidden="true">⌕</span><input id="form-search" type="search" placeholder="Search eviction, SNAP, HUSKY, appeal…" autocomplete="off" /><button id="clear-form-search" class="text-button" type="button" hidden>Clear</button></label><label class="sort-control" for="form-category">Topic<select id="form-category"><option value="all">All topics</option></select></label></div>
             <div class="library-results-bar"><p id="form-count" aria-live="polite">Loading forms…</p><span>Official source links; no form data is sent.</span></div>
             <div id="form-list" class="resource-listing" aria-live="polite"></div>
@@ -69,7 +69,7 @@
 
       <section class="library-urgent"><div><span class="urgent-icon" aria-hidden="true">☎</span><span><strong>Need help finding a local service?</strong><small>Call <a href="tel:211">2-1-1</a> in Connecticut or search the 211 directory.</small></span></div><a href="https://www.211ct.org/" target="_blank" rel="noreferrer">Go to 211 ↗</a></section>
     </main>
-    <footer><a class="brand brand-footer" href="index.html#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><span><strong>Liberty Ascent</strong><small>A clearer path, together.</small></span></a><span class="footer-right"><a href="index.html#start-here">Back to start ↑</a></span></footer>
+    <footer><a class="brand brand-footer" href="index.html#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><span><strong>Liberty Ascent</strong><small>A clearer path, together.</small></span></a><span class="footer-right"><a href="index.html#legal-disclaimer">Legal disclaimer</a></span></footer>
     <script src="use-cases.js"></script>
     <script src="resources-data.js"></script>
     <script src="forms-data.js"></script>
