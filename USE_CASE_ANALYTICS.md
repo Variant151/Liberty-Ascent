@@ -18,6 +18,8 @@ Allowed dimensions are fixed enums enforced by both the API and SQLite checks. T
 
 The pre-existing optional interest poll is separate and continues to count its selected reason only after a visitor clicks a poll option.
 
+The opt-in encrypted case-record vault is separate from this analytics feature. Saving a JD-HM-5 case record does not turn on analytics and does not create an analytics event. The case-record D1 table stores encrypted payloads under a random record ID; do not query or export those ciphertexts as usage metrics.
+
 ## Database
 
 Migration: `migrations/0002_use_case_counts.sql`
@@ -29,6 +31,7 @@ The table primary key is `(month_utc, event_type, path, topic, issue)`. Each mat
 - `queries/use_case_totals.sql`: monthly funnel and category counts
 - `queries/use_case_topics.sql`: matched program and issue counts
 - `queries/resource_interest.sql`: resource directory category opens
+- `queries/encrypted_case_record_counts.sql`: monthly case-record saves, counted without decryption
 
 Run these with Wrangler against the D1 database configured as `DB`. Keep the results aggregate; do not add individual event logging, session identifiers, or free-text data to improve attribution.
 

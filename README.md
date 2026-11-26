@@ -4,19 +4,19 @@ A small, Connecticut-first foundation for helping people understand public benef
 
 ## Run it
 
-Open `index.html` in a browser, or serve this folder with any static web server. There is no build step for the local-only notice and response tools. The live popularity tally requires the Cloudflare Pages Function and D1 setup below.
+Open `index.html` in a browser for the local-only notice and response tools. To serve the stable site with a static web server, run `node scripts/build.mjs` and serve `dist/`. The live popularity tally requires the Cloudflare Pages Function and D1 setup below.
 
 ## What is here
 
-- Responsive, accessible starter page with orange fall colors, lake blues, and mountain and creek details.
+- Mobile-first navigation with direct access to the notice helper, benefits navigator, housing preparation, and resource library.
 - A local-only notice text scanner that spots possible decision words, dates, time phrases, and response words.
 - A guided, two-question benefits intake that routes people to official starting resources for SNAP, HUSKY Health, energy assistance, cash assistance, and unemployment.
 - A privacy-first needs finder that suggests public programs and support organizations without asking for names, exact income, addresses, case numbers, or documents.
 - A searchable Connecticut resource library at `resources.html`, backed by a structured public catalog in `resources-data.js` and organized by need, provider, coverage, and audience.
 - A dedicated Forms & applications tab, backed by `forms-data.js`, with official-source links and clear labels for the local preparation tools available for each form route.
-- A source-backed Connecticut DSS fair-hearing letter builder that reuses the checklist details and creates a draft for review, copying, download, or printing.
+- A guided Connecticut DSS fair-hearing letter builder that reuses checklist details and creates a source-backed draft for review, copying, download, or printing.
 - A Connecticut unemployment route that links to the Department of Labor’s filing instructions without trying to fill a stage-specific form.
-- A Connecticut housing and eviction preparation packet that helps people organize notices, court dates as printed, events, communications, rent notes, documents, goals, and questions for a lawyer or advocate. It stays in the browser and can be printed or downloaded.
+- A four-step Connecticut housing and eviction worksheet that helps people organize notices, court dates as printed, events, communications, rent notes, documents, goals, and questions for a lawyer or advocate. It stays in the browser and can be printed or downloaded.
 - An optional site-interest poll and opt-in use-case analytics, backed by Cloudflare Pages Functions and monthly aggregate counts in D1.
 - Connecticut DSS and legal help links.
 - Clear boundary language: general information, not legal advice.
@@ -49,11 +49,13 @@ All use-case analytics are optional and unchecked by default. See [USE_CASE_ANAL
 
 ## Connect the aggregate database
 
-The backend is prepared for Cloudflare Pages Functions. For a buildless static deployment, configure the Pages project with the repository root as its root, the build command below, and `dist` as the output directory. Keep `functions/` at the repository root so Pages can route `/api/interest` and `/api/use-cases` to their Functions. Create a D1 database, apply `migrations/0001_interest_counts.sql` and `migrations/0002_use_case_counts.sql`, bind it to the Pages project as `DB`, and redeploy. Cloudflare’s Pages Functions documentation supports D1 bindings through Wrangler configuration or the dashboard: [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
+The backend is prepared for Cloudflare Pages Functions. Configure the Pages project with the repository root as its root, the build command below, and `dist` as the output directory. Keep `functions/` at the repository root so Pages can route `/api/interest` and `/api/use-cases` to their Functions. Create a D1 database, apply `migrations/0001_interest_counts.sql` and `migrations/0002_use_case_counts.sql`, bind it to the Pages project as `DB`, and redeploy. Cloudflare’s Pages Functions documentation supports D1 bindings through Wrangler configuration or the dashboard: [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
 
 ```sh
-mkdir -p dist && cp index.html resources.html styles.css app.js resources.js resources-data.js forms.js forms-data.js use-cases.js dist/
+node scripts/build.mjs
 ```
+
+The default build excludes the invite-only `/beta/` application. Its opt-in interest and use-case counts use a dedicated database and carry `source = 'beta'` for reporting. See the [private beta runbook](docs/PRIVATE_BETA.md) for access controls, activation, and report queries.
 
 For example, after installing and authenticating Wrangler for the Cloudflare account, create the database and apply the schema:
 
@@ -62,7 +64,17 @@ npx wrangler d1 create liberty-ascent-analytics
 npx wrangler d1 execute liberty-ascent-analytics --remote --file=migrations/0001_interest_counts.sql
 ```
 
-The code is ready for that setup, but no live D1 database or public hosting connection has been created in this workspace.
+Apply any pending database migrations, including the encrypted-case-record table:
+
+```sh
+npx wrangler d1 migrations apply liberty-ascent-analytics --remote
+```
+
+Deploy the case-record cleanup Worker once so Cloudflare physically deletes expired encrypted records each day. Later Pages deploys do not update this separate Worker:
+
+```sh
+npx wrangler deploy --config wrangler.case-vault-cleanup.toml
+```
 
 ## Product guardrails
 
