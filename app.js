@@ -10,18 +10,29 @@ const checklistFields = [
   ['Response wording copied from the notice', '#response-instructions'],
 ];
 
-noticeInput.addEventListener('input', () => {
+const sampleNotice = document.querySelector('#sample-notice');
+
+function updateNoticeInput() {
   counter.textContent = `${noticeInput.value.length.toLocaleString()} / 5,000`;
   explainButton.disabled = noticeInput.value.length > 5000;
-});
-
-document.querySelector('#clear-button').addEventListener('click', () => {
-  noticeInput.value = '';
-  checklistFields.forEach(([, selector]) => { document.querySelector(selector).value = ''; });
-  counter.textContent = '0 / 5,000';
+  sampleNotice.disabled = Boolean(noticeInput.value.trim());
   result.hidden = true;
+}
+
+noticeInput.addEventListener('input', updateNoticeInput);
+sampleNotice.addEventListener('click', () => {
+  noticeInput.value = 'Sample notice: Your SNAP benefits will be reduced on December 15. You may request a hearing. See the enclosed instructions for how to respond.';
+  updateNoticeInput();
   noticeInput.focus();
 });
+updateNoticeInput();
+
+function focusSection(section) {
+  const target = section.querySelector('h1, h2, h3') || section;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  section.scrollIntoView({ block: 'start' });
+}
 
 function escapeHTML(value) {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -40,7 +51,7 @@ function findMatches(text, pattern) {
 function nearbySentence(text, phrase) {
   const index = text.toLowerCase().indexOf(phrase.toLowerCase());
   if (index < 0) return '';
-  const start = Math.max(0, text.lastIndexOf('.', index), text.lastIndexOf('\n', index)) + 1;
+  const start = Math.max(text.lastIndexOf('.', index), text.lastIndexOf('\n', index)) + 1;
   const endCandidates = [text.indexOf('.', index), text.indexOf('\n', index)].filter((i) => i >= 0);
   const end = endCandidates.length ? Math.min(...endCandidates) + 1 : Math.min(text.length, index + 220);
   return text.slice(start, Math.min(end, start + 300)).trim();
@@ -89,7 +100,7 @@ explainButton.addEventListener('click', () => {
     : '<p>Add a few lines from the notice if you would like the local scanner to look for decision words, dates, and response language.</p>';
   result.innerHTML = `<h3>${text ? 'Here’s what to review' : 'Your checklist summary'}</h3>${detailsSummary}${scanSummary}`;
   result.hidden = false;
-  result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  focusSection(result);
 });
 
 const responseType = document.querySelector('#response-type');
@@ -106,8 +117,20 @@ const benefitIntake = document.querySelector('#benefit-intake');
 const needFinder = document.querySelector('#need-finder');
 const responseSection = document.querySelector('#prepare-response');
 const notSureSection = document.querySelector('#not-sure-help');
-const startingOptions = [...document.querySelectorAll('input[name="starting-path"]')];
-const startPathButton = document.querySelector('#start-path');
+const homeView = document.querySelector('#home-view');
+const journeyView = document.querySelector('#journey-view');
+const journeyRoutes = new Map([
+  ['benefit-intake', benefitIntake],
+  ['need-finder', needFinder],
+  ['needs-from-benefits', needFinder],
+  ['understand', noticeSection],
+  ['notice-from-benefits', noticeSection],
+  ['prepare-response', responseSection],
+  ['housing-route', responseSection],
+  ['dss-builder', responseSection],
+  ['not-sure-help', notSureSection],
+]);
+const fixedResponseRoutes = new Map([['housing-route', 'housing'], ['dss-builder', 'dss-hearing']]);
 const dssFieldMap = window.CT_FORM_FIELD_MAPS?.['dss-hearing-letter-v1'];
 const housingFieldMap = window.CT_FORM_FIELD_MAPS?.['housing-preparation-v1'];
 const draftFields = (dssFieldMap?.fields || [])
@@ -127,47 +150,88 @@ function placeholder(value, hint) {
   return value || `[${hint}]`;
 }
 
-function openPath(path) {
-  benefitIntake.hidden = path !== 'benefits';
-  needFinder.hidden = true;
-  noticeSection.hidden = true;
-  responseSection.hidden = path !== 'housing';
-  notSureSection.hidden = path !== 'unsure';
-  responseRouteField.hidden = path === 'housing';
-  if (path === 'housing') {
-    responseType.value = 'housing';
-    responseRouteField.hidden = true;
-    showRoute();
-  } else {
-    responseType.value = '';
-    responseRouteField.hidden = false;
-    showRoute();
-  }
-  void window.LAUseCases?.record('path_selected', path === 'benefits' ? 'benefits' : path);
-  const destination = path === 'benefits' ? benefitIntake : path === 'housing' ? responseSection : notSureSection;
-  destination.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function setBackLink(link, href, label) {
+  link.href = href;
+  link.querySelector('span').textContent = label;
 }
 
-startingOptions.forEach((option) => option.addEventListener('change', () => {
-  startPathButton.disabled = false;
-  document.querySelector('#intake-error').textContent = '';
-}));
-startPathButton.addEventListener('click', () => {
-  const selected = startingOptions.find((option) => option.checked);
-  if (!selected) {
-    document.querySelector('#intake-error').textContent = 'Choose whichever feels closest. You can change your path later.';
-    return;
+function renderPage(moveFocus = true) {
+  const fragment = window.location.hash.slice(1);
+  const activeSection = journeyRoutes.get(fragment);
+  for (const section of journeyView.children) section.hidden = section !== activeSection;
+  homeView.hidden = Boolean(activeSection);
+  journeyView.hidden = !activeSection;
+
+  if (activeSection === needFinder) {
+    const fromBenefits = fragment === 'needs-from-benefits';
+    setBackLink(needFinder.querySelector('.back-link'), fromBenefits ? '#benefit-intake' : '#not-sure-help',
+      fromBenefits ? 'Find benefits' : 'Choose a starting point');
   }
-  openPath(selected.value);
+  if (activeSection === noticeSection) {
+    const fromBenefits = fragment === 'notice-from-benefits';
+    setBackLink(noticeSection.querySelector('.back-link'), fromBenefits ? '#benefit-intake' : '#start-here',
+      fromBenefits ? 'Find benefits' : 'All tools');
+  }
+  if (activeSection === responseSection) {
+    const fixedRoute = fixedResponseRoutes.get(fragment);
+    if (fixedRoute) responseType.value = fixedRoute;
+    else if (responseRouteField.hidden) responseType.value = '';
+    showRoute();
+    responseRouteField.hidden = Boolean(fixedRoute) && routeMessage.hidden;
+    const heading = responseSection.querySelector('.journey-heading');
+    heading.querySelector('h1').textContent = fixedRoute === 'housing' ? 'Prepare a housing packet'
+      : fixedRoute === 'dss-hearing' && routeMessage.hidden ? 'Draft a DSS hearing letter'
+      : 'Prepare a response';
+    heading.querySelector('.journey-summary').textContent = fixedRoute === 'housing'
+      ? 'Organize your papers and questions so you can share them with a housing advocate.'
+      : fixedRoute === 'dss-hearing' && routeMessage.hidden
+        ? 'Gather your notice details and prepare a letter you can review on this device.'
+        : 'Choose the issue to see official instructions and the preparation tools available.';
+    setBackLink(heading.querySelector('.back-link'), fixedRoute ? '#start-here' : '#understand',
+      fixedRoute ? 'All tools' : 'Notice helper');
+  }
+
+  const currentNav = activeSection || fragment === 'start-here' ? 'tools'
+    : fragment === 'find-help' || fragment === 'about' ? 'support' : 'home';
+  document.querySelectorAll('[data-nav]').forEach((link) => {
+    if (link.dataset.nav === currentNav) link.setAttribute('aria-current', activeSection ? 'page' : 'location');
+    else link.removeAttribute('aria-current');
+  });
+
+  const destination = activeSection || document.getElementById(fragment);
+  if (moveFocus && destination) focusSection(destination);
+}
+
+document.querySelectorAll('[data-open-path]').forEach((link) => {
+  link.addEventListener('click', () => {
+    const path = link.dataset.openPath;
+    if (path === 'notice') void window.LAUseCases?.record('notice_helper_opened', 'benefits');
+    else void window.LAUseCases?.record('path_selected', path);
+  });
 });
-document.querySelectorAll('[data-open-path]').forEach((button) => button.addEventListener('click', () => openPath(button.dataset.openPath)));
-document.querySelectorAll('.change-path').forEach((button) => button.addEventListener('click', () => {
-  benefitIntake.hidden = true;
-  noticeSection.hidden = true;
-  responseSection.hidden = true;
-  notSureSection.hidden = true;
-  document.querySelector('#start-here').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}));
+
+document.querySelector('.skip-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  focusSection([...journeyView.children].find((section) => !section.hidden) || homeView);
+});
+
+document.querySelectorAll('[data-step-flow]').forEach((flow) => {
+  const steps = [...flow.querySelectorAll('[data-flow-step]')];
+  const count = flow.querySelector('[data-step-count]');
+  const progress = flow.querySelector('progress');
+
+  flow.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-step-next], [data-step-back]');
+    if (!button) return;
+    const current = steps.indexOf(button.closest('[data-flow-step]'));
+    const next = current + (button.hasAttribute('data-step-next') ? 1 : -1);
+    steps[current].hidden = true;
+    steps[next].hidden = false;
+    count.textContent = `Step ${next + 1} of ${steps.length}`;
+    progress.value = next + 1;
+    focusSection(steps[next]);
+  });
+});
 
 const benefitProgram = document.querySelector('#benefit-program');
 const benefitProblem = document.querySelector('#benefit-problem');
@@ -205,25 +269,25 @@ function renderBenefitMatch() {
   link.addEventListener('click', () => void window.LAUseCases?.record('resource_opened', 'benefits', benefitProgram.value));
   const actions = document.createElement('div');
   actions.className = 'benefit-match-actions';
-  const noticeButton = document.createElement('button');
+  const noticeButton = document.createElement('a');
   noticeButton.className = 'button button-dark';
-  noticeButton.type = 'button';
+  noticeButton.href = '#notice-from-benefits';
   noticeButton.textContent = 'I have a letter to look at';
   noticeButton.addEventListener('click', () => {
     void window.LAUseCases?.record('notice_helper_opened', 'benefits', benefitProgram.value, issueCodes[benefitProblem.value] || 'unsure');
-    noticeSection.hidden = false;
     document.querySelector('#agency-name').value = resource.agency;
     const programSelect = document.querySelector('#program-name');
     const programValues = { snap: 'SNAP / food assistance', husky: 'HUSKY / Medicaid', energy: 'Energy assistance', cash: 'Cash assistance', unemployment: 'Unemployment', other: 'Other' };
     programSelect.value = programValues[benefitProgram.value] || 'Not sure';
-    noticeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   const resourcesLink = document.createElement('a');
   resourcesLink.href = '#find-help';
+  resourcesLink.className = 'text-button';
   resourcesLink.textContent = 'Browse support resources';
   actions.append(noticeButton, resourcesLink);
   benefitMatchPanel.append(title, summary, link, actions);
   benefitMatchPanel.hidden = false;
+  focusSection(benefitMatchPanel);
 }
 
 function updateBenefitMatchButton() {
@@ -233,16 +297,7 @@ function updateBenefitMatchButton() {
 benefitProgram.addEventListener('change', updateBenefitMatchButton);
 benefitProblem.addEventListener('change', updateBenefitMatchButton);
 benefitMatchButton.addEventListener('click', renderBenefitMatch);
-document.querySelector('#open-benefit-finder').addEventListener('click', () => {
-  benefitIntake.hidden = true;
-  needFinder.hidden = false;
-  needFinder.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-document.querySelector('#back-to-program-match').addEventListener('click', () => {
-  needFinder.hidden = true;
-  benefitIntake.hidden = false;
-  benefitIntake.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
+updateBenefitMatchButton();
 
 const needBoxes = [...document.querySelectorAll('.need-options input[type="checkbox"]')];
 const needMatchButton = document.querySelector('#show-need-matches');
@@ -321,20 +376,10 @@ needMatchButton.addEventListener('click', () => {
   moreHelp.textContent = 'To estimate eligibility, a trusted program screener or agency may need personal details such as household size and income. Liberty Ascent does not collect or transmit those details in this finder.';
   needResults.append(moreHelp);
   needResults.hidden = false;
-  needResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-});
-document.querySelector('#open-response-builder').addEventListener('click', () => {
-  responseSection.hidden = false;
-  responseRouteField.hidden = false;
-  responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  focusSection(needResults);
 });
 document.querySelectorAll('[data-analytics-topic]').forEach((link) => link.addEventListener('click', () => {
   void window.LAUseCases?.record('resource_opened', 'benefits', link.dataset.analyticsTopic);
-}));
-document.querySelectorAll('.builder-link a').forEach((link) => link.addEventListener('click', (event) => {
-  event.preventDefault();
-  responseSection.hidden = false;
-  responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
 
 const housingFields = (housingFieldMap?.fields || []).map(({ label, selector }) => [label, selector]);
@@ -513,14 +558,19 @@ document.querySelector('#clear-housing-fields').addEventListener('click', () => 
 });
 
 document.querySelector('#clear-button').addEventListener('click', () => {
+  noticeInput.value = '';
+  checklistFields.forEach(([, selector]) => { document.querySelector(selector).value = ''; });
+  updateNoticeInput();
+  result.replaceChildren();
   responseType.value = '';
-  showRoute();
   draftFields.forEach((selector) => { document.querySelector(selector).value = ''; });
-  document.querySelector('#letter-date').value = '';
   housingFields.forEach(([, selector]) => { document.querySelector(selector).value = ''; });
   document.querySelectorAll('input[name="housing-evidence"]').forEach((input) => { input.checked = false; });
   document.querySelector('#housing-status').textContent = '';
+  showRoute();
+  refreshDraft();
   refreshHousingPacket();
+  noticeInput.focus();
 });
 
 const interestLabels = {
@@ -610,23 +660,26 @@ interestButtons.forEach((button) => {
   });
 });
 
-refreshInterestTally();
+const interestDisclosure = document.querySelector('#site-interest');
+interestDisclosure.addEventListener('toggle', function loadTally() {
+  if (!interestDisclosure.open) return;
+  interestDisclosure.removeEventListener('toggle', loadTally);
+  void refreshInterestTally();
+});
 
-const query = new URLSearchParams(window.location.search);
-const requestedForm = query.get('form');
-const requestedPath = query.get('path');
-if (requestedForm === 'dss-hearing' || requestedForm === 'housing-prep') {
-  benefitIntake.hidden = true;
-  needFinder.hidden = true;
-  noticeSection.hidden = true;
-  notSureSection.hidden = true;
-  responseSection.hidden = false;
-  responseRouteField.hidden = true;
-  responseType.value = requestedForm === 'dss-hearing' ? 'dss-hearing' : 'housing';
-  showRoute();
-  window.setTimeout(() => responseSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
-} else if (requestedPath === 'benefits' || requestedPath === 'housing') {
-  const option = startingOptions.find((item) => item.value === requestedPath);
-  if (option) option.checked = true;
-  openPath(requestedPath);
+// Existing catalog links use query parameters. Normalize them to shareable routes.
+const entryUrl = new URL(window.location.href);
+const existingForm = new Map([['dss-hearing', 'dss-builder'], ['housing-prep', 'housing-route']]);
+const existingPath = new Map([['benefits', 'benefit-intake'], ['housing', 'housing-route']]);
+const mappedForm = existingForm.get(entryUrl.searchParams.get('form'));
+const mappedPath = existingPath.get(entryUrl.searchParams.get('path'));
+if (mappedForm || mappedPath) {
+  entryUrl.hash = mappedForm || mappedPath;
+  entryUrl.searchParams.delete('form');
+  entryUrl.searchParams.delete('path');
+  // Keep file URLs on the same document when opening a legacy route.
+  if (entryUrl.protocol === 'file:') window.location.replace(entryUrl.hash);
+  else history.replaceState(null, '', entryUrl);
 }
+window.addEventListener('hashchange', () => renderPage());
+renderPage(Boolean(window.location.hash));

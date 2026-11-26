@@ -2,74 +2,123 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#173e4a" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#173e35" />
     <meta name="description" content="Search Connecticut-wide starting points for food, health, housing, utilities, income, legal help, family support, and safety." />
     <title>Resource Library — Liberty Ascent</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body class="resources-page">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
-      <a class="brand" href="index.html#top" aria-label="Liberty Ascent home">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
-        <span><strong>Liberty Ascent</strong><small>Clear steps through hard paperwork</small></span>
-      </a>
-      <nav aria-label="Main navigation"><a href="index.html#start-here">Start here</a><a href="resources.html" aria-current="page">Resource library</a></nav>
-      <span class="state-pill">Connecticut · Resource library</span>
+      <div class="header-inner">
+        <a class="brand" href="index.html#top" aria-label="Liberty Ascent home">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
+          <strong>Liberty Ascent</strong>
+        </a>
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a href="index.html#top" data-nav="home">Home</a>
+          <a href="index.html#start-here" data-nav="tools">Tools</a>
+          <a href="resources.html" data-nav="library" aria-current="page">Library</a>
+        </nav>
+        <a class="header-help" href="index.html#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg> Get help</a>
+        <span class="region-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 10c0 4.8-7 9.7-7 9.7S5 14.8 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg> Connecticut</span>
+      </div>
     </header>
+    <nav class="mobile-nav" aria-label="Main navigation">
+      <a href="index.html#top" data-nav="home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+      <a href="index.html#start-here" data-nav="tools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2 5.4-5.4 2 2-5.4z"/></svg><span>Tools</span></a>
+      <a href="resources.html" data-nav="library" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
+      <a href="index.html#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg><span>Get help</span></a>
+    </nav>
 
-    <main id="main" class="library-main">
-      <section class="library-banner">
-        <div class="library-banner-inner"><p class="eyebrow"><span></span> Connecticut · Searchable directory</p><h1>Find the right<br /><em>door to knock on.</em></h1><p>A practical library of public programs and community support. Search by what you need, then narrow the list. You can browse without answering intake questions.</p><div class="library-stats"><span><strong id="library-total">—</strong> starting points</span><span><strong>8</strong> topics</span><span>Search stays on this device</span></div></div>
-        <div class="library-banner-art" aria-hidden="true"><div class="library-sun"></div><div class="library-water"></div></div>
-      </section>
-
-      <section class="library-shell" aria-labelledby="library-heading">
-        <aside class="library-sidebar" id="service-filters" aria-label="Resource filters">
-          <div class="library-side-head"><span class="side-label">BROWSE THE LIBRARY</span><button id="reset-filters" class="text-button" type="button">Reset</button></div>
-          <label class="filter-label" for="category-filter">Topic</label>
-          <select id="category-filter"><option value="all">All topics</option></select>
-          <label class="filter-label" for="provider-filter">Provider type</label>
-          <select id="provider-filter"><option value="all">All providers</option><option value="government">Government</option><option value="nonprofit">Nonprofit or community</option><option value="directory">Referral directory</option></select>
-          <label class="filter-label" for="audience-filter">Who it may help</label>
-          <select id="audience-filter"><option value="all">Everyone</option></select>
-          <div class="side-note"><strong>Not sure where to start?</strong><p>211 Connecticut can help you find local services by need and location.</p><a href="https://www.211ct.org/" target="_blank" rel="noreferrer">Open 211 Connecticut ↗</a></div>
-        </aside>
-
-        <div class="library-content">
-          <div class="library-heading"><div><p class="eyebrow eyebrow-dark"><span></span> Public resource directory</p><h2 id="library-title">Search services and programs</h2></div><a class="library-back" href="index.html#start-here">Need help with a notice? Start here →</a></div>
-          <div class="library-tabs" role="tablist" aria-label="Browse resources or forms">
-            <button class="library-tab" id="services-tab" type="button" role="tab" aria-selected="true" aria-controls="services-panel">Services</button>
-            <button class="library-tab" id="forms-tab" type="button" role="tab" aria-selected="false" aria-controls="forms-panel">Forms &amp; applications</button>
-          </div>
-          <div id="services-panel" role="tabpanel" aria-labelledby="services-tab">
-          <div class="library-controls">
-            <label class="library-search" for="resource-search"><span aria-hidden="true">⌕</span><input id="resource-search" type="search" placeholder="Search food, rent, HUSKY, legal help…" autocomplete="off" /><button id="clear-resource-search" class="text-button" type="button" hidden>Clear</button></label>
-            <label class="sort-control" for="sort-resources">Sort<select id="sort-resources"><option value="relevance">Best match</option><option value="name">Name A–Z</option></select></label>
-          </div>
-          <div class="library-results-bar"><p id="resource-count" aria-live="polite">Loading resources…</p><span>Searches are not sent to the server.</span></div>
-          <label class="analytics-consent library-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: share broad resource interests</strong><small>If checked, we count which resource topic you open—not your search words or personal information. The hosting provider may process basic connection data.</small></span></label>
-          <div id="resource-list" class="resource-listing" aria-live="polite"></div>
-          <div id="no-resources" class="no-resources" hidden><strong>No resources match those filters.</strong><p>Try a broader search or reset the filters.</p><button class="button button-outline" id="empty-reset" type="button">Reset filters</button></div>
-          </div>
-          <div id="forms-panel" role="tabpanel" aria-labelledby="forms-tab" hidden>
-            <div class="forms-intro"><div><p class="eyebrow eyebrow-dark"><span></span> Official links · Local preparation</p><h2>Find a form fast.</h2><p>Search common applications, notices, and court form starting points. Open official forms at their source. Preparation tools help organize your own information and do not submit anything.</p></div><div class="forms-notice"><strong>Using a court form?</strong><p>Check the exact form, instructions, and current requirements with the court or a qualified legal helper before filing.</p></div></div>
-            <div class="forms-controls"><label class="library-search" for="form-search"><span aria-hidden="true">⌕</span><input id="form-search" type="search" placeholder="Search eviction, SNAP, HUSKY, appeal…" autocomplete="off" /><button id="clear-form-search" class="text-button" type="button" hidden>Clear</button></label><label class="sort-control" for="form-category">Topic<select id="form-category"><option value="all">All topics</option></select></label></div>
-            <div class="library-results-bar"><p id="form-count" aria-live="polite">Loading forms…</p><span>Official source links; no form data is sent.</span></div>
-            <div id="form-list" class="resource-listing" aria-live="polite"></div>
-            <div id="no-forms" class="no-resources" hidden><strong>No forms match those filters.</strong><p>Try another search or choose all topics.</p></div>
-          </div>
-          <p class="library-disclaimer">This directory is a starting point, not a complete list or a promise that a program is available to you. Program rules, hours, and services can change. Confirm current details with the organization. Liberty Ascent is not a law firm or government agency.</p>
+    <main id="main" tabindex="-1" class="library-main">
+      <section class="library-banner section-wrap" aria-labelledby="library-page-title">
+        <div class="library-banner-inner">
+          <p class="eyebrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 10c0 4.8-7 9.7-7 9.7S5 14.8 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg> Connecticut</p>
+          <h1 id="library-page-title">Resource <em>library</em></h1>
+          <p>Find public programs, local support, and official forms. You can browse without answering intake questions.</p>
         </div>
       </section>
 
-      <section class="library-urgent"><div><span class="urgent-icon" aria-hidden="true">☎</span><span><strong>Need help finding a local service?</strong><small>Call <a href="tel:211">2-1-1</a> in Connecticut or search the 211 directory.</small></span></div><a href="https://www.211ct.org/" target="_blank" rel="noreferrer">Go to 211 ↗</a></section>
+      <section class="library-shell section-wrap" id="browse" aria-labelledby="browse-title">
+        <div class="section-heading">
+          <h2 id="browse-title">Browse Connecticut resources</h2>
+          <a class="text-button" href="index.html#start-here">Go to tools <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></a>
+        </div>
+        <div class="library-tabs" role="tablist" aria-label="Resource type">
+          <button class="library-tab" id="services-tab" type="button" role="tab" aria-selected="true" aria-controls="services-panel">Services</button>
+          <button class="library-tab" id="forms-tab" type="button" role="tab" aria-selected="false" aria-controls="forms-panel" tabindex="-1">Forms &amp; applications</button>
+        </div>
+        <div id="services-panel" role="tabpanel" aria-labelledby="services-tab">
+          <div class="library-controls">
+            <div class="library-search">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></svg>
+              <label class="sr-only" for="resource-search">Search services</label>
+              <input id="resource-search" type="search" placeholder="Search food, rent, HUSKY…" autocomplete="off" spellcheck="false">
+              <button id="clear-resource-search" class="icon-button" type="button" aria-label="Clear service search" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            </div>
+            <button id="open-filters" class="button button-outline" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/><rect x="7" y="4" width="3" height="4" rx="1" fill="currentColor"/><rect x="14" y="10" width="3" height="4" rx="1" fill="currentColor"/><rect x="9" y="16" width="3" height="4" rx="1" fill="currentColor"/></svg> Filters <span class="filter-count" id="active-filter-count" hidden></span></button>
+          </div>
+          <div class="topic-chips" id="topic-chips" role="group" aria-label="Filter services by topic"></div>
+          <div class="library-results-bar">
+            <p id="resource-count" aria-live="polite">Loading resources…</p>
+            <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg> Search stays on this device</span>
+          </div>
+          <div id="resource-list" class="resource-listing"></div>
+          <div id="no-resources" class="no-resources" hidden><strong>No resources match.</strong><p>Try a broader search or reset your filters.</p><button class="button button-outline" id="empty-reset" type="button">Clear search and filters</button></div>
+          <dialog class="filter-dialog" id="service-filters" aria-labelledby="filter-title">
+            <form method="dialog" class="filter-form">
+              <div class="filter-head"><h2 id="filter-title">Filter services</h2><button class="icon-button" aria-label="Close filters" value="close" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+              <div class="filter-fields">
+                <div class="field"><label for="category-filter">Topic</label><select id="category-filter"><option value="all">All topics</option></select></div>
+                <div class="field"><label for="provider-filter">Provider type</label><select id="provider-filter"><option value="all">All providers</option><option value="government">Government</option><option value="nonprofit">Nonprofit or community</option><option value="directory">Referral directory</option></select></div>
+                <div class="field"><label for="audience-filter">Who it may help</label><select id="audience-filter"><option value="all">Everyone</option></select></div>
+                <div class="field"><label for="sort-resources">Sort by</label><select id="sort-resources"><option value="relevance">Best match</option><option value="name">Name A–Z</option></select></div>
+              </div>
+              <div class="filter-actions"><button id="reset-filters" class="text-button" type="button">Reset filters</button><button class="button button-dark" id="show-filter-results" value="results">Show results</button></div>
+            </form>
+          </dialog>
+        </div>
+        <div id="forms-panel" role="tabpanel" aria-labelledby="forms-tab" hidden>
+          <div class="forms-controls">
+            <div class="library-search">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></svg>
+              <label class="sr-only" for="form-search">Search forms</label>
+              <input id="form-search" type="search" placeholder="Search eviction, SNAP, appeal…" autocomplete="off" spellcheck="false">
+              <button id="clear-form-search" class="icon-button" type="button" aria-label="Clear form search" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="field form-topic"><label class="sr-only" for="form-category">Form topic</label><select id="form-category"><option value="all">All topics</option></select></div>
+          </div>
+          <div class="library-results-bar"><p id="form-count" aria-live="polite">Loading forms…</p><span>Official forms and preparation tools</span></div>
+          <details class="disclosure form-guidance"><summary>Using a court form?</summary><p>Check the exact form, instructions, and current requirements with the court or a qualified legal helper before filing.</p></details>
+          <div id="form-list" class="resource-listing"></div>
+          <div id="no-forms" class="no-resources" hidden><strong>No forms match.</strong><p>Try another search or choose all topics.</p></div>
+        </div>
+        <details class="disclosure privacy-settings"><summary>Optional resource analytics</summary>
+          <label class="analytics-consent library-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: share broad resource interests</strong><small>If checked, we count which resource topic you open—not your search words or personal information. The hosting provider may process basic connection data.</small></span></label>
+        </details>
+        <p class="library-disclaimer">This directory is a starting point, not a complete list or a promise that a program is available to you. Program rules, hours, and services can change. Confirm current details with the organization. Liberty Ascent is not a law firm or government agency.</p>
+      </section>
+
+      <section class="library-urgent section-wrap">
+        <div><span class="launch-icon tone-sage"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7.5 3.5 2.4 4.4-2.2 2.3a13.4 13.4 0 0 0 6.1 6.1l2.3-2.2 4.4 2.4-.5 2.8c-.2.8-.9 1.2-1.7 1.2C10.2 20.5 3.5 13.8 3.5 5.7c0-.8.4-1.5 1.2-1.7z"/></svg></span><div><strong>Need help finding a local service?</strong><p>Call 2-1-1 in Connecticut or search the 211 directory.</p></div></div>
+        <a class="button button-outline" href="tel:211">Call 2-1-1</a>
+        <a class="text-button" href="https://www.211ct.org/" target="_blank" rel="noreferrer">Go to 211 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18 18 6M8 6h10v10"/></svg></a>
+      </section>
     </main>
-    <footer><a class="brand brand-footer" href="index.html#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><span><strong>Liberty Ascent</strong><small>A clearer path, together.</small></span></a><span class="footer-right"><a href="index.html#start-here">Back to start ↑</a></span></footer>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <a class="brand brand-footer" href="index.html#top" aria-label="Liberty Ascent home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
+      <strong>Liberty Ascent</strong>
+    </a>
+        <a href="index.html#about">About Liberty Ascent</a>
+      </div>
+    </footer>
     <script src="use-cases.js"></script>
     <script src="resources-data.js"></script>
     <script src="forms-data.js"></script>

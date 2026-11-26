@@ -1,9 +1,6 @@
 const formRecords = window.CT_FORM_RECORDS || [];
 const tabs = [document.querySelector('#services-tab'), document.querySelector('#forms-tab')];
 const panels = [document.querySelector('#services-panel'), document.querySelector('#forms-panel')];
-const serviceFilters = document.querySelector('#service-filters');
-const libraryShell = document.querySelector('.library-shell');
-const libraryTitle = document.querySelector('#library-title');
 const formSearch = document.querySelector('#form-search');
 const formCategory = document.querySelector('#form-category');
 const formList = document.querySelector('#form-list');
@@ -18,22 +15,25 @@ function selectTab(index, focus = false) {
     tab.tabIndex = selected ? 0 : -1;
     panels[tabIndex].hidden = !selected;
   });
-  serviceFilters.hidden = index !== 0;
-  libraryShell.classList.toggle('forms-mode', index === 1);
-  libraryTitle.textContent = index === 0 ? 'Search services and programs' : 'Search forms and applications';
   if (focus) tabs[index].focus();
 }
 
 tabs.forEach((tab, index) => {
   tab.addEventListener('click', () => selectTab(index));
   tab.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-      event.preventDefault();
-      selectTab((index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length, true);
-    }
+    const destinations = {
+      ArrowRight: (index + 1) % tabs.length,
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    selectTab(destinations[event.key], true);
   });
 });
-selectTab(0);
+const initialTab = new URLSearchParams(window.location.search).get('tab');
+selectTab(initialTab === 'forms' ? 1 : 0);
 
 const topics = [...new Set(formRecords.map((form) => form.topic))].sort((a, b) => a.localeCompare(b));
 for (const topic of topics) {
@@ -103,21 +103,27 @@ function createFormCard(form) {
     });
     footer.append(prepLink);
   }
-  card.append(heading, description, metadata, note, footer);
+  const details = document.createElement('details');
+  details.className = 'disclosure record-details';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Form and preparation details';
+  details.append(summary, metadata, note);
+  card.append(heading, description, details, footer);
   return card;
 }
 
 function renderForms() {
   const query = formSearch.value.trim().toLowerCase();
+  const terms = query ? query.split(/\s+/) : [];
   const filtered = formRecords.filter((form) => {
     const topicMatch = formCategory.value === 'all' || form.topic === formCategory.value;
     const searchable = [form.title, form.provider, form.topic, form.kind, form.purpose, form.searchTerms].join(' ').toLowerCase();
-    return topicMatch && (!query || searchable.includes(query));
+    return topicMatch && terms.every((term) => searchable.includes(term));
   });
   formList.replaceChildren(...filtered.map(createFormCard));
-  formCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'form or application' : 'forms and applications'}${query ? ` matching “${formSearch.value.trim()}”` : ''}`;
+  formCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'form or application' : 'forms and applications'}`;
   emptyForms.hidden = filtered.length > 0;
-  clearFormSearch.hidden = !query;
+  clearFormSearch.hidden = !formSearch.value;
 }
 
 formSearch.addEventListener('input', renderForms);
