@@ -21,6 +21,22 @@ From the repository root, run `node scripts/build.mjs` to build `dist/` without 
 
 Set `BUILD_BETA_ONLY=true` when building the production release to omit the stable pages and assets. Set `BETA_ONLY=true` in the production runtime so the Pages Function returns a 404 for the homepage and other stable routes, including APIs. Keep the beta build and runtime switches unset for a disabled release during Access verification. Enable them only after the same Access, cache, and binding checks as the regular beta. Confirm the stable paths return 404 on the canonical hostname and the active Pages deployment, and keep historical deployment URLs protected by Access.
 
+## Update and publish the beta
+
+1. After the private-beta pull request is merged, branch from `main` for each update. The stable site and `beta/` have separate files. When the beta should mirror a feature, make the same change in both versions in one pull request. Keep beta links and API calls under `/beta/`, use fictional test data, and preserve the separate `BETA_DB` binding and opt-in analytics.
+2. Run `node --test tests/*.test.mjs` with Node.js 24, then push the feature branch and merge the reviewed pull request. GitHub holds the source. The `liberty-ascent` Pages project publishes through Direct Upload.
+3. Prepare a separate upload directory from the tested commit. Include `beta/`, `scripts/build.mjs`, `functions/_middleware.js`, `functions/_shared/`, and `functions/beta/`. Use the verified production Wrangler configuration in that directory with the Access settings and D1 bindings from this runbook, plus `BETA_ONLY=true` and `BETA_ENABLED=true` as runtime variables. Keep deployment credentials in the secret store.
+4. From the upload directory, build and publish the beta-only artifact.
+
+   ```sh
+   BUILD_BETA_ONLY=true BUILD_PRIVATE_BETA=true node scripts/build.mjs
+   npx wrangler pages deploy dist --project-name liberty-ascent --branch main
+   ```
+
+5. Confirm that signed-out visitors encounter Access, an invited user can load `/beta/`, and `/` still returns 404. Record the successful deployment as the **On** version. Keep a successful beta-only deployment with the gate disabled as the **Off** version. The initial Off deployment is `36ba475c`. In **Workers & Pages → liberty-ascent → Deployments**, use **Rollback to this deployment** to select either version while it is retained. Both versions keep the homepage disabled. [Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/).
+
+For frequent updates, move shared UI code to a common source and keep the beta settings separate. A manual beta deployment workflow can then build from the shared source and publish only when an operator runs it.
+
 ## Beta database
 
 Create a dedicated test D1 database named `liberty-ascent-beta` and bind it as `BETA_DB`. The existing Wrangler file sets `pages_build_output_dir` and is the source of truth when used for deployment. Add the entry below to the canonical environment's D1 configuration with that database's UUID. Preserve the existing `DB` entry. If using `env.production` overrides, specify both bindings under `env.production.d1_databases` and include all existing runtime variables for that environment. Confirm the two database IDs differ before applying anything. [Pages Wrangler configuration](https://developers.cloudflare.com/pages/functions/wrangler-configuration/) · [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
