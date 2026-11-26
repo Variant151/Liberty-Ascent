@@ -38,6 +38,24 @@ window.CT_FORM_RECORDS = [
     autofillStatus: 'housing-preparation-packet',
   },
   {
+    id: 'eviction-answer-hm5',
+    title: 'Summary Process (Eviction) Answer to Complaint · JD-HM-5',
+    provider: 'Connecticut Judicial Branch',
+    topic: 'Housing & eviction',
+    kind: 'Official fillable court form · Rev. 1-26',
+    purpose: 'Answer form for responding to a Connecticut summary process (eviction) complaint. Compare each paragraph with your complaint and choose your own responses; the tool will not choose defenses or file the form.',
+    officialUrl: 'https://www.jud.ct.gov/housing/',
+    templatePath: 'forms/JD-HM-5-rev-1-26.pdf',
+    formRevision: 'JD-HM-5 Rev. 1-26',
+    searchTerms: 'eviction answer summary process complaint JD HM 5 court response defenses Connecticut',
+    prepPath: 'housing',
+    prepLabel: 'Fill the answer form',
+    prepNote: 'Fills a local copy of the Judicial Branch form you supplied. Review every choice and fact. It does not give legal advice, sign, or file the form.',
+    prepForm: 'eviction-answer',
+    fieldMapId: 'ct-jd-hm-5-rev-1-26-v1',
+    autofillStatus: 'local-official-form-copy',
+  },
+  {
     id: 'mydss-application',
     title: 'DSS benefits application and account services',
     provider: 'Connecticut Department of Social Services (DSS)',
@@ -136,8 +154,8 @@ window.CT_FORM_RECORDS = [
 ];
 
 /*
- * Field maps populate Liberty Ascent's own local drafts/packets only.
- * An official court or agency form needs its own verified, source-specific map.
+ * Maps are versioned and source-specific. They populate only local files;
+ * the site never submits a completed agency or court form.
  */
 window.CT_FORM_FIELD_MAPS = {
   'dss-hearing-letter-v1': {
@@ -182,5 +200,65 @@ window.CT_FORM_FIELD_MAPS = {
       { key: 'requested_help', label: 'What help or outcome is wanted', selector: '#housing-goal', sensitive: true },
       { key: 'questions', label: 'Questions for an advocate', selector: '#housing-questions', sensitive: true },
     ],
+  },
+  'ct-jd-hm-5-rev-1-26-v1': {
+    formRecordId: 'eviction-answer-hm5',
+    officialForm: true,
+    formId: 'JD-HM-5',
+    revision: '1-26',
+    sourceFile: 'forms/JD-HM-5-rev-1-26.pdf',
+    sourceUrl: 'https://www.jud.ct.gov/housing/',
+    outputTemplate: 'local-filled-official-pdf',
+    fieldGroups: [
+      { key: 'case_name', label: 'Name of case', selector: '#hm5-case-name', pdfField: 'form1[0].FRONT[0].CASE[0]', sensitive: true },
+      { key: 'docket_number', label: 'Docket number', selector: '#hm5-docket-number', pdfField: 'form1[0].FRONT[0].DOCKETNO[0]', sensitive: true },
+      { key: 'rent_paid', label: 'All rent has been paid to my landlord', selector: '#hm5-rent-paid', pdfField: 'form1[0].FRONT[0].RENTPAID[0]', sensitive: true },
+      { key: 'rent_offered', label: 'Rent was offered before I received the Notice to Quit', selector: '#hm5-rent-offered', pdfField: 'form1[0].FRONT[0].RENTOFFERED[0]', sensitive: true },
+      { key: 'rent_offered_date', label: 'Date rent was offered', selector: '#hm5-rent-offered-date', pdfField: 'form1[0].FRONT[0].DATEOFFERED[0]', sensitive: true },
+      { key: 'rent_accepted', label: 'Landlord accepted rent or waived the Notice to Quit after I received it', selector: '#hm5-rent-accepted', pdfField: 'form1[0].FRONT[0].RENTACCEPTED[0]', sensitive: true },
+      { key: 'no_rent_due', label: 'No rent is due under Connecticut law due to housing or health code violations', selector: '#hm5-no-rent-due', pdfField: 'form1[0].FRONT[0].NORENTDUE[0]', sensitive: true },
+      { key: 'code_violations', label: 'Describe the housing or health code violations', selector: '#hm5-code-violations', pdfField: 'form1[0].FRONT[0].CODEVIOLA[0]', sensitive: true },
+      { key: 'notified_of_violations', label: 'I notified someone of the violations', selector: '#hm5-notified', pdfField: 'form1[0].FRONT[0].NOTIFIED[0]', sensitive: true },
+      { key: 'notified_landlord', label: 'Notified my landlord', selector: '#hm5-notified-landlord', pdfField: 'form1[0].FRONT[0].NOTE[0]', sensitive: true },
+      { key: 'notified_housing_code', label: 'Notified Housing Code', selector: '#hm5-notified-housing-code', pdfField: 'form1[0].FRONT[0].NOTE[1]', sensitive: true },
+      { key: 'notified_health_department', label: 'Notified the Health Department', selector: '#hm5-notified-health', pdfField: 'form1[0].FRONT[0].NOTE[2]', sensitive: true },
+      { key: 'notified_building_department', label: 'Notified the Building Department', selector: '#hm5-notified-building', pdfField: 'form1[0].FRONT[0].NOTE[3]', sensitive: true },
+      { key: 'violation_notice_date', label: 'Date I notified them', selector: '#hm5-violation-notice-date', pdfField: 'form1[0].FRONT[0].DATENOTE[0]', sensitive: true },
+      { key: 'retaliation', label: 'This eviction was brought because I complained about my apartment', selector: '#hm5-retaliation', pdfField: 'form1[0].FRONT[0].EVICTION[0]', sensitive: true },
+      { key: 'complained_to_landlord', label: 'I contacted my landlord to complain', selector: '#hm5-contact-landlord', pdfField: 'form1[0].FRONT[0].LANDLORD[0]', sensitive: true },
+      { key: 'complained_to_officials', label: 'I contacted public officials or agencies to complain', selector: '#hm5-contact-officials', pdfField: 'form1[0].FRONT[0].LANDLORD[1]', sensitive: true },
+      { key: 'fair_rent_complaint', label: 'I filed a rent increase complaint with the Fair Rent Commission', selector: '#hm5-fair-rent', pdfField: 'form1[0].FRONT[0].RENTINCREA[0]', sensitive: true },
+      { key: 'fair_rent_date', label: 'Date of Fair Rent Commission complaint', selector: '#hm5-fair-rent-date', pdfField: 'form1[0].FRONT[0].DATEINCREASE[0]', sensitive: true },
+      { key: 'qualifying_building', label: 'I live in a qualifying 5+ unit building or mobile manufactured home park', selector: '#hm5-qualifying-building', pdfField: 'form1[0].FRONT[0].STATUS[0]', sensitive: true },
+      { key: 'tenant_disability', label: 'I have a physical or mental disability', selector: '#hm5-tenant-disability', pdfField: 'form1[0].FRONT[0].AGE[0]', sensitive: true },
+      { key: 'tenant_62_or_older', label: 'I am 62 years old or older', selector: '#hm5-tenant-62', pdfField: 'form1[0].FRONT[0].AGE[1]', sensitive: true },
+      { key: 'relative_62_or_older', label: 'Qualifying relative 62 or older permanently lives with me', selector: '#hm5-relative-62', pdfField: 'form1[0].FRONT[0].AGE[2]', sensitive: true },
+      { key: 'relative_disability', label: 'Qualifying relative with a physical or mental disability permanently lives with me', selector: '#hm5-relative-disability', pdfField: 'form1[0].FRONT[0].AGE[3]', sensitive: true },
+      { key: 'after_foreclosure', label: 'This eviction was brought after a foreclosure action', selector: '#hm5-after-foreclosure', pdfField: 'form1[0].FRONT[0].FORECLOSE[0]', sensitive: true },
+      { key: 'current_written_lease', label: 'I have a written lease that is still in effect', selector: '#hm5-current-lease', pdfField: 'form1[0].FRONT[0].LEASE[0]', sensitive: true },
+      { key: 'no_90_day_notice', label: 'I never received a 90 day letter before the Notice to Quit was delivered', selector: '#hm5-no-90-day', pdfField: 'form1[0].FRONT[0].LEASE[1]', sensitive: true },
+      { key: 'fixed_pretermination_issue', label: 'I fixed the issue(s) listed in my pre-termination notice', selector: '#hm5-fixed-issue', pdfField: 'form1[0].FRONT[0].PRETERMINATION[0]', sensitive: true },
+      { key: 'additional_reasons_selected', label: 'Additional reasons why I should not be evicted', selector: '#hm5-additional-selected', pdfField: 'form1[0].FRONT[0].ADDITIONALREASONS[0]', sensitive: true },
+      { key: 'additional_reasons', label: 'Additional reasons in my own words', selector: '#hm5-additional-reasons', pdfField: 'form1[0].FRONT[0].ADDINFO[0]', sensitive: true },
+      { key: 'service_date', label: 'Date a copy was or will be delivered to the other parties', selector: '#hm5-service-date', pdfField: 'form1[0].FRONT[0].CERTDATE[0]', sensitive: true },
+      { key: 'service_recipients', label: 'Name and address of each party and attorney served', selector: '#hm5-service-recipients', pdfField: 'form1[0].FRONT[0].CERTADDR[0]', sensitive: true },
+      { key: 'signer_name', label: 'Print or type name of person signing', selector: '#hm5-signer-name', pdfField: 'form1[0].FRONT[0].CERTNAME[0]', sensitive: true },
+      { key: 'signer_date', label: 'Date signed', selector: '#hm5-signer-date', pdfField: 'form1[0].FRONT[0].CERTDATESIGN[0]', sensitive: true },
+      { key: 'signer_mailing_address', label: 'Mailing address', selector: '#hm5-signer-address', pdfField: 'form1[0].FRONT[0].CERTMAIL[0]', sensitive: true },
+      { key: 'signer_phone', label: 'Telephone number', selector: '#hm5-signer-phone', pdfField: 'form1[0].FRONT[0].CERTPHONE[0]', sensitive: true },
+    ],
+    responseGroups: Array.from({ length: 8 }, (_, index) => {
+      const n = index + 1;
+      return {
+        key: `paragraph_${n}`,
+        label: `Your response to complaint paragraph ${n}`,
+        selector: `input[name="hm5-paragraph-${n}"]:checked`,
+        choices: {
+          agree: `form1[0].FRONT[0].PARA${n}[0]`,
+          disagree: `form1[0].FRONT[0].PARA${n}[1]`,
+          unknown: `form1[0].FRONT[0].PARA${n}[2]`,
+        },
+      };
+    }),
   },
 };

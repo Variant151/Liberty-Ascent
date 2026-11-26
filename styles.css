@@ -582,6 +582,20 @@ h3 { color: var(--navy); }
   font-size: .9rem;
   cursor: pointer;
 }
+.hm5-paragraph-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.hm5-paragraph-question { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.hm5-paragraph-question legend { padding-inline: 5px; color: var(--ink); font-size: .875rem; font-weight: 700; }
+.hm5-fields > fieldset.housing-evidence { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.check-label { display: flex; align-items: flex-start; gap: 9px; color: var(--ink-soft); font-size: .875rem; line-height: 1.55; }
+.check-label input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--rust); }
+.hm5-vault { margin-top: 24px; padding: 20px; border: 1px solid #d8e4d9; border-radius: 14px; background: var(--sage); color: #405c4c; }
+.hm5-vault h3 { margin: 0 0 8px; color: #294637; font-size: 1.25rem; }
+.hm5-vault p { font-size: .875rem; line-height: 1.6; }
+.hm5-vault-consent { margin-block: 16px; }
+.vault-result, .hm5-vault-retrieve { margin-top: 16px; padding: 15px; border-radius: 10px; background: white; }
+.vault-result textarea, .hm5-vault-retrieve textarea { width: 100%; margin: 10px 0; }
+.vault-result > div, .hm5-vault-retrieve > div { display: flex; flex-wrap: wrap; gap: 9px; }
+.hm5-vault-retrieve summary { cursor: pointer; font-weight: 700; }
 .need-options label:has(input:checked), .evidence-grid label:has(input:checked) {
   border-color: #85a391;
   background: var(--sage);
@@ -982,7 +996,7 @@ body:has(.filter-dialog[open]) { overflow: hidden; }
   .back-link { margin-bottom: 5px; }
   .journey-heading h1 { font-size: clamp(2rem, 8vw, 2.8rem); }
   .benefit-intake-card, .need-finder-card, .response-card, .interpreter-card { padding: 14px; border-radius: 14px; }
-  .benefit-intake-fields, .checklist-grid, .response-fields, .housing-fields, .need-options, .need-result-list, .evidence-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .benefit-intake-fields, .checklist-grid, .response-fields, .housing-fields, .need-options, .need-result-list, .evidence-grid, .hm5-paragraph-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .benefit-intake-card > .button, .need-finder-card > .button, .interpreter-card > .button { width: 100%; }
   .benefit-match-actions .button, .flow-actions > [data-step-next] { flex: 1; }
   .draft-preview { padding: 12px; }

@@ -65,7 +65,10 @@ function createFormCard(form) {
   description.textContent = form.purpose;
   const metadata = document.createElement('dl');
   metadata.className = 'record-metadata form-metadata';
-  for (const [label, value] of [['Issued by', form.provider], ['Status', form.autofillStatus.replaceAll('-', ' ')], ['Personal data', 'Only enters the local preparation flow after your choice']]) {
+  const personalDataHandling = form.fieldMapId === 'ct-jd-hm-5-rev-1-26-v1'
+    ? 'Local by default; encrypted 30-day case record only after a separate opt-in'
+    : 'Used only in the local preparation flow';
+  for (const [label, value] of [['Issued by', form.provider], ['Status', form.autofillStatus.replaceAll('-', ' ')], ['Personal data', personalDataHandling]]) {
     const group = document.createElement('div');
     const term = document.createElement('dt');
     term.textContent = label;

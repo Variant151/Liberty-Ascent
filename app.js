@@ -108,6 +108,7 @@ const responseRouteField = document.querySelector('#response-route-field');
 const dssBuilder = document.querySelector('#dss-builder');
 const unemploymentRoute = document.querySelector('#unemployment-route');
 const housingRoute = document.querySelector('#housing-route');
+const evictionAnswerRoute = document.querySelector('#eviction-answer-route');
 const otherRoute = document.querySelector('#other-route');
 const routeMessage = document.querySelector('#route-message');
 const draftPreview = document.querySelector('#draft-preview');
@@ -127,10 +128,11 @@ const journeyRoutes = new Map([
   ['notice-from-benefits', noticeSection],
   ['prepare-response', responseSection],
   ['housing-route', responseSection],
+  ['eviction-answer', responseSection],
   ['dss-builder', responseSection],
   ['not-sure-help', notSureSection],
 ]);
-const fixedResponseRoutes = new Map([['housing-route', 'housing'], ['dss-builder', 'dss-hearing']]);
+const fixedResponseRoutes = new Map([['housing-route', 'housing'], ['eviction-answer', 'eviction-answer'], ['dss-builder', 'dss-hearing']]);
 const dssFieldMap = window.CT_FORM_FIELD_MAPS?.['dss-hearing-letter-v1'];
 const housingFieldMap = window.CT_FORM_FIELD_MAPS?.['housing-preparation-v1'];
 const draftFields = (dssFieldMap?.fields || [])
@@ -179,10 +181,13 @@ function renderPage(moveFocus = true) {
     showRoute();
     responseRouteField.hidden = Boolean(fixedRoute) && routeMessage.hidden;
     const heading = responseSection.querySelector('.journey-heading');
-    heading.querySelector('h1').textContent = fixedRoute === 'housing' ? 'Prepare a housing packet'
+    heading.querySelector('h1').textContent = fixedRoute === 'eviction-answer' ? 'Fill the eviction answer form'
+      : fixedRoute === 'housing' ? 'Prepare a housing packet'
       : fixedRoute === 'dss-hearing' && routeMessage.hidden ? 'Draft a DSS hearing letter'
       : 'Prepare a response';
-    heading.querySelector('.journey-summary').textContent = fixedRoute === 'housing'
+    heading.querySelector('.journey-summary').textContent = fixedRoute === 'eviction-answer'
+      ? 'Review the complaint, choose your own responses, and download a fillable copy of JD-HM-5.'
+      : fixedRoute === 'housing'
       ? 'Organize your papers and questions so you can share them with a housing advocate.'
       : fixedRoute === 'dss-hearing' && routeMessage.hidden
         ? 'Gather your notice details and prepare a letter you can review on this device.'
@@ -430,6 +435,7 @@ function showRoute() {
   dssBuilder.hidden = true;
   unemploymentRoute.hidden = true;
   housingRoute.hidden = true;
+  evictionAnswerRoute.hidden = true;
   otherRoute.hidden = true;
   routeMessage.hidden = true;
   routeMessage.textContent = '';
@@ -463,10 +469,220 @@ function showRoute() {
   } else if (route === 'housing') {
     housingRoute.hidden = false;
     refreshHousingPacket();
+  } else if (route === 'eviction-answer') {
+    evictionAnswerRoute.hidden = false;
   } else {
     otherRoute.hidden = false;
   }
 }
+
+function renderHm5ParagraphQuestions() {
+  const fieldMap = window.CT_FORM_FIELD_MAPS?.['ct-jd-hm-5-rev-1-26-v1'];
+  const container = document.querySelector('#hm5-paragraph-responses');
+  if (!fieldMap || !container) return;
+  const nodes = fieldMap.responseGroups.map((group, index) => {
+    const fieldset = document.createElement('fieldset');
+    fieldset.className = 'hm5-paragraph-question';
+    const legend = document.createElement('legend');
+    legend.textContent = group.label;
+    fieldset.append(legend);
+    const options = document.createElement('div');
+    options.className = 'evidence-grid';
+    for (const [value, label] of [['agree', 'Agree'], ['disagree', 'Disagree'], ['unknown', 'Do not know']]) {
+      const option = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `hm5-paragraph-${index + 1}`;
+      input.value = value;
+      option.append(input, document.createTextNode(` ${label}`));
+      options.append(option);
+    }
+    fieldset.append(options);
+    return fieldset;
+  });
+  container.replaceChildren(...nodes);
+}
+renderHm5ParagraphQuestions();
+for (const [selector, maximum] of [
+  ['#hm5-case-name', 300], ['#hm5-docket-number', 100], ['#hm5-rent-offered-date', 100],
+  ['#hm5-code-violations', 4000], ['#hm5-violation-notice-date', 100], ['#hm5-fair-rent-date', 100],
+  ['#hm5-additional-reasons', 4000], ['#hm5-service-date', 100], ['#hm5-service-recipients', 4000],
+  ['#hm5-signer-name', 300], ['#hm5-signer-date', 100], ['#hm5-signer-address', 600], ['#hm5-signer-phone', 100],
+]) document.querySelector(selector).maxLength = maximum;
+
+function loadBrowserScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('The local PDF tools could not be loaded.'));
+    document.head.append(script);
+  });
+}
+
+function clearHm5Answers() {
+  const fieldMap = window.CT_FORM_FIELD_MAPS?.['ct-jd-hm-5-rev-1-26-v1'];
+  fieldMap?.fieldGroups.forEach(({ selector }) => {
+    const field = document.querySelector(selector);
+    if (!field) return;
+    if (field.type === 'checkbox') field.checked = false;
+    else field.value = '';
+  });
+  document.querySelectorAll('input[name^="hm5-paragraph-"]').forEach((input) => { input.checked = false; });
+  document.querySelector('#hm5-status').textContent = 'All JD-HM-5 answers were cleared from this page.';
+}
+
+document.querySelector('#clear-hm5').addEventListener('click', clearHm5Answers);
+document.querySelector('#download-hm5').addEventListener('click', async () => {
+  const button = document.querySelector('#download-hm5');
+  const status = document.querySelector('#hm5-status');
+  const fieldMap = window.CT_FORM_FIELD_MAPS?.['ct-jd-hm-5-rev-1-26-v1'];
+  if (!fieldMap) {
+    status.textContent = 'The field map is unavailable. You can open the official Judicial Branch source to complete the form directly.';
+    return;
+  }
+  button.disabled = true;
+  status.textContent = 'Preparing your PDF on this device…';
+  try {
+    if (!window.fontkit) await loadBrowserScript('vendor/fontkit.umd.min.js');
+    if (!window.PDFLib) await loadBrowserScript('vendor/pdf-lib.min.js');
+    const source = await fetch(fieldMap.sourceFile, { cache: 'no-store', credentials: 'same-origin' });
+    if (!source.ok) throw new Error('The official form copy could not be loaded.');
+    const pdf = await window.PDFLib.PDFDocument.load(await source.arrayBuffer(), { updateMetadata: false });
+    pdf.registerFontkit(window.fontkit);
+    const fontResponse = await fetch('vendor/fonts/DejaVuSans.ttf', { cache: 'force-cache', credentials: 'same-origin' });
+    if (!fontResponse.ok) throw new Error('The local form font could not be loaded.');
+    const formFont = await pdf.embedFont(await fontResponse.arrayBuffer(), { subset: true });
+    const form = pdf.getForm();
+    for (const fieldMapItem of fieldMap.fieldGroups) {
+      const input = document.querySelector(fieldMapItem.selector);
+      if (!input) continue;
+      if (input.type === 'checkbox') {
+        if (input.checked) form.getCheckBox(fieldMapItem.pdfField).check();
+      } else if (input.value.trim()) {
+        form.getTextField(fieldMapItem.pdfField).setText(input.value.trim());
+      }
+    }
+    for (const group of fieldMap.responseGroups) {
+      const selected = document.querySelector(group.selector);
+      if (selected?.value && group.choices[selected.value]) form.getCheckBox(group.choices[selected.value]).check();
+    }
+    form.updateFieldAppearances(formFont);
+    const bytes = await pdf.save({ useObjectStreams: false });
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'liberty-ascent-JD-HM-5-answer.pdf';
+    link.click();
+    URL.revokeObjectURL(url);
+    status.textContent = 'The filled PDF was created on this device. Review every answer, add your signature yourself, and confirm current filing instructions with the court or a housing advocate.';
+  } catch (error) {
+    status.textContent = 'The PDF could not be filled. Your answers remain on this device. Open the official form source or try again after confirming the PDF copy is available.';
+  } finally {
+    button.disabled = false;
+  }
+});
+
+const hm5VaultConsent = document.querySelector('#hm5-vault-consent');
+const saveHm5Record = document.querySelector('#save-hm5-record');
+hm5VaultConsent.addEventListener('change', () => { saveHm5Record.disabled = !hm5VaultConsent.checked; });
+
+function collectHm5Answers() {
+  const fieldMap = window.CT_FORM_FIELD_MAPS['ct-jd-hm-5-rev-1-26-v1'];
+  const answers = Object.fromEntries(fieldMap.fieldGroups.map(({ key, selector }) => {
+    const input = document.querySelector(selector);
+    return [key, input.type === 'checkbox' ? input.checked : input.value.trim()];
+  }));
+  for (const group of fieldMap.responseGroups) answers[group.key] = document.querySelector(group.selector)?.value || '';
+  return answers;
+}
+
+function applyHm5Answers(answers) {
+  const fieldMap = window.CT_FORM_FIELD_MAPS['ct-jd-hm-5-rev-1-26-v1'];
+  for (const { key, selector } of fieldMap.fieldGroups) {
+    if (!Object.hasOwn(answers, key)) continue;
+    const input = document.querySelector(selector);
+    if (input.type === 'checkbox') input.checked = answers[key] === true;
+    else input.value = String(answers[key] || '').slice(0, input.maxLength > 0 ? input.maxLength : 4000);
+  }
+  for (const group of fieldMap.responseGroups) {
+    const answer = answers[group.key];
+    if (['agree', 'disagree', 'unknown'].includes(answer)) {
+      const questionNumber = group.key.slice('paragraph_'.length);
+      const input = [...document.querySelectorAll(`input[name="hm5-paragraph-${questionNumber}"]`)].find((option) => option.value === answer);
+      if (input) input.checked = true;
+    }
+  }
+}
+
+saveHm5Record.addEventListener('click', async () => {
+  const status = document.querySelector('#hm5-status');
+  const result = document.querySelector('#hm5-vault-result');
+  if (!hm5VaultConsent.checked || !window.LAFormVault) return;
+  saveHm5Record.disabled = true;
+  status.textContent = 'Encrypting and saving the case record…';
+  try {
+    const record = await window.LAFormVault.save({ schemaVersion: 1, formId: 'JD-HM-5', revision: '1-26', answers: collectHm5Answers() });
+    document.querySelector('#hm5-recovery-code').value = record.recoveryCode;
+    document.querySelector('#hm5-vault-expiry').textContent = `This encrypted record expires ${new Date(record.expiresAt * 1000).toLocaleString()}. Save the recovery code now; the site does not keep a copy.`;
+    result.hidden = false;
+    status.textContent = 'Encrypted case record saved. It was not included in analytics.';
+    hm5VaultConsent.checked = false;
+  } catch (error) {
+    status.textContent = error.message || 'The encrypted case record could not be saved. Your answers remain in this browser.';
+  } finally {
+    saveHm5Record.disabled = !hm5VaultConsent.checked;
+  }
+});
+
+document.querySelector('#copy-hm5-recovery').addEventListener('click', async () => {
+  const code = document.querySelector('#hm5-recovery-code').value;
+  try {
+    await navigator.clipboard.writeText(code);
+    document.querySelector('#hm5-vault-expiry').textContent = 'Recovery code copied. Store it somewhere private; the site does not keep a copy.';
+  } catch {
+    document.querySelector('#hm5-vault-expiry').textContent = 'Copy is unavailable here. Select the recovery code and copy it manually.';
+  }
+});
+
+document.querySelector('#download-hm5-recovery').addEventListener('click', () => {
+  const code = document.querySelector('#hm5-recovery-code').value;
+  if (!code) return;
+  const url = URL.createObjectURL(new Blob([`Liberty Ascent encrypted case recovery code\n\n${code}\n\nKeep this code private. Anyone with it can decrypt the case record. It expires after 30 days.\n`], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'liberty-ascent-case-recovery-code.txt';
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+document.querySelector('#load-hm5-record').addEventListener('click', async () => {
+  const code = document.querySelector('#hm5-recovery-input').value;
+  const status = document.querySelector('#hm5-retrieve-status');
+  status.textContent = 'Unlocking encrypted record…';
+  try {
+    const saved = await window.LAFormVault.load(code);
+    if (saved.payload.schemaVersion !== 1 || saved.payload.formId !== 'JD-HM-5' || !saved.payload.answers) throw new Error('That recovery code is for a different form version or record.');
+    applyHm5Answers(saved.payload.answers);
+    status.textContent = `Answers decrypted in this browser. Review every field before using it. Record expires ${new Date(saved.expiresAt * 1000).toLocaleString()}.`;
+  } catch (error) {
+    status.textContent = error.message || 'The case record could not be unlocked.';
+  }
+});
+
+document.querySelector('#delete-hm5-record').addEventListener('click', async () => {
+  const code = document.querySelector('#hm5-recovery-input').value;
+  const status = document.querySelector('#hm5-retrieve-status');
+  if (!code || !window.confirm('Permanently delete the encrypted case record? This cannot be undone.')) return;
+  status.textContent = 'Deleting the encrypted record…';
+  try {
+    await window.LAFormVault.remove(code);
+    document.querySelector('#hm5-recovery-input').value = '';
+    status.textContent = 'The encrypted case record was deleted.';
+  } catch (error) {
+    status.textContent = error.message || 'The case record could not be deleted.';
+  }
+});
 
 responseType.addEventListener('change', () => {
   responseRouteField.hidden = false;
@@ -669,7 +885,7 @@ interestDisclosure.addEventListener('toggle', function loadTally() {
 
 // Existing catalog links use query parameters. Normalize them to shareable routes.
 const entryUrl = new URL(window.location.href);
-const existingForm = new Map([['dss-hearing', 'dss-builder'], ['housing-prep', 'housing-route']]);
+const existingForm = new Map([['dss-hearing', 'dss-builder'], ['housing-prep', 'housing-route'], ['eviction-answer', 'eviction-answer']]);
 const existingPath = new Map([['benefits', 'benefit-intake'], ['housing', 'housing-route']]);
 const mappedForm = existingForm.get(entryUrl.searchParams.get('form'));
 const mappedPath = existingPath.get(entryUrl.searchParams.get('path'));
@@ -677,9 +893,7 @@ if (mappedForm || mappedPath) {
   entryUrl.hash = mappedForm || mappedPath;
   entryUrl.searchParams.delete('form');
   entryUrl.searchParams.delete('path');
-  // Keep file URLs on the same document when opening a legacy route.
-  if (entryUrl.protocol === 'file:') window.location.replace(entryUrl.hash);
-  else history.replaceState(null, '', entryUrl);
+  history.replaceState(null, '', entryUrl);
 }
 window.addEventListener('hashchange', () => renderPage());
 renderPage(Boolean(window.location.hash));

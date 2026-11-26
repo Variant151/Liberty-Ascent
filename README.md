@@ -52,7 +52,7 @@ All use-case analytics are optional and unchecked by default. See [USE_CASE_ANAL
 The backend is prepared for Cloudflare Pages Functions. For a buildless static deployment, configure the Pages project with the repository root as its root, the build command below, and `dist` as the output directory. Keep `functions/` at the repository root so Pages can route `/api/interest` and `/api/use-cases` to their Functions. Create a D1 database, apply `migrations/0001_interest_counts.sql` and `migrations/0002_use_case_counts.sql`, bind it to the Pages project as `DB`, and redeploy. Cloudflare’s Pages Functions documentation supports D1 bindings through Wrangler configuration or the dashboard: [D1 bindings](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases).
 
 ```sh
-mkdir -p dist && cp -R index.html resources.html styles.css app.js resources.js resources-data.js forms.js forms-data.js use-cases.js assets dist/
+mkdir -p dist && cp -R index.html resources.html styles.css app.js resources.js resources-data.js forms.js forms-data.js use-cases.js case-vault.js assets forms vendor dist/
 ```
 
 For example, after installing and authenticating Wrangler for the Cloudflare account, create the database and apply the schema:
@@ -62,7 +62,17 @@ npx wrangler d1 create liberty-ascent-analytics
 npx wrangler d1 execute liberty-ascent-analytics --remote --file=migrations/0001_interest_counts.sql
 ```
 
-The code is ready for that setup, but no live D1 database or public hosting connection has been created in this workspace.
+Apply any pending database migrations, including the encrypted-case-record table:
+
+```sh
+npx wrangler d1 migrations apply liberty-ascent-analytics --remote
+```
+
+Deploy the case-record cleanup Worker once so Cloudflare physically deletes expired encrypted records each day. Later Pages deploys do not update this separate Worker:
+
+```sh
+npx wrangler deploy --config wrangler.case-vault-cleanup.toml
+```
 
 ## Product guardrails
 
