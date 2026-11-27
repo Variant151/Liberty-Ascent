@@ -25,6 +25,14 @@ The scanner and response tools are intentionally modest. They do not use AI, ide
 
 The optional interest poll sends one fixed category only after a visitor chooses it. Separate use-case analytics is off unless the visitor checks the optional consent box. When enabled, the app sends only fixed path, program, issue, and resource-category codes. For notice documents, it counts only the picker method, broad file type, and whether local type/size checks pass. Documents and filenames stay in the browser; the document-selection API never receives file content. APIs store monthly aggregate counts and no individual event history. They never accept names, case details, notice text, free text, or search terms. Counts are selections/actions, not unique people; repeated use can add counts. The hosting provider may still process standard connection information. The endpoints require `use_case_counts` (migration `0002`) and `document_upload_counts` (migration `0004`) in D1.
 
+## Level 1 benefits discovery
+
+Serve the build over HTTP to open `benefits.html` with browser modules. The homepage assessment supports quick and detailed modes, anonymous household members, urgent referrals, review, and optional print or text download. Answers and results live in the open page and clear on reset, exit, or navigation. Downloading or printing intentionally creates a separate copy.
+
+The build packages `benefits.html`, `benefits.css`, `benefits/` and assessment-specific Cloudflare Pages rules in `_headers`. To verify a release, run `node --test tests/*.test.mjs`, then `node scripts/build.mjs` and serve `dist/` locally. Open the new homepage card, complete an assessment with fictional answers, review network and storage activity, and check the notice, legacy benefits and housing links. In an authorized Pages preview, check the response headers on the canonical assessment path and repeat the smoke check. For the automated smoke check, install Playwright in the test environment, serve `dist/` on port 8765, and run `node tests/benefits-browser.cjs` with Chromium available at `/usr/bin/chromium` or set `CHROMIUM_BIN`. The release uses the existing Pages build command and output directory. No D1 migrations or new bindings are required.
+
+See [the program map](PROGRAM_MAP.md#level-1-benefits-discovery) for the supported checks and limitations.
+
 ## Program pathway foundation
 
 See [PROGRAM_MAP.md](PROGRAM_MAP.md) for the current intake-to-resource map and the review steps required before adding program-specific guidance or document autofill. The program matcher is a navigation aid: it does not decide eligibility, interpret a notice, or calculate a deadline.

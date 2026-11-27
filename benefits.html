@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Discover benefits | Liberty Ascent</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="benefits.css">
+  <script src="resources-data.js"></script>
+  <script src="forms-data.js"></script>
+  <script type="module" src="benefits/wizard.mjs"></script>
+</head>
+<body class="assessment">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><strong>Liberty Ascent</strong></a>
+      <nav aria-label="Main navigation"><a href="resources.html">Resource library</a></nav>
+      <a class="header-help" href="index.html#find-help">Get help</a>
+    </div>
+  </header>
+  <main id="main" class="section-wrap" tabindex="-1">
+    <h1>Discover benefits I may qualify for</h1>
+    <p>Explore Connecticut programs and get a checklist for applying. You can skip any question. Answers stay in this tab until you leave or reset.</p>
+    <p class="assessment-actions"><button type="button" id="reset" class="button button-outline">Reset answers</button> <a id="exit" href="index.html">Clear answers and exit</a></p>
+    <noscript><p>Enable JavaScript to use the assessment, or open the <a href="resources.html">resource library</a>.</p></noscript>
+    <section id="wizard" class="assessment-card" aria-label="Benefits assessment"></section>
+  </main>
+</body>
+</html>

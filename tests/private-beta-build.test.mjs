@@ -11,6 +11,8 @@ const stableFiles = [
   'assets/image.webp', 'forms/form.pdf', 'vendor/fonts/font.ttf',
 ];
 
+const assessmentFiles = ['benefits.html', 'benefits.css', 'benefits/wizard.mjs', '_headers'];
+
 test('beta assets are opt-in, independent, and removed by a subsequent default build', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'liberty-ascent-build-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -27,6 +29,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
     await write(file, `stable ${file}`);
     await write(`beta/${file}`, `beta ${file}`);
   }
+  for (const file of assessmentFiles) await write(file, `stable ${file}`);
   await write('beta/404.html', 'beta not found');
   await write('beta/internal-notes.md', 'do not publish');
 
@@ -41,7 +44,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
   };
   const readOutput = (path) => readFile(join(root, 'dist', path), 'utf8');
   const verifyStable = async () => {
-    for (const file of stableFiles) {
+    for (const file of [...stableFiles, ...assessmentFiles]) {
       assert.equal(await readOutput(file), `stable ${file}`);
     }
   };
@@ -55,6 +58,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
   for (const file of stableFiles) {
     assert.equal(await readOutput(`beta/${file}`), `beta ${file}`);
   }
+  for (const file of assessmentFiles) await assert.rejects(readOutput(`beta/${file}`), { code: 'ENOENT' });
   assert.equal(await readOutput('beta/404.html'), 'beta not found');
   assert.deepEqual(JSON.parse(await readOutput('_routes.json')).include, ['/*']);
   await assert.rejects(readOutput('beta/internal-notes.md'), { code: 'ENOENT' });
@@ -70,7 +74,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
 
   build(undefined, { betaOnly: true });
   assert.match(await readOutput('404.html'), /<h1>Not found<\/h1>/);
-  for (const file of stableFiles) await assert.rejects(readOutput(file), { code: 'ENOENT' });
+  for (const file of [...stableFiles, ...assessmentFiles]) await assert.rejects(readOutput(file), { code: 'ENOENT' });
   await assert.rejects(readOutput('beta/index.html'), { code: 'ENOENT' });
   assert.deepEqual(JSON.parse(await readOutput('_routes.json')).include, ['/*']);
 

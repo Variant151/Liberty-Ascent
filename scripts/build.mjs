@@ -21,7 +21,7 @@ async function copySite(source, destination, files) {
 
 await rm(output, { recursive: true, force: true });
 try {
-  if (!betaOnly) await copySite(root, output, siteFiles);
+  if (!betaOnly) await copySite(root, output, [...siteFiles, 'benefits.html', 'benefits.css', 'benefits', '_headers']);
   if (includeBeta) {
     await copySite(join(root, 'beta'), join(output, 'beta'), [...siteFiles, '404.html']);
   }
