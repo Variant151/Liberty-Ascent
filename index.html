@@ -72,7 +72,7 @@
             </a>
           </div>
           <details class="disclosure privacy-settings"><summary>Privacy and optional analytics</summary>
-            <label class="analytics-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: help us improve this resource</strong><small>If checked, we count the path, program, and issue category chosen, plus whether someone opens the notice helper or downloads/prints a housing packet. We never send written answers, notice text, names, or case details. The hosting provider may process basic connection data.</small></span></label>
+            <label class="analytics-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: help us improve this resource</strong><small>If checked, we count the path, program, and issue category chosen, whether someone opens the notice helper or downloads/prints a housing packet, and document selections by method, file type, and whether the file passes the local checks. We never send files, filenames, written answers, notice text, names, or case details. The hosting provider may process basic connection data.</small></span></label>
           </details>
         </section>
         <section class="directory-promo section-wrap" aria-labelledby="directory-promo-title">
@@ -179,6 +179,25 @@
           </header>
           <div class="interpreter-card">
             <div class="privacy-note notice-privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><p><strong>Private on this device.</strong> Remove names, case numbers, and addresses before pasting.</p></div>
+            <div class="document-intake">
+              <div class="document-intake-heading"><strong>Add a notice document</strong><span>One file at a time · stays in this browser</span></div>
+              <div class="document-intake-actions">
+                <label class="button button-outline document-upload-desktop" for="notice-file-upload">Upload document here</label>
+                <div class="document-mobile-actions">
+                  <button class="button button-dark" id="notice-camera-button" type="button">Scan notice</button>
+                  <label class="button button-outline" for="notice-file-upload">Upload document</label>
+                </div>
+                <input id="notice-file-upload" class="sr-only" type="file" accept="application/pdf,image/*" aria-describedby="document-hint" />
+                <input id="notice-camera-capture" class="sr-only" type="file" accept="image/*" capture="environment" aria-describedby="document-hint" />
+              </div>
+              <p class="field-hint" id="document-hint">Choose a scanned PDF or image. On a phone, you can also take a photo. Selecting another file replaces the current one. Files are not sent to the site or automatically read; paste the wording you want help reviewing below. If you enabled optional analytics, only monthly totals for method, file type, and local acceptance are counted.</p>
+              <div class="document-preview" id="document-preview" hidden>
+                <div class="document-preview-heading"><strong id="document-name"></strong><button class="text-button" id="clear-document" type="button">Remove file</button></div>
+                <img id="document-image-preview" alt="Local preview of the selected notice" hidden />
+                <p id="document-pdf-preview" hidden><span>PDF selected.</span> <a id="open-document-pdf" target="_blank" rel="noreferrer">Open the document in a new tab ↗</a></p>
+                <p id="document-error" class="form-status" aria-live="polite"></p>
+              </div>
+            </div>
             <div class="field notice-field">
               <div class="field-heading"><label for="notice-text">Notice excerpt</label><button class="text-button" id="sample-notice" type="button">Try a sample</button></div>
               <textarea id="notice-text" aria-describedby="notice-hint" placeholder="Paste a few lines from your letter" rows="6" spellcheck="false"></textarea>
@@ -194,7 +213,7 @@
               </div>
               <div class="field instructions-field"><label for="response-instructions">Response deadline or instructions</label><textarea id="response-instructions" rows="3" placeholder="Copy the wording from the notice. Leave blank if you can’t find it."></textarea><span class="field-hint">We’ll show your wording back to you; we won’t calculate or interpret a deadline.</span></div>
             </details>
-            <button class="button button-dark" id="explain-button" type="button">Scan notice <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></button>
+            <button class="button button-dark" id="explain-button" type="button">Review pasted text <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></button>
             <div class="result" id="result" aria-live="polite" hidden></div>
             <p class="builder-link"><a class="text-button" href="#prepare-response">Explore response options <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></a></p>
           </div>

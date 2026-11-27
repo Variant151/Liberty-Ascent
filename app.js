@@ -2,6 +2,17 @@ const noticeInput = document.querySelector('#notice-text');
 const counter = document.querySelector('#char-count');
 const result = document.querySelector('#result');
 const explainButton = document.querySelector('#explain-button');
+const noticeFileUpload = document.querySelector('#notice-file-upload');
+const noticeCameraCapture = document.querySelector('#notice-camera-capture');
+const noticeCameraButton = document.querySelector('#notice-camera-button');
+const documentPreview = document.querySelector('#document-preview');
+const documentName = document.querySelector('#document-name');
+const documentImagePreview = document.querySelector('#document-image-preview');
+const documentPdfPreview = document.querySelector('#document-pdf-preview');
+const openDocumentPdf = document.querySelector('#open-document-pdf');
+const documentError = document.querySelector('#document-error');
+const clearDocumentButton = document.querySelector('#clear-document');
+let selectedDocumentUrl = '';
 const checklistFields = [
   ['Agency', '#agency-name'],
   ['Program', '#program-name'],
@@ -11,6 +22,63 @@ const checklistFields = [
 ];
 
 const sampleNotice = document.querySelector('#sample-notice');
+
+function clearSelectedDocument() {
+  if (selectedDocumentUrl) URL.revokeObjectURL(selectedDocumentUrl);
+  selectedDocumentUrl = '';
+  noticeFileUpload.value = '';
+  noticeCameraCapture.value = '';
+  documentName.textContent = '';
+  documentImagePreview.removeAttribute('src');
+  documentImagePreview.hidden = true;
+  documentPdfPreview.hidden = true;
+  openDocumentPdf.removeAttribute('href');
+  documentError.textContent = '';
+  documentPreview.hidden = true;
+}
+
+function selectNoticeDocument(input, otherInput) {
+  const file = input.files?.[0];
+  if (!file) return;
+
+  clearSelectedDocument();
+  otherInput.value = '';
+  const method = input === noticeCameraCapture ? 'camera' : 'upload';
+  const fileType = file.type === 'application/pdf' ? 'pdf' : file.type.startsWith('image/') ? 'image' : 'unsupported';
+  const supportedType = file.type === 'application/pdf' || file.type.startsWith('image/');
+  if (!supportedType) {
+    documentPreview.hidden = false;
+    documentError.textContent = 'Choose a PDF or image file.';
+    void window.LAUseCases?.recordDocumentSelection(method, fileType, 'rejected');
+    return;
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    documentPreview.hidden = false;
+    documentError.textContent = 'This file is over 15 MB. Choose a smaller PDF or image.';
+    void window.LAUseCases?.recordDocumentSelection(method, fileType, 'rejected');
+    return;
+  }
+
+  selectedDocumentUrl = URL.createObjectURL(file);
+  documentName.textContent = file.name;
+  documentPreview.hidden = false;
+  if (file.type === 'application/pdf') {
+    openDocumentPdf.href = selectedDocumentUrl;
+    documentPdfPreview.hidden = false;
+  } else {
+    documentImagePreview.src = selectedDocumentUrl;
+    documentImagePreview.hidden = false;
+  }
+  void window.LAUseCases?.recordDocumentSelection(method, fileType, 'accepted');
+}
+
+noticeFileUpload.addEventListener('change', () => selectNoticeDocument(noticeFileUpload, noticeCameraCapture));
+noticeCameraCapture.addEventListener('change', () => selectNoticeDocument(noticeCameraCapture, noticeFileUpload));
+noticeCameraButton.addEventListener('click', () => noticeCameraCapture.click());
+clearDocumentButton.addEventListener('click', clearSelectedDocument);
+window.addEventListener('pagehide', () => {
+  if (selectedDocumentUrl) URL.revokeObjectURL(selectedDocumentUrl);
+});
 
 function updateNoticeInput() {
   counter.textContent = `${noticeInput.value.length.toLocaleString()} / 5,000`;

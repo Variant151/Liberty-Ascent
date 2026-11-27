@@ -902,6 +902,36 @@ body:has(.filter-dialog[open]) { overflow: hidden; }
 .filter-head h2 { font-size: 1.65rem; }
 .filter-fields { display: grid; gap: 11px; margin-block: 9px 15px; }
 
+.document-intake {
+  margin-bottom: 20px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--cream);
+}
+.document-intake-heading, .document-preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.document-intake-heading > span { color: var(--muted); font-size: .84rem; }
+.document-intake-actions { margin-top: 12px; }
+.document-upload-desktop { display: inline-flex; cursor: pointer; }
+.document-mobile-actions { display: none; }
+.document-preview {
+  margin-top: 14px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.document-preview-heading { margin-bottom: 10px; }
+.document-preview-heading strong { overflow-wrap: anywhere; }
+#document-image-preview { max-height: 55vh; margin-inline: auto; object-fit: contain; }
+#document-pdf-preview { margin-top: 8px; }
+#document-error { margin-top: 8px; color: var(--rust-dark); }
+
 @media (max-width: 840px) {
   .section-wrap, .header-inner, .footer-inner, .boundary { width: calc(100% - 40px); }
   .desktop-nav a, .header-help { padding-inline: 11px; }
@@ -996,6 +1026,11 @@ body:has(.filter-dialog[open]) { overflow: hidden; }
   .back-link { margin-bottom: 5px; }
   .journey-heading h1 { font-size: clamp(2rem, 8vw, 2.8rem); }
   .benefit-intake-card, .need-finder-card, .response-card, .interpreter-card { padding: 14px; border-radius: 14px; }
+  .document-intake { padding: 13px; border-radius: 13px; }
+  .document-intake-heading { align-items: flex-start; flex-direction: column; gap: 2px; }
+  .document-upload-desktop { display: none; }
+  .document-mobile-actions { display: flex; gap: 8px; }
+  .document-mobile-actions > * { flex: 1; justify-content: center; }
   .benefit-intake-fields, .checklist-grid, .response-fields, .housing-fields, .need-options, .need-result-list, .evidence-grid, .hm5-paragraph-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .benefit-intake-card > .button, .need-finder-card > .button, .interpreter-card > .button { width: 100%; }
   .benefit-match-actions .button, .flow-actions > [data-step-next] { flex: 1; }

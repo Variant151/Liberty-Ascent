@@ -22,5 +22,21 @@
         return false;
       }
     },
+    async recordDocumentSelection(method, fileType, outcome) {
+      if (!optedIn) return false;
+      try {
+        const response = await fetch('/api/document-uploads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ method, file_type: fileType, outcome }),
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          keepalive: true,
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    },
   };
 })();
