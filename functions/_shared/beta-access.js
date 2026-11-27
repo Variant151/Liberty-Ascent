@@ -18,7 +18,8 @@ async function accessKeys(issuer) {
   }
 
   const response = await fetch(`${issuer}/cdn-cgi/access/certs`, {
-    redirect: "error",
+    // Workers supports manual redirects. Only a successful response from this URL supplies keys.
+    redirect: "manual",
     signal: AbortSignal.timeout(5_000),
   });
   if (!response.ok) return [];
