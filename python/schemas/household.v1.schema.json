@@ -1,0 +1,417 @@
+{
+  "$defs": {
+    "AnswerState": {
+      "enum": [
+        "known",
+        "unknown",
+        "skipped"
+      ],
+      "title": "AnswerState",
+      "type": "string"
+    },
+    "Answer_Decimal_": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/AnswerState"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "Answer[Decimal]",
+      "type": "object"
+    },
+    "Answer_IncomeFrequency_": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/AnswerState"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IncomeFrequency"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "Answer[IncomeFrequency]",
+      "type": "object"
+    },
+    "Answer_bool_": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/AnswerState"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "Answer[bool]",
+      "type": "object"
+    },
+    "Answer_int_": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/AnswerState"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "Answer[int]",
+      "type": "object"
+    },
+    "AssetKind": {
+      "enum": [
+        "cash",
+        "bank_account",
+        "vehicle",
+        "other"
+      ],
+      "title": "AssetKind",
+      "type": "string"
+    },
+    "AssetRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/AssetKind"
+        },
+        "unit_id": {
+          "title": "Unit Id",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Answer_Decimal_"
+        }
+      },
+      "required": [
+        "unit_id",
+        "kind",
+        "value"
+      ],
+      "title": "AssetRecord",
+      "type": "object"
+    },
+    "ExpenseKind": {
+      "enum": [
+        "rent",
+        "mortgage",
+        "utilities",
+        "child_care",
+        "medical",
+        "child_support",
+        "other"
+      ],
+      "title": "ExpenseKind",
+      "type": "string"
+    },
+    "ExpenseRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Answer_Decimal_"
+        },
+        "frequency": {
+          "$ref": "#/$defs/Answer_IncomeFrequency_"
+        },
+        "kind": {
+          "$ref": "#/$defs/ExpenseKind"
+        },
+        "unit_id": {
+          "title": "Unit Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit_id",
+        "kind",
+        "amount",
+        "frequency"
+      ],
+      "title": "ExpenseRecord",
+      "type": "object"
+    },
+    "HouseholdMember": {
+      "additionalProperties": false,
+      "properties": {
+        "age": {
+          "$ref": "#/$defs/Answer_int_"
+        },
+        "disability": {
+          "$ref": "#/$defs/Answer_bool_"
+        },
+        "member_id": {
+          "pattern": "^member_[1-9][0-9]{0,2}$",
+          "title": "Member Id",
+          "type": "string"
+        },
+        "pregnancy": {
+          "$ref": "#/$defs/Answer_bool_"
+        },
+        "relationship": {
+          "$ref": "#/$defs/Relationship"
+        },
+        "student": {
+          "$ref": "#/$defs/Answer_bool_"
+        },
+        "veteran": {
+          "$ref": "#/$defs/Answer_bool_"
+        }
+      },
+      "required": [
+        "member_id",
+        "relationship",
+        "age"
+      ],
+      "title": "HouseholdMember",
+      "type": "object"
+    },
+    "IncomeFrequency": {
+      "enum": [
+        "hourly",
+        "weekly",
+        "biweekly",
+        "twice_monthly",
+        "monthly",
+        "annual"
+      ],
+      "title": "IncomeFrequency",
+      "type": "string"
+    },
+    "IncomeRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "frequency": {
+          "$ref": "#/$defs/Answer_IncomeFrequency_"
+        },
+        "gross_amount": {
+          "$ref": "#/$defs/Answer_Decimal_"
+        },
+        "hours_per_week": {
+          "$ref": "#/$defs/Answer_Decimal_"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/IncomeSource"
+        },
+        "unit_id": {
+          "title": "Unit Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "unit_id",
+        "source",
+        "gross_amount",
+        "frequency"
+      ],
+      "title": "IncomeRecord",
+      "type": "object"
+    },
+    "IncomeSource": {
+      "enum": [
+        "no_income",
+        "employment",
+        "self_employment",
+        "unemployment",
+        "social_security",
+        "pension",
+        "child_support",
+        "cash_assistance",
+        "other"
+      ],
+      "title": "IncomeSource",
+      "type": "string"
+    },
+    "ProgramId": {
+      "enum": [
+        "snap",
+        "husky",
+        "wic",
+        "ceap",
+        "care4kids"
+      ],
+      "title": "ProgramId",
+      "type": "string"
+    },
+    "ProgramUnit": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/UnitKind"
+        },
+        "member_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Member Ids",
+          "type": "array"
+        },
+        "programs": {
+          "items": {
+            "$ref": "#/$defs/ProgramId"
+          },
+          "minItems": 1,
+          "title": "Programs",
+          "type": "array"
+        },
+        "unit_id": {
+          "pattern": "^unit_[a-z][a-z0-9_]{0,31}$",
+          "title": "Unit Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit_id",
+        "kind",
+        "programs",
+        "member_ids"
+      ],
+      "title": "ProgramUnit",
+      "type": "object"
+    },
+    "Relationship": {
+      "enum": [
+        "self",
+        "spouse",
+        "child",
+        "parent",
+        "sibling",
+        "other",
+        "unknown"
+      ],
+      "title": "Relationship",
+      "type": "string"
+    },
+    "UnitKind": {
+      "enum": [
+        "household",
+        "tax_unit",
+        "benefit_unit",
+        "spm_unit",
+        "child_care_unit"
+      ],
+      "title": "UnitKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assessment_date": {
+      "format": "date",
+      "title": "Assessment Date",
+      "type": "string"
+    },
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/AssetRecord"
+      },
+      "title": "Assets",
+      "type": "array"
+    },
+    "expenses": {
+      "items": {
+        "$ref": "#/$defs/ExpenseRecord"
+      },
+      "title": "Expenses",
+      "type": "array"
+    },
+    "incomes": {
+      "items": {
+        "$ref": "#/$defs/IncomeRecord"
+      },
+      "title": "Incomes",
+      "type": "array"
+    },
+    "members": {
+      "items": {
+        "$ref": "#/$defs/HouseholdMember"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Members",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "state": {
+      "pattern": "^[A-Z]{2}$",
+      "title": "State",
+      "type": "string"
+    },
+    "units": {
+      "items": {
+        "$ref": "#/$defs/ProgramUnit"
+      },
+      "title": "Units",
+      "type": "array"
+    }
+  },
+  "required": [
+    "state",
+    "assessment_date",
+    "members"
+  ],
+  "title": "Household",
+  "type": "object"
+}

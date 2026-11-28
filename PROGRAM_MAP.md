@@ -24,6 +24,8 @@ The standalone [Connecticut resource library](resources.html) renders structured
 
 The **Forms & applications** tab is backed by `forms-data.js`, which stores structured form records separately from service records. It links to the issuing source and may point to a local preparation flow. A preparation packet is not an official form. For the autofill design and form-specific verification requirements, see [FORMS_CATALOG.md](FORMS_CATALOG.md).
 
+The optional Python research package under [`python/`](python/) provides a typed household contract and testable modeling interfaces, but it is not connected to the site. Connecticut program entries currently route to official starting links only; Python returns `not_evaluated` without a separately verified, current rule. Its PolicyEngine adapter accepts synthetic SNAP fixtures only and is not a public-facing eligibility decision or benefit estimate.
+
 ## Shared issue categories
 
 - Applying or getting started

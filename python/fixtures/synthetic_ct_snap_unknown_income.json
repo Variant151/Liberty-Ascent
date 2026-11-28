@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "state": "CT",
+  "assessment_date": "2026-11-27",
+  "members": [
+    {
+      "member_id": "member_1",
+      "relationship": "self",
+      "age": {"state": "known", "value": 34}
+    }
+  ],
+  "units": [
+    {
+      "unit_id": "unit_snap_1",
+      "kind": "spm_unit",
+      "programs": ["snap"],
+      "member_ids": ["member_1"]
+    }
+  ],
+  "incomes": [
+    {
+      "member_id": "member_1",
+      "unit_id": "unit_snap_1",
+      "source": "employment",
+      "gross_amount": {"state": "unknown"},
+      "frequency": {"state": "unknown"}
+    }
+  ]
+}

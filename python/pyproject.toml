@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling==1.28.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "liberty-ascent-eligibility"
+version = "0.1.0"
+description = "Local, source-aware foundations for synthetic benefits screening experiments."
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = ["pydantic==2.14.4"]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+policyengine = ["policyengine-us==2.154.2"]
+
+[project.scripts]
+la-eligibility = "liberty_eligibility.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/liberty_eligibility"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

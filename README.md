@@ -25,6 +25,10 @@ The scanner and response tools are intentionally modest. They do not use AI, ide
 
 The optional interest poll sends one fixed category only after a visitor chooses it. Separate use-case analytics is off unless the visitor checks the optional consent box. When enabled, the app sends only fixed path, program, issue, and resource-category codes. For notice documents, it counts only the picker method, broad file type, and whether local type/size checks pass. Documents and filenames stay in the browser; the document-selection API never receives file content. APIs store monthly aggregate counts and no individual event history. They never accept names, case details, notice text, free text, or search terms. Counts are selections/actions, not unique people; repeated use can add counts. The hosting provider may still process standard connection information. The endpoints require `use_case_counts` (migration `0002`) and `document_upload_counts` (migration `0004`) in D1.
 
+## Python eligibility modeling foundation
+
+An isolated, local-only Python package lives in [`python/`](python/). It provides an anonymous household schema, explicit unknown/skipped values, income normalization, source-aware rule and estimate interfaces, and an optional PolicyEngine US reference adapter for synthetic SNAP fixtures. It is not part of the website build and does not change the current JavaScript referral flows. No Connecticut eligibility thresholds or benefit formulas are active; source review is required before any rule can be used. See [`python/README.md`](python/README.md) for setup, tests, license, coverage, and future deployment constraints.
+
 ## Program pathway foundation
 
 See [PROGRAM_MAP.md](PROGRAM_MAP.md) for the current intake-to-resource map and the review steps required before adding program-specific guidance or document autofill. The program matcher is a navigation aid: it does not decide eligibility, interpret a notice, or calculate a deadline.
