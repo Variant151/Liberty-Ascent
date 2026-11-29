@@ -90,10 +90,14 @@ test("only a current identity token signed for this beta app can reach its handl
   }, true, ["sign", "verify"]);
   const jwk = { ...await crypto.subtle.exportKey("jwk", publicKey), kid: "fixture-key" };
   const unavailableIssuer = "https://unavailable-fixture.cloudflareaccess.com";
+  const redirectIssuer = "https://redirect-fixture.cloudflareaccess.com";
   const fetchKeys = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.redirect, "manual");
     if (url === `${unavailableIssuer}/cdn-cgi/access/certs`) throw new Error("Key service unavailable");
+    if (url === `${redirectIssuer}/cdn-cgi/access/certs`) {
+      return Response.redirect(`${env.BETA_ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`, 302);
+    }
     assert.equal(url, `${env.BETA_ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`);
-    assert.equal(options.redirect, "error");
     return Response.json({ keys: [jwk] });
   });
   const now = Math.floor(Date.now() / 1000);
@@ -157,4 +161,11 @@ test("only a current identity token signed for this beta app can reach its handl
   });
   assert.equal(outage.status, 403);
   assert.equal(fetchKeys.mock.callCount(), 2);
+
+  const redirect = await route("/beta/", {
+    bindings: { ...env, BETA_ACCESS_TEAM_DOMAIN: redirectIssuer },
+    options: accessOptions(await sign({ iss: redirectIssuer })),
+  });
+  assert.equal(redirect.status, 403);
+  assert.equal(fetchKeys.mock.callCount(), 3);
 });
