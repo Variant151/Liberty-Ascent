@@ -256,15 +256,15 @@ function renderResults() {
   if (notice) {
     const help = element('p', 'Follow the dates on your notice. ');
     help.append(link('Open the notice and appeal tools', 'index.html#understand'));
-    if (appeal) help.append(' · ', link('Prepare a DSS hearing letter', 'index.html#' + appeal.prepForm));
+    if (appeal?.prepForm) help.append(' · ', link('Prepare a DSS hearing letter', `index.html?form=${encodeURIComponent(appeal.prepForm)}#prepare-response`));
     wizard.append(help);
   }
   for (const row of rows) {
     const article = element('article');
     article.append(element('h3', row.name), element('p', row.statusText));
     for (const match of row.matchesText) article.append(element('p', match));
-    article.append(element('p', `Still to confirm — ${row.missing.join('; ')}.`),
-      element('p', `To prepare — ${row.documents}`));
+    if (row.missing.length) article.append(element('p', `Still to confirm — ${row.missing.join('; ')}.`));
+    article.append(element('p', `To prepare — ${row.documents}`));
     const links = element('ul');
     const addLink = (label, url) => {
       const item = element('li');

@@ -642,7 +642,7 @@ document.querySelector('#download-hm5').addEventListener('click', async () => {
     link.href = url;
     link.download = 'liberty-ascent-JD-HM-5-answer.pdf';
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     status.textContent = 'The filled PDF was created on this device. Review every answer, add your signature yourself, and confirm current filing instructions with the court or a housing advocate.';
   } catch (error) {
     status.textContent = 'The PDF could not be filled. Your answers remain on this device. Open the official form source or try again after confirming the PDF copy is available.';
@@ -721,7 +721,7 @@ document.querySelector('#download-hm5-recovery').addEventListener('click', () =>
   link.href = url;
   link.download = 'liberty-ascent-case-recovery-code.txt';
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 document.querySelector('#load-hm5-record').addEventListener('click', async () => {
@@ -792,7 +792,7 @@ document.querySelector('#download-housing').addEventListener('click', () => {
   link.href = url;
   link.download = 'liberty-ascent-housing-preparation.txt';
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   void window.LAUseCases?.record('housing_packet_downloaded', 'housing', 'housing_utilities', housingIssueCodes[valueOf('#housing-issue')] || 'unsure');
   document.querySelector('#housing-status').textContent = 'Packet downloaded to this device. Check it carefully before sharing.';
 });
@@ -817,7 +817,7 @@ document.querySelector('#download-draft').addEventListener('click', () => {
   link.href = url;
   link.download = 'liberty-ascent-hearing-request-draft.txt';
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   formStatus.textContent = 'Draft downloaded to this device. Review it and fill every bracketed blank.';
 });
 
@@ -842,6 +842,7 @@ document.querySelector('#clear-housing-fields').addEventListener('click', () => 
 });
 
 document.querySelector('#clear-button').addEventListener('click', () => {
+  clearSelectedDocument();
   noticeInput.value = '';
   checklistFields.forEach(([, selector]) => { document.querySelector(selector).value = ''; });
   updateNoticeInput();
@@ -908,7 +909,11 @@ function renderInterestTally(data) {
 
 async function refreshInterestTally() {
   try {
-    const response = await fetch('/api/interest', { headers: { Accept: 'application/json' } });
+    const response = await fetch('/api/interest', {
+      headers: { Accept: 'application/json' },
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
     if (!response.ok) throw new Error('Analytics is not connected.');
     const data = await response.json();
     renderInterestTally(data);
@@ -930,6 +935,8 @@ interestButtons.forEach((button) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category: button.dataset.category }),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
       });
       if (!response.ok) throw new Error('The aggregate database is not connected.');
       interestSubmittedOnPage = true;
