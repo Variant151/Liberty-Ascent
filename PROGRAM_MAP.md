@@ -65,3 +65,17 @@ Keep source links visible beside the related guidance. If a source cannot confir
 3. Add reviewed source cards for common notice types and clearly mark their review dates.
 4. Work with Connecticut legal aid and community organizations to review case-preparation prompts and escalation paths.
 5. Only then evaluate assisted completion of official forms, using current forms and explicit user review before export or submission.
+
+## Level 1 benefits discovery
+
+The fourth homepage pathway opens a standalone browser-local assessment for Connecticut. Quick mode prioritizes needs and anonymous household members. Detailed mode collects optional household and income information for review. The existing two-question benefits intake remains available.
+
+| Program | Automated scope |
+| --- | --- |
+| SNAP | Referral and preparation checklist. Household composition, deductions, and countable income require agency review. |
+| HUSKY Health | Referral and preparation checklist. Coverage category and household rules require review for each person. |
+| WIC | Partial checks for the under-five criterion and reported SNAP, HUSKY Medicaid, or Temporary Family Assistance participation. The WIC office confirms all remaining criteria. |
+| CEAP | Referral and preparation checklist. Heating season requirements and countable income require agency review. |
+| Care 4 Kids | Referral and preparation checklist. Family income, qualifying activity, and child care requirements require review. |
+
+The registry records the review date, version, rule status and official application destination. The current WIC checks have a review cutoff. Refresh them against the [Connecticut WIC application and eligibility page](https://portal.ct.gov/DPH/WIC/How-To-Apply) before extending it. Rule effective dates remain unset where the application sources do not publish them. The assessment makes no benefit amount calculations or appeal deadline estimates.
