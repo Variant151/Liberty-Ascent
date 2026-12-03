@@ -68,14 +68,14 @@ Keep source links visible beside the related guidance. If a source cannot confir
 
 ## Level 1 benefits discovery
 
-The fourth homepage pathway opens a standalone browser-local assessment for Connecticut. Quick mode prioritizes needs and anonymous household members. Detailed mode collects optional household and income information for review. The existing two-question benefits intake remains available.
+The fourth homepage pathway opens the browser-local Connecticut assessment. Quick mode covers immediate needs and basic household details. Full mode adds tailored topics and repeatable records. Deep mode adds optional program preparation across the master questionnaire. The existing two-question benefits intake remains available.
 
-| Program | Automated scope |
+| Program | Assessment coverage |
 | --- | --- |
-| SNAP | Referral and preparation checklist. Household composition, deductions, and countable income require agency review. |
-| HUSKY Health | Referral and preparation checklist. Coverage category and household rules require review for each person. |
-| WIC | Partial checks for the under-five criterion and reported SNAP, HUSKY Medicaid, or Temporary Family Assistance participation. The WIC office confirms all remaining criteria. |
-| CEAP | Referral and preparation checklist. Heating season requirements and countable income require agency review. |
-| Care 4 Kids | Referral and preparation checklist. Family income, qualifying activity, and child care requirements require review. |
+| SNAP | Referral and application preparation. SNAP household, deductions, exemptions and countable income require agency review. |
+| HUSKY Health | Referral and application preparation. The agency reviews coverage category and household rules for each person. |
+| WIC | Partial individual checks for child age under five or reported participation in SNAP, HUSKY Medicaid or Temporary Family Assistance. The WIC office confirms the remaining criteria. |
+| CEAP | Referral and heating assistance preparation. The agency reviews the current heating season requirements and countable income. |
+| Care 4 Kids | Referral and application preparation. The agency reviews family income, qualifying activity, child care requirements and program availability. |
 
-The registry records the review date, version, rule status and official application destination. The current WIC checks have a review cutoff. Refresh them against the [Connecticut WIC application and eligibility page](https://portal.ct.gov/DPH/WIC/How-To-Apply) before extending it. Rule effective dates remain unset where the application sources do not publish them. The assessment makes no benefit amount calculations or appeal deadline estimates.
+The assessment also routes to official housing, utilities, employment, disability, family, education, veterans, tax, debt, appeal and other assistance resources. The registry records the official links, review dates, scope and rule versions. The assessment offers preparation steps without inferring benefit amounts or appeal deadlines. [Questionnaire and program mapping](docs/ELIGIBILITY_MAPPING.md)

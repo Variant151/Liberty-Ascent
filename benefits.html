@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Discover benefits | Liberty Ascent</title>
   <link rel="stylesheet" href="styles.css">
@@ -22,9 +22,14 @@
     </div>
   </header>
   <main id="main" class="section-wrap" tabindex="-1">
-    <h1>Discover benefits I may qualify for</h1>
-    <p>Explore Connecticut programs and get a checklist for applying. You can skip any question. Answers stay in this tab until you leave or reset.</p>
-    <p class="assessment-actions"><button type="button" id="reset" class="button button-outline">Reset answers</button> <a id="exit" href="index.html">Clear answers and exit</a></p>
+    <div class="assessment-intro">
+      <h1>Discover benefits I may qualify for</h1>
+      <p>Explore Connecticut programs and get a checklist for applying. Every question is optional. Your answers stay in this tab and clear when you leave or reset.</p>
+    </div>
+    <div id="session-actions" class="assessment-actions session-actions" hidden>
+      <button type="button" id="reset" class="text-button">Reset answers</button>
+      <a id="exit" href="index.html">Clear answers and exit</a>
+    </div>
     <noscript><p>Enable JavaScript to use the assessment, or open the <a href="resources.html">resource library</a>.</p></noscript>
     <section id="wizard" class="assessment-card" aria-label="Benefits assessment"></section>
   </main>

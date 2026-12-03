@@ -39,7 +39,7 @@ export const questions = [
     under5: 'Under 5', child: '5–12', teen: '13–17', adult: '18–64', '65plus': '65 or older',
   }),
   member('relationship', 'How is this person related to you?', 'snap husky care4kids', {
-    spouse: 'Spouse', child: 'Child or stepchild', parent: 'Parent or stepparent',
+    spouse: 'Spouse', partner: 'Unmarried partner', child: 'Child or stepchild', parent: 'Parent or stepparent',
     relative: 'Other relative', unrelated: 'Unrelated',
   }, { whenPerson: (_, index) => index > 0 }),
   member('pregnancy', 'Is this person pregnant, breastfeeding, or recently postpartum?', 'wic husky', {
@@ -76,7 +76,7 @@ export const questions = [
 ];
 
 export function active(question, state, index) {
-  return (!question.detailed || state.mode === 'detailed') && question.when(state) &&
+  return (!question.detailed || ['detailed', 'full', 'deep'].includes(state.mode)) && question.when(state) &&
     (question.scope !== 'person' || (state.people[index] &&
       (!question.whenPerson || question.whenPerson(state.people[index], index))));
 }

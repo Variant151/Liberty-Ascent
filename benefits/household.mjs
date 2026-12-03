@@ -4,8 +4,9 @@ const annualPeriods = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, 
 
 export function monthlyIncome(answer) {
   if (answer === 'none') return 0;
-  if (!Array.isArray(answer) || !answer.length) return null;
-  return answer.reduce((total, item) => total + item.amount * annualPeriods[item.frequency] / 12, 0);
+  if (!Array.isArray(answer) || !answer.length || answer.some(item =>
+    !Number.isFinite(item?.amount) || item.amount < 0 || !Object.hasOwn(annualPeriods, item.frequency))) return null;
+  return answer.reduce((total, item) => total + item.amount * annualPeriods[item.frequency], 0) / 12;
 }
 
 // These are candidate groupings for follow-up. Agencies apply exceptions and

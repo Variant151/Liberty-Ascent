@@ -27,11 +27,11 @@ The optional interest poll sends one fixed category only after a visitor chooses
 
 ## Level 1 benefits discovery
 
-Serve the build over HTTP to open `benefits.html` with browser modules. The homepage assessment supports quick and detailed modes, anonymous household members, urgent referrals, review, and optional print or text download. Answers and results live in the open page and clear on reset, exit, or navigation. Downloading or printing intentionally creates a separate copy.
+Open **Discover benefits I may qualify for** from the homepage. Quick mode covers immediate needs and basic household information. Full mode adds optional topic sections. Deep mode shows more detailed follow-ups within the selected topics. Visitors can skip individual questions, review answers, and enter anonymous household members, income sources, existing benefits, and vehicles when relevant. Results provide referrals, agency checklists, and limited source-reviewed screening. See the [questionnaire and eligibility mapping](docs/ELIGIBILITY_MAPPING.md) for coverage and policy sources.
 
-The build packages `benefits.html`, `benefits.css`, `benefits/` and assessment-specific Cloudflare Pages rules in `_headers`. To verify a release, run `node --test tests/*.test.mjs`, then `node scripts/build.mjs` and serve `dist/` locally. Open the new homepage card, complete an assessment with fictional answers, review network and storage activity, and check the notice, legacy benefits and housing links. In an authorized Pages preview, check the response headers on the canonical assessment path and repeat the smoke check. For the automated smoke check, install Playwright in the test environment, serve `dist/` on port 8765, and run `node tests/benefits-browser.cjs` with Chromium available at `/usr/bin/chromium` or set `CHROMIUM_BIN`. The release uses the existing Pages build command and output directory. No D1 migrations or new bindings are required.
+Answers and results stay in browser memory. Reset or exit clears the assessment. A visitor can explicitly print or download a results summary. The assessment collects no direct identifiers and uses no storage, external API, or analytics.
 
-See [the program map](PROGRAM_MAP.md#level-1-benefits-discovery) for the supported checks and limitations.
+Run `node scripts/build.mjs` to package the stable site with the questionnaire schema and first-party module in `dist/specs/`. Run `node --test tests/*.test.mjs` for unit and build checks. Serve `dist/` on port 8765 and run `node tests/benefits-browser.cjs` with Playwright and Chromium installed, or set `CHROMIUM_BIN` and `ASSESSMENT_TEST_ORIGIN` for a different setup. The existing Pages build command and output directory apply. No D1 migration or new binding is needed. In an authorized Pages release, check the response headers on both `/benefits` and `/benefits.html` and rerun the browser smoke test.
 
 ## Program pathway foundation
 
