@@ -15,5 +15,5 @@ migrations_dir = "migrations"
 [[d1_databases]]
 binding = "CALC_ANALYTICS_DB"
 database_name = "liberty-ascent-calculator-analytics"
-database_id = "REPLACE_WITH_CALC_ANALYTICS_D1_DATABASE_ID"
+database_id = "7a92b9a4-5746-4833-b52c-9e56665edede"
 migrations_dir = "migrations-calculator"
