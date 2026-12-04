@@ -1,1 +1,395 @@
-<h1>Site is currently in private beta.</h1>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liberty Ascent | Connecticut Private Beta</title>
+  <meta name="description" content="Liberty Ascent is currently in private beta while we finalize our 2026-2027 Connecticut benefits screener, cliff calculator, and civic resource library.">
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    :root {
+      --ink: #123242;
+      --ink-soft: #335568;
+      --muted: #527488;
+      --navy: #155e75;
+      --navy-deep: #0c3b52;
+      --peppermint: #be123c;
+      --peppermint-dark: #9f1239;
+      --peppermint-soft: #fff1f2;
+      --ice: #bae6fd;
+      --ice-soft: #e0f2fe;
+      --cream: #f3f9fd;
+      --paper: #ffffff;
+      --line: #cde3f3;
+      --shadow: 0 20px 50px rgba(12, 59, 82, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background-color: var(--cream);
+      background-image:
+        radial-gradient(circle at 14% 12%, rgba(186, 230, 253, 0.48), transparent 38%),
+        radial-gradient(circle at 86% 18%, rgba(254, 205, 211, 0.24), transparent 34%),
+        radial-gradient(circle at 50% 92%, rgba(186, 230, 253, 0.35), transparent 42%);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ribbon {
+      height: 6px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        135deg,
+        #be123c 0 14px,
+        #ffffff 14px 28px,
+        #7dd3fc 28px 42px,
+        #ffffff 42px 56px
+      );
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+    }
+
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .flake {
+      position: absolute;
+      top: -2rem;
+      color: #7dd3fc;
+      opacity: 0.52;
+      user-select: none;
+      text-shadow: 0 0 8px rgba(186, 230, 253, 0.9);
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-8vh) translateX(0) rotate(0deg); opacity: 0; }
+      12% { opacity: 0.58; }
+      88% { opacity: 0.52; }
+      100% { transform: translateY(108vh) translateX(26px) rotate(360deg); opacity: 0; }
+    }
+
+    @keyframes snowDrift {
+      0% { background-position: 0 0, 0 0; }
+      100% { background-position: 160px 160px, 0 0; }
+    }
+
+    .page-wrap {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.25rem 2.5rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 760px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .card-hero {
+      padding: 2.25rem 2.25rem 2rem;
+      color: #ffffff;
+      background-color: var(--navy-deep);
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23bae6fd' stroke-opacity='0.24' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M30 14v24M18 26h24M21.5 17.5l17 17M38.5 17.5l-17 17'/%3E%3Cpath d='M92 66v20M82 76h20M85 69l14 14M99 69l-14 14'/%3E%3Ccircle cx='78' cy='24' r='2' fill='%23e0f2fe' fill-opacity='0.3' stroke='none'/%3E%3Ccircle cx='22' cy='92' r='2.5' fill='%23bae6fd' fill-opacity='0.26' stroke='none'/%3E%3Ccircle cx='58' cy='56' r='1.8' fill='%23ffffff' fill-opacity='0.24' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+        linear-gradient(135deg, #0b344a 0%, #155e75 58%, #1e7490 100%);
+      background-size: 160px 160px, cover;
+      border-bottom: 3px solid #7dd3fc;
+      animation: snowDrift 30s linear infinite;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(186, 230, 253, 0.45);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-mark svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: #e0f2fe;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .beta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.36rem 0.85rem;
+      border-radius: 999px;
+      background: var(--peppermint);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 12px rgba(190, 18, 60, 0.32);
+    }
+
+    .beta-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fecdd3;
+      box-shadow: 0 0 0 3px rgba(254, 205, 211, 0.28);
+    }
+
+    .eyebrow {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ice);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.7rem, 3.6vw, 2.3rem);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .hero-sub {
+      margin: 0;
+      max-width: 58ch;
+      font-size: 1rem;
+      color: #e0f2fe;
+    }
+
+    .card-body {
+      padding: 1.9rem 2.25rem 2rem;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .feature {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1rem 1.05rem;
+    }
+
+    .feature-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--peppermint);
+      background: var(--peppermint-soft);
+      border: 1px solid #fecdd3;
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+      margin-bottom: 0.45rem;
+    }
+
+    .feature h2 {
+      margin: 0 0 0.3rem;
+      font-size: 0.98rem;
+      color: var(--navy-deep);
+    }
+
+    .feature p {
+      margin: 0;
+      font-size: 0.87rem;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+
+    .help-strip {
+      background: linear-gradient(180deg, var(--ice-soft) 0%, var(--cream) 100%);
+      border: 1px solid #93c5fd;
+      border-radius: 14px;
+      padding: 1.05rem 1.2rem;
+    }
+
+    .help-strip h3 {
+      margin: 0 0 0.4rem;
+      font-size: 0.94rem;
+      color: var(--navy-deep);
+    }
+
+    .help-strip p {
+      margin: 0 0 0.75rem;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+    }
+
+    .help-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .help-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.42rem 0.8rem;
+      border-radius: 999px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      color: var(--navy-deep);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .help-link:hover,
+    .help-link:focus-visible {
+      border-color: var(--peppermint);
+      color: var(--peppermint);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .footer-note {
+      margin-top: 1.25rem;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+
+    @media (max-width: 600px) {
+      .card-hero, .card-body { padding: 1.5rem 1.3rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-hero, .flake { animation: none !important; }
+      .snow-layer { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ribbon" aria-hidden="true"></div>
+
+  <div class="snow-layer" aria-hidden="true">
+    <span class="flake" style="left:6%;font-size:14px;animation-duration:13s;animation-delay:-2s;">&#10052;</span>
+    <span class="flake" style="left:17%;font-size:18px;animation-duration:16s;animation-delay:-7s;">&#10053;</span>
+    <span class="flake" style="left:29%;font-size:12px;animation-duration:12s;animation-delay:-4s;">&#10054;</span>
+    <span class="flake" style="left:42%;font-size:16px;animation-duration:15s;animation-delay:-9s;">&#10052;</span>
+    <span class="flake" style="left:58%;font-size:13px;animation-duration:14s;animation-delay:-1s;">&#10053;</span>
+    <span class="flake" style="left:71%;font-size:19px;animation-duration:17s;animation-delay:-6s;">&#10054;</span>
+    <span class="flake" style="left:84%;font-size:14px;animation-duration:13s;animation-delay:-11s;">&#10052;</span>
+    <span class="flake" style="left:93%;font-size:16px;animation-duration:15s;animation-delay:-3s;">&#10053;</span>
+  </div>
+
+  <main class="page-wrap">
+    <section class="card" aria-labelledby="beta-title">
+      <header class="card-hero">
+        <div class="brand-row">
+          <span class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 48 48" focusable="false">
+                <path d="M4 35 17 15l7 10 6-8 14 18H4Z"/>
+                <path d="M4 39c8-5 13 5 21 0s13 5 21 0"/>
+              </svg>
+            </span>
+            Liberty Ascent
+          </span>
+          <span class="beta-pill">
+            <span class="beta-dot" aria-hidden="true"></span>
+            Private Beta
+          </span>
+        </div>
+
+        <span class="eyebrow">Connecticut 2026 to 2027 Public Launch Coming Soon</span>
+        <h1 id="beta-title">Liberty Ascent is currently in private beta.</h1>
+        <p class="hero-sub">We are finishing final testing on our private Connecticut benefits screener, income cliff calculator, and verified civic resource library across all 169 towns.</p>
+      </header>
+
+      <div class="card-body">
+        <div class="feature-grid">
+          <article class="feature">
+            <span class="feature-tag">169 CT Towns</span>
+            <h2>Benefits Screener</h2>
+            <p>Choose a 5-, 15-, or 40-minute private check covering HUSKY, SNAP, Care 4 Kids, CEAP, WIC, and CT EITC.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-tag">Agency Ready</span>
+            <h2>Cliff Calculator &amp; PDF</h2>
+            <p>Model how a raise or hour change affects net household resources, then print a tailored caseworker packet.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-tag">52 CT Programs</span>
+            <h2>Civic &amp; Legal Library</h2>
+            <p>Direct official links for eviction defense, wage claims, insurance denials, utility shutoff help, and more.</p>
+          </article>
+        </div>
+
+        <aside class="help-strip" aria-label="Immediate Connecticut help">
+          <h3>Need help in Connecticut right now?</h3>
+          <p>While our public site is in testing, you can reach official Connecticut programs directly:</p>
+          <div class="help-links">
+            <a class="help-link" href="https://www.211ct.org/" target="_blank" rel="noopener noreferrer">211 Connecticut (Dial 2-1-1)</a>
+            <a class="help-link" href="https://mydss.ct.gov/" target="_blank" rel="noopener noreferrer">MyDSS.ct.gov</a>
+            <a class="help-link" href="https://www.accesshealthct.com/" target="_blank" rel="noopener noreferrer">Access Health CT</a>
+            <a class="help-link" href="https://evictionhelpct.org/" target="_blank" rel="noopener noreferrer">EvictionHelpCT (1-800-559-1565)</a>
+            <a class="help-link" href="https://988lifeline.org/" target="_blank" rel="noopener noreferrer">988 Crisis Lifeline</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <p class="footer-note">Liberty Ascent shares plain-language Connecticut program information and planning estimates, not legal advice.</p>
+  </main>
+</body>
+</html>
