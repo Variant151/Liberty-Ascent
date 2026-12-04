@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#173e35" />
     <meta name="description" content="A calm, plain-language starting point for understanding Connecticut benefits notices and finding next steps." />
-    <title>Liberty Ascent — Find your next step</title>
+    <title>Liberty Ascent | Find your next step</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
-  </head>
+    <link rel="stylesheet" href="holiday-theme.css">
+</head>
   <body>
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
@@ -22,6 +23,8 @@
         <nav class="desktop-nav" aria-label="Main navigation">
           <a href="#top" data-nav="home" aria-current="page">Home</a>
           <a href="#start-here" data-nav="tools">Tools</a>
+          <a href="benefits.html" data-nav="questionnaire">Screener</a>
+          <a href="calculator.html" data-nav="calculator">Calculator</a>
           <a href="resources.html" data-nav="library">Library</a>
         </nav>
         <a class="header-help" href="#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg> Get help</a>
@@ -31,7 +34,9 @@
     <nav class="mobile-nav" aria-label="Main navigation">
       <a href="#top" data-nav="home" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
       <a href="#start-here" data-nav="tools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2 5.4-5.4 2 2-5.4z"/></svg><span>Tools</span></a>
-      <a href="resources.html" data-nav="library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
+      <a href="benefits.html" data-nav="questionnaire">Screener</a>
+          <a href="calculator.html" data-nav="calculator">Calculator</a>
+          <a href="resources.html" data-nav="library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
       <a href="#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg><span>Get help</span></a>
     </nav>
     <main id="main" tabindex="-1">
@@ -103,7 +108,7 @@
           <div class="resource-list">
             <a class="resource-item" data-analytics-topic="legal_help" href="https://portal.ct.gov/dss/the-office-of-legal-counsel-regulations-and-administrative-hearings/office-of-legal-counsel-regulations-and-administrative-hearings---olcrah/requesting-a-hearing" target="_blank" rel="noreferrer"><span class="resource-icon">↗</span><span><strong>Requesting a DSS hearing</strong><small>Connecticut DSS · Hearing options and timing</small></span><span class="resource-arrow">↗</span></a>
             <a class="resource-item" data-analytics-topic="basic_needs" href="https://portal.ct.gov/dss/find-benefits-and-support" target="_blank" rel="noreferrer"><span class="resource-icon">⌂</span><span><strong>Find benefits and support</strong><small>Connecticut DSS · Programs and applications</small></span><span class="resource-arrow">↗</span></a>
-            <a class="resource-item" data-analytics-topic="legal_help" href="https://www.ctlegal.org/get-help" target="_blank" rel="noreferrer"><span class="resource-icon">✳</span><span><strong>Connecticut Legal Services</strong><small>See whether free legal help may be available</small></span><span class="resource-arrow">↗</span></a>
+            <a class="resource-item" data-analytics-topic="legal_help" href="https://ctlegal.org/get-help/" target="_blank" rel="noreferrer"><span class="resource-icon">✳</span><span><strong>Connecticut Legal Services</strong><small>See whether free legal help may be available</small></span><span class="resource-arrow">↗</span></a>
             <div class="resource-callout"><span aria-hidden="true">☎</span><span><strong>Need to speak with DSS?</strong><small>Connecticut Benefits Center: <a data-analytics-topic="basic_needs" href="tel:18556266632">1-855-626-6632</a></small></span></div>
             <a class="resource-item" href="https://www.211ct.org/" target="_blank" rel="noreferrer"><span class="resource-icon">↗</span><span><strong>211 Connecticut</strong><small>Find local services by need and location</small></span><span class="resource-arrow">↗</span></a>
           </div>
@@ -290,14 +295,14 @@
             </div>
 
             <div id="unemployment-route" hidden>
-              <div class="route-source"><strong>Connecticut unemployment appeal</strong><p>Connecticut DOL directs claimants to file through ReEmployCT and has different forms and steps for different appeal stages. This starter does not yet autofill DOL forms. Follow the instructions on your decision and DOL’s current claimant appeal page.</p><a href="https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online" target="_blank" rel="noreferrer">Open DOL claimant appeal instructions ↗</a></div>
+              <div class="route-source"><strong>Connecticut unemployment appeal</strong><p>Connecticut DOL directs claimants to file through ReEmployCT and has different forms and steps for different appeal stages. This starter does not yet autofill DOL forms. Follow the instructions on your decision and DOL’s current claimant appeal page.</p><a href="https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-a-claimant-appeal-online" target="_blank" rel="noreferrer">Open DOL claimant appeal instructions ↗</a></div>
             </div>
 
             <div id="housing-route" hidden>
               <div class="route-source housing-intro"><strong>Do you have court papers or a court date?</strong><p>Contact a housing lawyer or <a href="https://www.jud.ct.gov/housing/" target="_blank" rel="noreferrer">court self-help</a> promptly, even if your packet is incomplete. Use the packet to organize your information for an advocate.</p></div>
               <div class="privacy-note response-privacy"><span class="privacy-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><span><strong>Private on this device</strong><br />The worksheet uses your answers in this browser to make the packet. Leave out Social Security numbers and bank details. Clear your entries before leaving a shared device.</span></div>
               <details class="disclosure housing-help-disclosure"><summary>Connecticut housing and legal help</summary>
-                <div class="housing-help-links"><a href="https://www.jud.ct.gov/housing/" target="_blank" rel="noreferrer">Connecticut Judicial Branch · Housing resources ↗</a><a href="https://www.ctlegal.org/get-help" target="_blank" rel="noreferrer">Connecticut Legal Services · Get help ↗</a><a href="https://www.211ct.org/" target="_blank" rel="noreferrer">211 Connecticut · Housing and basic needs ↗</a></div>
+                <div class="housing-help-links"><a href="https://www.jud.ct.gov/housing/" target="_blank" rel="noreferrer">Connecticut Judicial Branch · Housing resources ↗</a><a href="https://ctlegal.org/get-help/" target="_blank" rel="noreferrer">Connecticut Legal Services · Get help ↗</a><a href="https://www.211ct.org/" target="_blank" rel="noreferrer">211 Connecticut · Housing and basic needs ↗</a></div>
               </details>
               <div class="step-flow" data-step-flow>
                 <div class="flow-progress"><span data-step-count>Step 1 of 4</span><progress value="1" max="4" aria-label="Housing packet progress"></progress></div>
@@ -426,7 +431,43 @@
         </section>
       </div>
       <section class="boundary" id="about"><div class="boundary-mark" aria-hidden="true">i</div><div><strong>A helpful starting point, not a legal decision.</strong><p>Liberty Ascent shares general information, not legal advice. Rules depend on the program and your situation. Always check the instructions and dates on your notice, and contact the agency or a qualified advocate to confirm what applies to you.</p></div></section>
-    </main>
+    
+    <section id="home-2026-programs" class="section-wrap" style="padding-block:2.5rem;">
+      <span class="eyebrow eyebrow-dark">2026–2027 Connecticut Benefits Hub · Refreshed Dec 3, 2026</span>
+      <h2 style="margin-bottom:.5rem;">Explore programs &amp; model your household</h2>
+      <p style="max-width:65ch;color:var(--ink-soft);margin-bottom:1.25rem;">Take a 5-, 15-, or 40-minute private assessment, or jump straight into our interactive Benefits Cliff Calculator. Both run on the exact same 2026–2027 Connecticut rules engine.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:1.5rem;">
+        <a class="button button-dark" href="benefits.html">Start Benefits Screener (5 / 15 / 40 min)</a>
+        <a class="button button-outline" href="calculator.html">Open Benefits Cliff Calculator</a>
+        <a class="button button-outline" href="resources.html">Browse Verified Resource Library</a>
+      </div>
+    </section>
+
+
+    <section id="home-civic-help" class="section-wrap" style="padding-block:1rem 2.75rem;">
+      <span class="eyebrow eyebrow-dark">More Connecticut Benefits &amp; Everyday Civic Help</span>
+      <h2 style="margin-bottom:.5rem;">Beyond core benefits: practical CT rights &amp; remedies</h2>
+      <p style="max-width:68ch;color:var(--ink-soft);margin-bottom:1.25rem;">Connecticut residents also have free state programs for Medicare premiums, property and rent relief, college tuition, unpaid wages, insurance denials, eviction defense, and consumer disputes.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:1.25rem;">
+        <article style="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;">
+          <h3 style="margin:0 0 .35rem;font-size:1.02rem;">More 2026 CT Benefits</h3>
+          <p style="margin:0 0 .65rem;font-size:.9rem;color:var(--ink-soft);">Medicare Savings (no asset test), Renters' Rebate (up to $900), Circuit Breaker tax credit, CT Baby Bonds ($3,200), SUN Bucks ($120/child), TFA/SAGA cash, and Free Community College.</p>
+          <a href="resources.html" style="font-weight:700;font-size:.88rem;color:var(--rust);">Explore all CT programs &rarr;</a>
+        </article>
+        <article style="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;">
+          <h3 style="margin:0 0 .35rem;font-size:1.02rem;">Housing, Rent &amp; Utility Rights</h3>
+          <p style="margin:0 0 .65rem;font-size:.9rem;color:var(--ink-soft);">Free Eviction Right to Counsel (1-800-559-1565), town Fair Rent Commissions, Dept. of Banking security deposit complaints, and Nov 1 to May 1 winter shutoff protection.</p>
+          <a href="resources.html" style="font-weight:700;font-size:.88rem;color:var(--rust);">See housing &amp; utility help &rarr;</a>
+        </article>
+        <article style="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;">
+          <h3 style="margin:0 0 .35rem;font-size:1.02rem;">Work, Health Bills &amp; Civic Rights</h3>
+          <p style="margin:0 0 .65rem;font-size:.9rem;color:var(--ink-soft);">CT DOL unpaid wage claims, CHRO discrimination (300-day window), OHA insurance denial appeals (1-866-466-4446), Clean Slate erasure, DCP scams, DMV work permits, and Small Claims.</p>
+          <a href="resources.html" style="font-weight:700;font-size:.88rem;color:var(--rust);">Browse civic &amp; legal remedies &rarr;</a>
+        </article>
+      </div>
+    </section>
+
+  </main>
     <footer class="site-footer">
       <div class="footer-inner">
         <a class="brand brand-footer" href="#top" aria-label="Liberty Ascent home">

@@ -1,0 +1,141 @@
+/* Liberty Ascent: Winter Holiday Peppermint & Light Blue Snowflake Theme
+   Solo-dev toggle: remove the <link rel="stylesheet" href="holiday-theme.css"> line
+   after the holidays to return immediately to the year-round forest-green palette. */
+
+:root {
+  --ink: #123242;
+  --ink-soft: #335568;
+  --muted: #527488;
+  --navy: #155e75;
+  --navy-deep: #0c3b52;
+  --rust: #be123c;
+  --rust-dark: #9f1239;
+  --gold: #bae6fd;
+  --cream: #f3f9fd;
+  --paper: #ffffff;
+  --sage: #e0f2fe;
+  --line: #cde3f3;
+  --focus: #be123c;
+  --shadow: 0 12px 32px rgba(12, 59, 82, 0.09);
+}
+
+/* Crisp peppermint & ice-blue ribbon along the top of the header */
+.site-header {
+  border-top: 4px solid transparent;
+  border-image: repeating-linear-gradient(
+    135deg,
+    #be123c 0 12px,
+    #ffffff 12px 24px,
+    #7dd3fc 24px 36px,
+    #ffffff 36px 48px
+  ) 4;
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Light-blue snowflake texture overlay for hero and dark winter bands */
+.home-hero,
+.calc-hero,
+.crisis-band {
+  background-color: var(--navy-deep);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23bae6fd' stroke-opacity='0.22' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M30 14v24M18 26h24M21.5 17.5l17 17M38.5 17.5l-17 17'/%3E%3Cpath d='M92 66v20M82 76h20M85 69l14 14M99 69l-14 14'/%3E%3Ccircle cx='78' cy='24' r='2' fill='%23e0f2fe' fill-opacity='0.28' stroke='none'/%3E%3Ccircle cx='22' cy='92' r='2.5' fill='%23bae6fd' fill-opacity='0.25' stroke='none'/%3E%3Ccircle cx='58' cy='56' r='1.8' fill='%23ffffff' fill-opacity='0.22' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, #0b344a 0%, #155e75 58%, #1e7490 100%) !important;
+  background-size: 160px 160px, cover;
+  border-bottom: 3px solid #7dd3fc;
+}
+
+/* Soft snow-frosted page backdrop */
+body,
+.calc-page {
+  background-color: var(--cream);
+  background-image: radial-gradient(circle at 15% 10%, rgba(186, 230, 253, 0.35), transparent 36%),
+                    radial-gradient(circle at 88% 20%, rgba(254, 205, 211, 0.18), transparent 32%);
+}
+
+/* Festive peppermint & frosted-blue accents on pills, badges, and active chips */
+.mode-duration-badge {
+  background: #e0f2fe;
+  border-color: #93c5fd;
+  color: #0c3b52;
+}
+
+.preset-chip.active,
+.calc-tab.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+}
+
+.calc-btn-primary {
+  background: #be123c;
+  color: #ffffff;
+}
+.calc-btn-primary:hover {
+  background: #9f1239;
+}
+
+.pulse-card {
+  border-color: rgba(125, 211, 252, 0.75);
+  box-shadow: 0 22px 50px rgba(11, 52, 74, 0.3);
+}
+
+.pulse-summary-bar {
+  background: #e0f2fe;
+  border-color: #93c5fd;
+}
+
+.pulse-pill.on {
+  background: #e0f2fe;
+  border-color: #93c5fd;
+  color: #0c3b52;
+}
+
+.pulse-pill.near,
+.kpi-tile.kpi-cliff,
+.calc-cliff-note {
+  background: #fff1f2;
+  border-color: #fda4af;
+  color: #9f1239;
+}
+
+.kpi-tile.kpi-positive,
+.depth-card.featured,
+.calc-handoff-banner,
+.calc-summary-banner {
+  background: linear-gradient(180deg, #e0f2fe 0%, #f3f9fd 100%);
+  border-color: #93c5fd;
+}
+
+.status-eligible {
+  background: #e0f2fe;
+  color: #0c3b52;
+}
+.status-near_cliff {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.talking-script {
+  border-left-color: #be123c;
+  background: #f3f9fd;
+}
+
+/* Subtle snowflake snowfall animation (honors reduced motion & disabled in print) */
+@keyframes laSnowDrift {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 160px 160px, 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero,
+  .calc-hero {
+    animation: laSnowDrift 28s linear infinite;
+  }
+}
+
+@media print {
+  .site-header, .home-hero, .calc-hero, body {
+    background-image: none !important;
+    animation: none !important;
+  }
+}

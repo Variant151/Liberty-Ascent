@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,7 +7,7 @@ const output = join(root, 'dist');
 const includeBeta = process.env.BUILD_PRIVATE_BETA === 'true';
 const betaOnly = process.env.BUILD_BETA_ONLY === 'true';
 const siteFiles = [
-  'index.html', 'resources.html', 'styles.css', 'app.js', 'resources.js',
+  'index.html', 'resources.html', 'styles.css', 'holiday-theme.css', 'app.js', 'resources.js',
   'resources-data.js', 'forms.js', 'forms-data.js', 'use-cases.js', 'case-vault.js',
   'assets', 'forms', 'vendor',
 ];
@@ -21,7 +21,16 @@ async function copySite(source, destination, files) {
 
 await rm(output, { recursive: true, force: true });
 try {
-  if (!betaOnly) await copySite(root, output, [...siteFiles, 'benefits.html', 'benefits.css', 'benefits', '_headers']);
+  if (!betaOnly) {
+    await copySite(root, output, [
+      ...siteFiles, 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css', 'embed-widget.js', 'benefits', '_headers', 'specs/questionnaire.json',
+    ]);
+    // Package the schema as a first-party module so the assessment can use a
+    // connect-src 'none' CSP and work without fetching data after page load.
+    const questionnaire = JSON.parse(await readFile(join(root, 'specs/questionnaire.json'), 'utf8'));
+    await writeFile(join(output, 'specs/questionnaire-data.mjs'), `export default ${JSON.stringify(questionnaire)};
+`);
+  }
   if (includeBeta) {
     await copySite(join(root, 'beta'), join(output, 'beta'), [...siteFiles, '404.html']);
   }

@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Connecticut Benefits Cliff Calculator (2026–2027) | Liberty Ascent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="calculator.css">
+  <script type="module" src="benefits/calculator-app.mjs"></script>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <link rel="stylesheet" href="holiday-theme.css">
+</head>
+<body class="calc-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html#top" aria-label="Liberty Ascent home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
+        <strong>Liberty Ascent</strong>
+      </a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="index.html#top" data-nav="home">Home</a>
+        <a href="benefits.html" data-nav="questionnaire">Benefits Screener</a>
+        <a href="calculator.html" data-nav="calculator" aria-current="page">Cliff Calculator</a>
+        <a href="resources.html" data-nav="library">Library</a>
+      </nav>
+      <a class="header-help" href="index.html#find-help">Get help</a>
+    </div>
+  </header>
+
+  <section class="calc-hero">
+    <div class="section-wrap calc-hero-inner">
+      <div>
+        <span class="eyebrow">2026–2027 Connecticut Policy Engine · Refreshed Dec 3, 2026</span>
+        <h1>Income &amp; Benefits Cliff Calculator</h1>
+        <p>See how a raise, new job, or change in hours affects HUSKY A/B/D, Covered CT, SNAP (FY 2027), Care 4 Kids, CEAP, WIC, and Federal + CT EITC, using the same rules engine as our Benefits Screener.</p>
+      </div>
+      <div class="calc-hero-actions">
+        <a class="calc-btn calc-btn-ghost" href="benefits.html">Full Benefits Screener</a>
+        <button type="button" id="btn-export-pdf" class="calc-btn calc-btn-primary">Export 1-Page Agency PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="calc-preset-bar no-print">
+    <div class="section-wrap calc-preset-inner">
+      <span class="calc-preset-label">CT Presets:</span>
+      <button type="button" class="preset-chip active" data-preset="hartford_single_parent">Hartford Single Parent + 2 Kids</button>
+      <button type="button" class="preset-chip" data-preset="newhaven_family4">New Haven Family of 4</button>
+      <button type="button" class="preset-chip" data-preset="stamford_single">Stamford Single Adult</button>
+      <button type="button" class="preset-chip" data-preset="bridgeport_senior">Bridgeport Senior / Disabled</button>
+    </div>
+  </div>
+
+  <main id="main" class="section-wrap" tabindex="-1">
+    <div id="handoff-banner" class="calc-handoff-banner" hidden>
+      <span><strong>Profile loaded from your Benefits Screener.</strong> Adjust your proposed income slider below to test raises or job changes.</span>
+      <a class="calc-btn calc-btn-outline" href="benefits.html">Return to Screener</a>
+    </div>
+
+    <div class="calc-workspace">
+      <!-- Left Column: Household Inputs -->
+      <aside class="calc-card no-print" aria-label="Household inputs">
+        <h2 class="calc-card-title">Household Profile</h2>
+
+        <div class="calc-field">
+          <label for="in-current-income">Current Annual Gross Income <strong id="lbl-current-income">$38,000</strong></label>
+          <input id="in-current-income" type="range" min="0" max="130000" step="500" value="38000">
+          <input id="in-current-income-num" type="number" min="0" max="500000" step="100" value="38000" aria-label="Current annual gross income exact amount">
+        </div>
+
+        <div class="calc-field">
+          <label for="in-proposed-income">Proposed ("What-If") Income <strong id="lbl-proposed-income">$54,000</strong></label>
+          <input id="in-proposed-income" class="proposed-slider" type="range" min="0" max="130000" step="500" value="54000">
+          <input id="in-proposed-income-num" type="number" min="0" max="500000" step="100" value="54000" aria-label="Proposed annual gross income exact amount">
+        </div>
+
+        <div class="calc-field-row">
+          <div class="calc-field">
+            <label for="in-adults">Adults (18+)</label>
+            <select id="in-adults"><option value="1" selected>1 Adult</option><option value="2">2 Adults</option></select>
+          </div>
+          <div class="calc-field">
+            <label for="in-town">Connecticut Town</label>
+            <select id="in-town">
+              <option value="andover">Andover</option>
+              <option value="ansonia">Ansonia</option>
+              <option value="ashford">Ashford</option>
+              <option value="avon">Avon</option>
+              <option value="barkhamsted">Barkhamsted</option>
+              <option value="beacon-falls">Beacon Falls</option>
+              <option value="berlin">Berlin</option>
+              <option value="bethany">Bethany</option>
+              <option value="bethel">Bethel</option>
+              <option value="bethlehem">Bethlehem</option>
+              <option value="bloomfield">Bloomfield</option>
+              <option value="bolton">Bolton</option>
+              <option value="bozrah">Bozrah</option>
+              <option value="branford">Branford</option>
+              <option value="bridgeport">Bridgeport</option>
+              <option value="bridgewater">Bridgewater</option>
+              <option value="bristol">Bristol</option>
+              <option value="brookfield">Brookfield</option>
+              <option value="brooklyn">Brooklyn</option>
+              <option value="burlington">Burlington</option>
+              <option value="canaan">Canaan</option>
+              <option value="canterbury">Canterbury</option>
+              <option value="canton">Canton</option>
+              <option value="chaplin">Chaplin</option>
+              <option value="cheshire">Cheshire</option>
+              <option value="chester">Chester</option>
+              <option value="clinton">Clinton</option>
+              <option value="colchester">Colchester</option>
+              <option value="colebrook">Colebrook</option>
+              <option value="columbia">Columbia</option>
+              <option value="cornwall">Cornwall</option>
+              <option value="coventry">Coventry</option>
+              <option value="cromwell">Cromwell</option>
+              <option value="danbury">Danbury</option>
+              <option value="darien">Darien</option>
+              <option value="deep-river">Deep River</option>
+              <option value="derby">Derby</option>
+              <option value="durham">Durham</option>
+              <option value="east-granby">East Granby</option>
+              <option value="east-haddam">East Haddam</option>
+              <option value="east-hampton">East Hampton</option>
+              <option value="east-hartford">East Hartford</option>
+              <option value="east-haven">East Haven</option>
+              <option value="east-lyme">East Lyme</option>
+              <option value="east-windsor">East Windsor</option>
+              <option value="eastford">Eastford</option>
+              <option value="easton">Easton</option>
+              <option value="ellington">Ellington</option>
+              <option value="enfield">Enfield</option>
+              <option value="essex">Essex</option>
+              <option value="fairfield">Fairfield</option>
+              <option value="farmington">Farmington</option>
+              <option value="franklin">Franklin</option>
+              <option value="glastonbury">Glastonbury</option>
+              <option value="goshen">Goshen</option>
+              <option value="granby">Granby</option>
+              <option value="greenwich">Greenwich</option>
+              <option value="griswold">Griswold</option>
+              <option value="groton">Groton</option>
+              <option value="guilford">Guilford</option>
+              <option value="haddam">Haddam</option>
+              <option value="hamden">Hamden</option>
+              <option value="hampton">Hampton</option>
+              <option value="hartford" selected>Hartford</option>
+              <option value="hartland">Hartland</option>
+              <option value="harwinton">Harwinton</option>
+              <option value="hebron">Hebron</option>
+              <option value="kent">Kent</option>
+              <option value="killingly">Killingly</option>
+              <option value="killingworth">Killingworth</option>
+              <option value="lebanon">Lebanon</option>
+              <option value="ledyard">Ledyard</option>
+              <option value="lisbon">Lisbon</option>
+              <option value="litchfield">Litchfield</option>
+              <option value="lyme">Lyme</option>
+              <option value="madison">Madison</option>
+              <option value="manchester">Manchester</option>
+              <option value="mansfield">Mansfield</option>
+              <option value="marlborough">Marlborough</option>
+              <option value="meriden">Meriden</option>
+              <option value="middlebury">Middlebury</option>
+              <option value="middlefield">Middlefield</option>
+              <option value="middletown">Middletown</option>
+              <option value="milford">Milford</option>
+              <option value="monroe">Monroe</option>
+              <option value="montville">Montville</option>
+              <option value="morris">Morris</option>
+              <option value="naugatuck">Naugatuck</option>
+              <option value="new-britain">New Britain</option>
+              <option value="new-canaan">New Canaan</option>
+              <option value="new-fairfield">New Fairfield</option>
+              <option value="new-hartford">New Hartford</option>
+              <option value="new-haven">New Haven</option>
+              <option value="new-london">New London</option>
+              <option value="new-milford">New Milford</option>
+              <option value="newington">Newington</option>
+              <option value="newtown">Newtown</option>
+              <option value="norfolk">Norfolk</option>
+              <option value="north-branford">North Branford</option>
+              <option value="north-canaan">North Canaan</option>
+              <option value="north-haven">North Haven</option>
+              <option value="north-stonington">North Stonington</option>
+              <option value="norwalk">Norwalk</option>
+              <option value="norwich">Norwich</option>
+              <option value="old-lyme">Old Lyme</option>
+              <option value="old-saybrook">Old Saybrook</option>
+              <option value="orange">Orange</option>
+              <option value="oxford">Oxford</option>
+              <option value="plainfield">Plainfield</option>
+              <option value="plainville">Plainville</option>
+              <option value="plymouth">Plymouth</option>
+              <option value="pomfret">Pomfret</option>
+              <option value="portland">Portland</option>
+              <option value="preston">Preston</option>
+              <option value="prospect">Prospect</option>
+              <option value="putnam">Putnam</option>
+              <option value="redding">Redding</option>
+              <option value="ridgefield">Ridgefield</option>
+              <option value="rocky-hill">Rocky Hill</option>
+              <option value="roxbury">Roxbury</option>
+              <option value="salem">Salem</option>
+              <option value="salisbury">Salisbury</option>
+              <option value="scotland">Scotland</option>
+              <option value="seymour">Seymour</option>
+              <option value="sharon">Sharon</option>
+              <option value="shelton">Shelton</option>
+              <option value="sherman">Sherman</option>
+              <option value="simsbury">Simsbury</option>
+              <option value="somers">Somers</option>
+              <option value="south-windsor">South Windsor</option>
+              <option value="southbury">Southbury</option>
+              <option value="southington">Southington</option>
+              <option value="sprague">Sprague</option>
+              <option value="stafford">Stafford</option>
+              <option value="stamford">Stamford</option>
+              <option value="sterling">Sterling</option>
+              <option value="stonington">Stonington</option>
+              <option value="stratford">Stratford</option>
+              <option value="suffield">Suffield</option>
+              <option value="thomaston">Thomaston</option>
+              <option value="thompson">Thompson</option>
+              <option value="tolland">Tolland</option>
+              <option value="torrington">Torrington</option>
+              <option value="trumbull">Trumbull</option>
+              <option value="union">Union</option>
+              <option value="vernon">Vernon</option>
+              <option value="voluntown">Voluntown</option>
+              <option value="wallingford">Wallingford</option>
+              <option value="warren">Warren</option>
+              <option value="washington">Washington</option>
+              <option value="waterbury">Waterbury</option>
+              <option value="waterford">Waterford</option>
+              <option value="watertown">Watertown</option>
+              <option value="west-hartford">West Hartford</option>
+              <option value="west-haven">West Haven</option>
+              <option value="westbrook">Westbrook</option>
+              <option value="weston">Weston</option>
+              <option value="westport">Westport</option>
+              <option value="wethersfield">Wethersfield</option>
+              <option value="willington">Willington</option>
+              <option value="wilton">Wilton</option>
+              <option value="winchester">Winchester</option>
+              <option value="windham">Windham</option>
+              <option value="windsor">Windsor</option>
+              <option value="windsor-locks">Windsor Locks</option>
+              <option value="wolcott">Wolcott</option>
+              <option value="woodbridge">Woodbridge</option>
+              <option value="woodbury">Woodbury</option>
+              <option value="woodstock">Woodstock</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="calc-field-row">
+          <div class="calc-field">
+            <label for="in-infant">Infants / Toddlers (0–2)</label>
+            <input id="in-infant" type="number" min="0" max="6" value="1">
+          </div>
+          <div class="calc-field">
+            <label for="in-preschool">Preschool (3–4)</label>
+            <input id="in-preschool" type="number" min="0" max="6" value="0">
+          </div>
+        </div>
+
+        <div class="calc-field-row">
+          <div class="calc-field">
+            <label for="in-school">School-Age (5–12)</label>
+            <input id="in-school" type="number" min="0" max="6" value="1">
+          </div>
+          <div class="calc-field">
+            <label for="in-teen">Teens (13–17)</label>
+            <input id="in-teen" type="number" min="0" max="6" value="0">
+          </div>
+        </div>
+
+        <div class="calc-field-row">
+          <div class="calc-field">
+            <label for="in-rent">Monthly Rent / Mortgage ($)</label>
+            <input id="in-rent" type="number" min="0" max="10000" step="25" value="1550">
+          </div>
+          <div class="calc-field">
+            <label for="in-utility">Utility Allowance (Oct 2026)</label>
+            <select id="in-utility">
+              <option value="heat_cool" selected>Pays Heat/Cool (SUA $1,010)</option>
+              <option value="non_heat">Non-Heat Utility (LUA $445)</option>
+              <option value="phone_only">Phone Only (TUA $37)</option>
+              <option value="heat_in_rent">Heat Included in Rent ($0)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="calc-check"><input id="in-mfj" type="checkbox"> Married Filing Jointly</label>
+        <label class="calc-check"><input id="in-pregnant" type="checkbox"> Pregnant household member</label>
+        <label class="calc-check"><input id="in-elderly" type="checkbox"> Member age 60+ or disabled</label>
+        <label class="calc-check"><input id="in-childcare" type="checkbox" checked> Uses child care (Care 4 Kids)</label>
+        <label class="calc-check"><input id="in-c4k-enrolled" type="checkbox"> Already enrolled in Care 4 Kids (85% SMI exit)</label>
+        <label class="calc-check"><input id="in-health-net" type="checkbox" checked> Include estimated HUSKY/Covered CT value in Net Resources</label>
+      </aside>
+
+      <!-- Right Column: KPIs, Cliff Curve, Programs, Talking Points, Analytics -->
+      <section aria-label="Calculator results">
+        <div id="kpi-strip" class="calc-kpi-strip"></div>
+
+        <div class="calc-tabs no-print" role="tablist">
+          <button type="button" class="calc-tab active" data-tab="overview">Programs &amp; Cliff Curve</button>
+          <button type="button" class="calc-tab" data-tab="talking-points">Agency Talking Points</button>
+        </div>
+
+        <div id="panel-overview">
+          <div class="calc-card">
+            <h2 class="calc-card-title">
+              <span>Benefits Cliff Curve ($0 – $130,000 Gross Income)</span>
+              <span id="curve-meta" style="font-size:.82rem;font-family:var(--body-font);font-weight:500;color:var(--muted);"></span>
+            </h2>
+            <div id="cliff-svg" class="cliff-svg-wrap"></div>
+          </div>
+
+          <div class="calc-card">
+            <h2 class="calc-card-title">2026–2027 Program-by-Program Breakdown</h2>
+            <div id="program-grid" class="calc-program-grid"></div>
+          </div>
+        </div>
+
+        <div id="panel-talking-points" class="calc-card" hidden>
+          <h2 class="calc-card-title">
+            <span>Personalized Agency Talking Points</span>
+            <select id="in-agency-filter" aria-label="Filter talking points by agency" style="font-size:.85rem;padding:.35rem .55rem;border-radius:8px;border:1px solid var(--line);">
+              <option value="all">All CT Agencies</option>
+              <option value="dss">CT DSS (HUSKY &amp; SNAP)</option>
+              <option value="access_health">Access Health CT</option>
+              <option value="care4kids">CT Care 4 Kids</option>
+              <option value="ceap">CT CEAP Energy</option>
+              <option value="wic">CT DPH WIC</option>
+            </select>
+          </h2>
+          <div id="talking-points-body"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="calc-footer">
+    <div class="section-wrap">
+      <p><strong>Liberty Ascent Connecticut Platform.</strong> Policy figures refreshed December 3, 2026 (2026 HHS FPL, CT HUSKY eff. March 1, 2026, CT SNAP FY 2027 COLA &amp; CT SUA $1,010 / LUA $445 / TUA $37 eff. Oct 1, 2026, 2026–2027 CT SMI, FFY 2027 CEAP, 2026–2027 WIC, Tax Year 2026 Federal &amp; CT EITC). Estimates are educational; agencies determine final eligibility.</p>
+    </div>
+  </footer>
+</body>
+</html>

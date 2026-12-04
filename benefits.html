@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Discover benefits | Liberty Ascent</title>
   <link rel="stylesheet" href="styles.css">
@@ -11,20 +11,35 @@
   <script src="resources-data.js"></script>
   <script src="forms-data.js"></script>
   <script type="module" src="benefits/wizard.mjs"></script>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <link rel="stylesheet" href="holiday-theme.css">
 </head>
 <body class="assessment">
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="index.html"><strong>Liberty Ascent</strong></a>
-      <nav aria-label="Main navigation"><a href="resources.html">Resource library</a></nav>
+      <a class="brand" href="index.html" aria-label="Liberty Ascent home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
+        <strong>Liberty Ascent</strong>
+      </a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="index.html#top" data-nav="home">Home</a>
+        <a href="benefits.html" data-nav="questionnaire" aria-current="page">Screener</a>
+        <a href="calculator.html" data-nav="calculator">Calculator</a>
+        <a href="resources.html" data-nav="library">Library</a>
+      </nav>
       <a class="header-help" href="index.html#find-help">Get help</a>
     </div>
   </header>
   <main id="main" class="section-wrap" tabindex="-1">
-    <h1>Discover benefits I may qualify for</h1>
-    <p>Explore Connecticut programs and get a checklist for applying. You can skip any question. Answers stay in this tab until you leave or reset.</p>
-    <p class="assessment-actions"><button type="button" id="reset" class="button button-outline">Reset answers</button> <a id="exit" href="index.html">Clear answers and exit</a></p>
+    <div class="assessment-intro">
+      <h1>Discover benefits I may qualify for</h1>
+      <p>Explore Connecticut programs using our shared 2026–2027 eligibility engine, get estimated monthly and annual values, and carry your profile directly into the Benefits Cliff Calculator. Every question is optional. Your answers stay in this tab and clear when you leave or reset.</p>
+    </div>
+    <div id="session-actions" class="assessment-actions session-actions" hidden>
+      <button type="button" id="reset" class="text-button">Reset answers</button>
+      <a id="exit" href="index.html">Clear answers and exit</a>
+    </div>
     <noscript><p>Enable JavaScript to use the assessment, or open the <a href="resources.html">resource library</a>.</p></noscript>
     <section id="wizard" class="assessment-card" aria-label="Benefits assessment"></section>
   </main>

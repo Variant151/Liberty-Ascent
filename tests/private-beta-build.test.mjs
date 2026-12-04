@@ -12,6 +12,9 @@ const stableFiles = [
 ];
 
 const assessmentFiles = ['benefits.html', 'benefits.css', 'benefits/wizard.mjs', '_headers'];
+const schemaPath = 'specs/questionnaire.json';
+const schemaModule = 'specs/questionnaire-data.mjs';
+const schema = { version: 'fixture', topics: [], questions: [], repeatables: [] };
 
 test('beta assets are opt-in, independent, and removed by a subsequent default build', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'liberty-ascent-build-'));
@@ -30,6 +33,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
     await write(`beta/${file}`, `beta ${file}`);
   }
   for (const file of assessmentFiles) await write(file, `stable ${file}`);
+  await write(schemaPath, JSON.stringify(schema));
   await write('beta/404.html', 'beta not found');
   await write('beta/internal-notes.md', 'do not publish');
 
@@ -47,6 +51,8 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
     for (const file of [...stableFiles, ...assessmentFiles]) {
       assert.equal(await readOutput(file), `stable ${file}`);
     }
+    assert.deepEqual(JSON.parse(await readOutput(schemaPath)), schema);
+    assert.equal(await readOutput(schemaModule), `export default ${JSON.stringify(schema)};\n`);
   };
 
   build();
@@ -58,7 +64,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
   for (const file of stableFiles) {
     assert.equal(await readOutput(`beta/${file}`), `beta ${file}`);
   }
-  for (const file of assessmentFiles) await assert.rejects(readOutput(`beta/${file}`), { code: 'ENOENT' });
+  for (const file of [...assessmentFiles, schemaPath, schemaModule]) await assert.rejects(readOutput(`beta/${file}`), { code: 'ENOENT' });
   assert.equal(await readOutput('beta/404.html'), 'beta not found');
   assert.deepEqual(JSON.parse(await readOutput('_routes.json')).include, ['/*']);
   await assert.rejects(readOutput('beta/internal-notes.md'), { code: 'ENOENT' });
@@ -74,7 +80,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
 
   build(undefined, { betaOnly: true });
   assert.match(await readOutput('404.html'), /<h1>Not found<\/h1>/);
-  for (const file of [...stableFiles, ...assessmentFiles]) await assert.rejects(readOutput(file), { code: 'ENOENT' });
+  for (const file of [...stableFiles, ...assessmentFiles, schemaPath, schemaModule]) await assert.rejects(readOutput(file), { code: 'ENOENT' });
   await assert.rejects(readOutput('beta/index.html'), { code: 'ENOENT' });
   assert.deepEqual(JSON.parse(await readOutput('_routes.json')).include, ['/*']);
 

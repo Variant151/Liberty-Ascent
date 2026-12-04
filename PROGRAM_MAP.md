@@ -16,8 +16,8 @@
 | HUSKY Health / Medicaid | [HUSKY Health](https://portal.ct.gov/HUSKY) | Program match and local notice scanner | Coverage or renewal checklist; requested document organizer; notice and appeal preparation |
 | Energy assistance | [Connecticut DSS benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) | Program match and local notice scanner | Seasonal application preparation; requested document organizer; status or denial questions |
 | Cash assistance | [Connecticut DSS benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) | Program match and local notice scanner | Application or renewal checklist; benefit change, work activity, or overpayment preparation |
-| Unemployment | [Connecticut DOL claimant appeal information](https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online) | Program match and local notice scanner; appeal-stage details remain with DOL | Identify stage from the user's own paperwork; prepare questions and a document checklist for the correct DOL route |
-| Housing / eviction | [Connecticut Judicial Branch housing resources](https://www.jud.ct.gov/housing/), [Connecticut Legal Services](https://www.ctlegal.org/get-help), and [211 Connecticut](https://www.211ct.org/) | Local housing issue preparation packet | Separate eviction court papers, lockout, repairs, rental assistance, subsidy, and shelter routes; add reviewed preparation checklists |
+| Unemployment | [Connecticut DOL claimant appeal information](https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-a-claimant-appeal-online) | Program match and local notice scanner; appeal-stage details remain with DOL | Identify stage from the user's own paperwork; prepare questions and a document checklist for the correct DOL route |
+| Housing / eviction | [Connecticut Judicial Branch housing resources](https://www.jud.ct.gov/housing/), [Connecticut Legal Services](https://ctlegal.org/get-help/), and [211 Connecticut](https://www.211ct.org/) | Local housing issue preparation packet | Separate eviction court papers, lockout, repairs, rental assistance, subsidy, and shelter routes; add reviewed preparation checklists |
 | Not sure / another topic | [DSS benefits and support](https://portal.ct.gov/dss/find-benefits-and-support) and [211 Connecticut](https://www.211ct.org/) | General starting links and choice to switch paths | Expand directory by agency and need after source review |
 
 The standalone [Connecticut resource library](resources.html) renders structured records from `resources-data.js`. Records include an ID, name, provider, topic, provider type, description, audience, coverage, access channel, URL, search terms, and an optional `reviewedOn` date. The page filters by topic, provider type, and audience; search and filters run locally. Until a date is recorded, the UI says the review date is not recorded and asks visitors to confirm details with the provider. The initial set includes statewide starting links for food/basic needs, health coverage, housing and utilities, income and work, family and safety, disability/aging, veterans, and immigration/community support. Treat it as a useful statewide starting set, not a complete catalog of every municipal or nonprofit service. Analytics only count an opted-in resource topic opening, not the query.
@@ -68,14 +68,14 @@ Keep source links visible beside the related guidance. If a source cannot confir
 
 ## Level 1 benefits discovery
 
-The fourth homepage pathway opens a standalone browser-local assessment for Connecticut. Quick mode prioritizes needs and anonymous household members. Detailed mode collects optional household and income information for review. The existing two-question benefits intake remains available.
+The fourth homepage pathway opens the browser-local Connecticut assessment. Quick mode covers immediate needs and basic household details. Full mode adds tailored topics and repeatable records. Deep mode adds optional program preparation across the master questionnaire. The existing two-question benefits intake remains available.
 
-| Program | Automated scope |
+| Program | Assessment coverage |
 | --- | --- |
-| SNAP | Referral and preparation checklist. Household composition, deductions, and countable income require agency review. |
-| HUSKY Health | Referral and preparation checklist. Coverage category and household rules require review for each person. |
-| WIC | Partial checks for the under-five criterion and reported SNAP, HUSKY Medicaid, or Temporary Family Assistance participation. The WIC office confirms all remaining criteria. |
-| CEAP | Referral and preparation checklist. Heating season requirements and countable income require agency review. |
-| Care 4 Kids | Referral and preparation checklist. Family income, qualifying activity, and child care requirements require review. |
+| SNAP | Referral and application preparation. SNAP household, deductions, exemptions and countable income require agency review. |
+| HUSKY Health | Referral and application preparation. The agency reviews coverage category and household rules for each person. |
+| WIC | Partial individual checks for child age under five or reported participation in SNAP, HUSKY Medicaid or Temporary Family Assistance. The WIC office confirms the remaining criteria. |
+| CEAP | Referral and heating assistance preparation. The agency reviews the current heating season requirements and countable income. |
+| Care 4 Kids | Referral and application preparation. The agency reviews family income, qualifying activity, child care requirements and program availability. |
 
-The registry records the review date, version, rule status and official application destination. The current WIC checks have a review cutoff. Refresh them against the [Connecticut WIC application and eligibility page](https://portal.ct.gov/DPH/WIC/How-To-Apply) before extending it. Rule effective dates remain unset where the application sources do not publish them. The assessment makes no benefit amount calculations or appeal deadline estimates.
+The assessment also routes to official housing, utilities, employment, disability, family, education, veterans, tax, debt, appeal and other assistance resources. The registry records the official links, review dates, scope and rule versions. The assessment offers preparation steps without inferring benefit amounts or appeal deadlines. [Questionnaire and program mapping](docs/ELIGIBILITY_MAPPING.md)

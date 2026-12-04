@@ -1,3 +1,4 @@
+import { CT_TOWNS, isConnecticutLocation } from './ct-towns.mjs';
 const yn = { yes: 'Yes', no: 'No' };
 const question = (id, label, programs, options = yn, extra = {}) => ({
   id, label, programs: programs.split(' '), options, type: 'choice', scope: 'household',
@@ -7,7 +8,7 @@ const question = (id, label, programs, options = yn, extra = {}) => ({
 const member = (id, label, programs, options, extra) =>
   question(id, label, programs, options, { scope: 'person', ...extra });
 const detailed = { detailed: true };
-const ct = state => state.answers.region === 'ct';
+const ct = state => isConnecticutLocation(state.answers.region);
 
 export const questions = [
   question('urgent', 'Do you need help right away?', 'snap ceap', {
@@ -15,10 +16,7 @@ export const questions = [
     utilities: 'Heat or utilities are off or about to be shut off',
     danger: 'Immediate danger', no: 'No immediate need',
   }),
-  question('region', 'Where do you live now?', 'snap husky wic ceap care4kids', {
-    ct: 'Connecticut', ma: 'Massachusetts', ri: 'Rhode Island', nh: 'New Hampshire',
-    vt: 'Vermont', me: 'Maine', other: 'Somewhere else',
-  }),
+  question('region', 'Which Connecticut town or city do you live in?', 'snap husky wic ceap care4kids', CT_TOWNS, { help: 'Select your Connecticut town or city so we can apply accurate regional guidelines.' }),
   question('residence', 'What is your current living arrangement?', 'snap ceap', {
     rent: 'Renting', own: 'Owning', shared: 'Staying with someone', temporary: 'Temporary housing or no fixed home',
   }, detailed),
@@ -27,6 +25,15 @@ export const questions = [
   question('heat', 'Would help with heating costs be useful?', 'ceap'),
   question('care', 'Does anyone need help paying for child care?', 'care4kids'),
   question('notice', 'Do you have a benefits notice you want help understanding?', 'snap husky wic ceap care4kids'),
+  question('quickIncome', 'About how much is your household’s total annual income before taxes?', 'snap husky wic ceap care4kids eitc', {
+    under15k: 'Under $15,000 / year',
+    '15k_25k': '$15,000 – $25,000 / year',
+    '25k_38k': '$25,000 – $38,000 / year',
+    '38k_55k': '$38,000 – $55,000 / year',
+    '55k_75k': '$55,000 – $75,000 / year',
+    '75k_100k': '$75,000 – $100,000 / year',
+    over100k: 'Over $100,000 / year',
+  }, { when: state => state.mode === 'quick' && ct(state), help: 'Optional rough bracket so Quick mode can estimate 2026–2027 dollar values right away. You can refine exact numbers in Full/Deep mode or the Cliff Calculator.' }),
   question('existing', 'Does anyone already receive public benefits?', 'snap husky wic ceap care4kids', yn, detailed),
   question('expenses', 'Does your household pay for housing, utilities or dependent care?', 'snap ceap care4kids', yn, detailed),
   question('assets', 'Could you report savings if the program asks?', 'husky', yn, {
@@ -39,7 +46,7 @@ export const questions = [
     under5: 'Under 5', child: '5–12', teen: '13–17', adult: '18–64', '65plus': '65 or older',
   }),
   member('relationship', 'How is this person related to you?', 'snap husky care4kids', {
-    spouse: 'Spouse', child: 'Child or stepchild', parent: 'Parent or stepparent',
+    spouse: 'Spouse', partner: 'Unmarried partner', child: 'Child or stepchild', parent: 'Parent or stepparent',
     relative: 'Other relative', unrelated: 'Unrelated',
   }, { whenPerson: (_, index) => index > 0 }),
   member('pregnancy', 'Is this person pregnant, breastfeeding, or recently postpartum?', 'wic husky', {
@@ -76,7 +83,7 @@ export const questions = [
 ];
 
 export function active(question, state, index) {
-  return (!question.detailed || state.mode === 'detailed') && question.when(state) &&
+  return (!question.detailed || ['detailed', 'full', 'deep'].includes(state.mode)) && question.when(state) &&
     (question.scope !== 'person' || (state.people[index] &&
       (!question.whenPerson || question.whenPerson(state.people[index], index))));
 }

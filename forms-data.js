@@ -110,7 +110,7 @@ window.CT_FORM_RECORDS = [
     topic: 'Income & work',
     kind: 'Official instructions and online route',
     purpose: 'Read current claimant appeal instructions. The route and forms can depend on the appeal stage shown on the decision.',
-    officialUrl: 'https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online',
+    officialUrl: 'https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-a-claimant-appeal-online',
     searchTerms: 'unemployment appeal denial claim decision form',
     prepPath: 'benefits',
     prepLabel: 'Organize my notice details',

@@ -7,6 +7,7 @@ const categoryNames = {
   income_work: 'Income, work & leave',
   family: 'Children & family',
   safety: 'Safety & crisis support',
+  civic_rights: 'Consumer, legal & civic rights',
   specialized: 'Specialized support',
 };
 const topicLabels = {
@@ -18,6 +19,7 @@ const topicLabels = {
   income_work: 'Work & income',
   family: 'Family',
   safety: 'Safety',
+  civic_rights: 'Civic & legal rights',
   specialized: 'Specialized support',
 };
 const analyticsTopics = {
@@ -28,6 +30,7 @@ const analyticsTopics = {
   income_work: 'income_work',
   family: 'family_safety',
   safety: 'family_safety',
+  civic_rights: 'specialized',
   specialized: 'specialized',
 };
 const search = document.querySelector('#resource-search');

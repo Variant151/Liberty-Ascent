@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#173e35" />
     <meta name="description" content="Search Connecticut-wide starting points for food, health, housing, utilities, income, legal help, family support, and safety." />
-    <title>Resource Library — Liberty Ascent</title>
+    <title>Resource Library | Liberty Ascent</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
-  </head>
+    <link rel="stylesheet" href="holiday-theme.css">
+</head>
   <body class="resources-page">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
@@ -22,6 +23,8 @@
         <nav class="desktop-nav" aria-label="Main navigation">
           <a href="index.html#top" data-nav="home">Home</a>
           <a href="index.html#start-here" data-nav="tools">Tools</a>
+          <a href="benefits.html" data-nav="questionnaire">Screener</a>
+          <a href="calculator.html" data-nav="calculator">Calculator</a>
           <a href="resources.html" data-nav="library" aria-current="page">Library</a>
         </nav>
         <a class="header-help" href="index.html#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg> Get help</a>
@@ -31,7 +34,9 @@
     <nav class="mobile-nav" aria-label="Main navigation">
       <a href="index.html#top" data-nav="home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
       <a href="index.html#start-here" data-nav="tools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2 5.4-5.4 2 2-5.4z"/></svg><span>Tools</span></a>
-      <a href="resources.html" data-nav="library" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
+      <a href="benefits.html" data-nav="questionnaire">Screener</a>
+          <a href="calculator.html" data-nav="calculator">Calculator</a>
+          <a href="resources.html" data-nav="library" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
       <a href="index.html#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg><span>Get help</span></a>
     </nav>
 
@@ -99,7 +104,7 @@
           <div id="no-forms" class="no-resources" hidden><strong>No forms match.</strong><p>Try another search or choose all topics.</p></div>
         </div>
         <details class="disclosure privacy-settings"><summary>Optional resource analytics</summary>
-          <label class="analytics-consent library-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: share broad resource interests</strong><small>If checked, we count which resource topic you open—not your search words or personal information. The hosting provider may process basic connection data.</small></span></label>
+          <label class="analytics-consent library-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: share broad resource interests</strong><small>If checked, we count which resource topic you open,not your search words or personal information. The hosting provider may process basic connection data.</small></span></label>
         </details>
         <p class="library-disclaimer">This directory is a starting point, not a complete list or a promise that a program is available to you. Program rules, hours, and services can change. Confirm current details with the organization. Liberty Ascent is not a law firm or government agency.</p>
       </section>

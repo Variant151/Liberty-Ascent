@@ -315,7 +315,7 @@ const benefitResources = {
   husky: { name: 'HUSKY Health / Medicaid', agency: 'DSS', title: 'HUSKY Health', url: 'https://portal.ct.gov/HUSKY', detail: 'Start with Connecticut’s HUSKY Health information. Use the contact instructions on your notice for questions about your case.' },
   energy: { name: 'Energy assistance', agency: 'DSS', title: 'Connecticut DSS benefits and support', url: 'https://portal.ct.gov/dss/find-benefits-and-support', detail: 'Start with DSS benefits and support information and check current energy assistance instructions.' },
   cash: { name: 'Cash assistance', agency: 'DSS', title: 'Connecticut DSS benefits and support', url: 'https://portal.ct.gov/dss/find-benefits-and-support', detail: 'Start with DSS benefits and support information and follow the instructions for your program and notice.' },
-  unemployment: { name: 'Unemployment', agency: 'DOL', title: 'Connecticut DOL claimant appeal information', url: 'https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-claimant-appeal-online', detail: 'Appeal steps can depend on the stage. Check the decision and use the DOL instructions that match it.' },
+  unemployment: { name: 'Unemployment', agency: 'DOL', title: 'Connecticut DOL claimant appeal information', url: 'https://portal.ct.gov/dol/divisions/employment-security-appeals/filing-a-claimant-appeal-online', detail: 'Appeal steps can depend on the stage. Check the decision and use the DOL instructions that match it.' },
   other: { name: 'Another program / not sure', agency: '', title: '211 Connecticut service directory', url: 'https://www.211ct.org/', detail: 'If this is not a DSS program, use the agency name on your paperwork to find its official contact instructions. You can also browse community support resources below.' },
 };
 
@@ -461,7 +461,7 @@ function buildHousingPacket() {
   const answers = housingFields.map(([label, selector]) => `${label}:\n${valueOf(selector) || '(Not provided)'}`);
   const evidence = [...document.querySelectorAll('input[name="housing-evidence"]:checked')].map((input) => input.value);
   return [
-    'LIBERTY ASCENT — HOUSING ISSUE PREPARATION PACKET',
+    'LIBERTY ASCENT: HOUSING ISSUE PREPARATION PACKET',
     'For discussion with a housing attorney, advocate, court self-help resource, or service provider.',
     '',
     'This is your own summary, not a legal filing or legal advice. Confirm every fact and date against the original papers. Do not rely on this packet to calculate a deadline.',
