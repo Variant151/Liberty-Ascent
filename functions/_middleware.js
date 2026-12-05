@@ -35,8 +35,13 @@ export async function onRequest(context) {
 
   if (!canonical && !normalized && env.BETA_ONLY !== "true") return context.next();
 
+  const allowedHosts = String(env.BETA_HOSTNAME || "")
+    .split(",")
+    .map((host) => host.trim())
+    .filter(Boolean);
+
   if (!canonical || !normalized || env.BETA_ENABLED !== "true"
-      || url.protocol !== "https:" || url.port || url.hostname !== env.BETA_HOSTNAME
+      || url.protocol !== "https:" || url.port || !allowedHosts.includes(url.hostname)
       || !CUSTOM_HOST.test(url.hostname) || /(?:^|\.)pages\.dev$/.test(url.hostname)) {
     return privateResponse(new Response("Not found", { status: 404 }));
   }

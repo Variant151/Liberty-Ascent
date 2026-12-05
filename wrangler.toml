@@ -4,7 +4,7 @@ pages_build_output_dir = "./dist"
 
 [vars]
 BETA_ENABLED = "true"
-BETA_HOSTNAME = "libertyascent.com"
+BETA_HOSTNAME = "libertyascent.com,www.libertyascent.com"
 
 # Primary Liberty Ascent site analytics & encrypted case vault D1 database
 [[d1_databases]]
