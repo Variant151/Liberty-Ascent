@@ -1,4 +1,5 @@
 /* Liberty Ascent: Winter Holiday Peppermint & Light Blue Snowflake Theme
+   Applies consistently across Home, Screener, Calculator, Resource Library, and Private Beta Notice.
    Solo-dev toggle: remove the <link rel="stylesheet" href="holiday-theme.css"> line
    after the holidays to return immediately to the year-round forest-green palette. */
 
@@ -16,44 +17,146 @@
   --sage: #e0f2fe;
   --line: #cde3f3;
   --focus: #be123c;
-  --shadow: 0 12px 32px rgba(12, 59, 82, 0.09);
+  --shadow: 0 12px 32px rgba(12, 59, 82, 0.1);
 }
 
-/* Crisp peppermint & ice-blue ribbon along the top of the header */
+/* Crisp peppermint & ice-blue candy-stripe ribbon along the top of every page header */
 .site-header {
-  border-top: 4px solid transparent;
+  border-top: 5px solid transparent;
   border-image: repeating-linear-gradient(
     135deg,
     #be123c 0 12px,
     #ffffff 12px 24px,
     #7dd3fc 24px 36px,
     #ffffff 36px 48px
-  ) 4;
+  ) 5;
   background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid var(--line);
 }
 
-/* Light-blue snowflake texture overlay for hero and dark winter bands */
+.brand-mark {
+  color: #e0f2fe;
+  background: var(--navy-deep);
+  border: 1px solid rgba(186, 230, 253, 0.45);
+}
+
+/* Soft snow-frosted page backdrop across all pages */
+body,
+.calc-page,
+.assessment,
+.resources-page {
+  background-color: var(--cream);
+  background-image:
+    radial-gradient(circle at 14% 10%, rgba(186, 230, 253, 0.42), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(254, 205, 211, 0.2), transparent 34%);
+}
+
+/* Unified winter navy & drifting light-blue snowflake hero across Home, Library, Calculator, and Screener */
+.hero,
 .home-hero,
 .calc-hero,
+.library-banner,
 .crisis-band {
-  background-color: var(--navy-deep);
+  background-color: var(--navy-deep) !important;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23bae6fd' stroke-opacity='0.22' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M30 14v24M18 26h24M21.5 17.5l17 17M38.5 17.5l-17 17'/%3E%3Cpath d='M92 66v20M82 76h20M85 69l14 14M99 69l-14 14'/%3E%3Ccircle cx='78' cy='24' r='2' fill='%23e0f2fe' fill-opacity='0.28' stroke='none'/%3E%3Ccircle cx='22' cy='92' r='2.5' fill='%23bae6fd' fill-opacity='0.25' stroke='none'/%3E%3Ccircle cx='58' cy='56' r='1.8' fill='%23ffffff' fill-opacity='0.22' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23bae6fd' stroke-opacity='0.24' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M30 14v24M18 26h24M21.5 17.5l17 17M38.5 17.5l-17 17'/%3E%3Cpath d='M92 66v20M82 76h20M85 69l14 14M99 69l-14 14'/%3E%3Ccircle cx='78' cy='24' r='2' fill='%23e0f2fe' fill-opacity='0.3' stroke='none'/%3E%3Ccircle cx='22' cy='92' r='2.5' fill='%23bae6fd' fill-opacity='0.26' stroke='none'/%3E%3Ccircle cx='58' cy='56' r='1.8' fill='%23ffffff' fill-opacity='0.24' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
     linear-gradient(135deg, #0b344a 0%, #155e75 58%, #1e7490 100%) !important;
-  background-size: 160px 160px, cover;
+  background-size: 160px 160px, cover !important;
   border-bottom: 3px solid #7dd3fc;
 }
 
-/* Soft snow-frosted page backdrop */
-body,
-.calc-page {
-  background-color: var(--cream);
-  background-image: radial-gradient(circle at 15% 10%, rgba(186, 230, 253, 0.35), transparent 36%),
-                    radial-gradient(circle at 88% 20%, rgba(254, 205, 211, 0.18), transparent 32%);
+/* Tint the home hero photo into winter frost + snowflakes so it matches every other page */
+.hero-photo img {
+  opacity: 0.22;
+  filter: saturate(0.65) hue-rotate(15deg);
+}
+.hero::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23bae6fd' stroke-opacity='0.22' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M30 14v24M18 26h24M21.5 17.5l17 17M38.5 17.5l-17 17'/%3E%3Cpath d='M92 66v20M82 76h20M85 69l14 14M99 69l-14 14'/%3E%3Ccircle cx='78' cy='24' r='2' fill='%23e0f2fe' fill-opacity='0.28' stroke='none'/%3E%3Ccircle cx='22' cy='92' r='2.5' fill='%23bae6fd' fill-opacity='0.24' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(125deg, rgba(11, 52, 74, 0.92) 0%, rgba(21, 94, 117, 0.78) 55%, rgba(30, 116, 144, 0.6) 100%) !important;
+  background-size: 160px 160px, cover;
 }
 
-/* Festive peppermint & frosted-blue accents on pills, badges, and active chips */
+/* Benefits Screener intro banner matches the winter hero */
+.assessment-intro {
+  margin-top: 20px;
+  padding: 28px 30px;
+  border-radius: 20px;
+  color: #ffffff;
+  background-color: var(--navy-deep);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23bae6fd' stroke-opacity='0.24' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M30 14v24M18 26h24M21.5 17.5l17 17M38.5 17.5l-17 17'/%3E%3Cpath d='M92 66v20M82 76h20M85 69l14 14M99 69l-14 14'/%3E%3Ccircle cx='78' cy='24' r='2' fill='%23e0f2fe' fill-opacity='0.3' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, #0b344a 0%, #155e75 58%, #1e7490 100%);
+  background-size: 160px 160px, cover;
+  border-bottom: 3px solid #7dd3fc;
+}
+.assessment-intro h1 { color: #ffffff; }
+.assessment-intro p { color: #e0f2fe; }
+
+/* Unified peppermint & frosted-blue surfaces across Home, Library, Screener, and Calculator */
+.directory-promo,
+.library-urgent,
+.benefit-match,
+.result,
+.need-results,
+.privacy-note,
+.hm5-vault {
+  background: linear-gradient(180deg, #e0f2fe 0%, #f3f9fd 100%);
+  border-color: #93c5fd;
+  color: var(--ink);
+}
+.hm5-vault h3 { color: var(--navy-deep); }
+
+.library-tabs {
+  background: #e0f2fe;
+  border-color: var(--line);
+}
+
+.tone-peach,
+.resource-icon {
+  color: #be123c;
+  background: #fff1f2;
+}
+.tone-sage,
+.tone-blue,
+.provider-badge {
+  color: #0c3b52;
+  background: #e0f2fe;
+}
+.provider-nonprofit {
+  color: #9f1239;
+  background: #fff1f2;
+}
+.provider-directory {
+  color: #155e75;
+  background: #e0f2fe;
+}
+.record-category {
+  color: #be123c;
+}
+
+.button-outline,
+.directory-links a,
+.topic-chip {
+  border-color: var(--line);
+}
+.button-outline:hover,
+.directory-links a:hover,
+.topic-chip:hover,
+.launch-card:hover,
+.resource-item:hover {
+  border-color: #7dd3fc;
+}
+
+.button-light {
+  background: #be123c;
+  color: #ffffff;
+}
+.button-light:hover {
+  background: #9f1239;
+  color: #ffffff;
+}
+
 .mode-duration-badge {
   background: #e0f2fe;
   border-color: #93c5fd;
@@ -61,7 +164,8 @@ body,
 }
 
 .preset-chip.active,
-.calc-tab.active {
+.calc-tab.active,
+.topic-chip[aria-pressed="true"] {
   background: var(--navy);
   border-color: var(--navy);
   color: #ffffff;
@@ -80,12 +184,9 @@ body,
   box-shadow: 0 22px 50px rgba(11, 52, 74, 0.3);
 }
 
-.pulse-summary-bar {
-  background: #e0f2fe;
-  border-color: #93c5fd;
-}
-
-.pulse-pill.on {
+.pulse-summary-bar,
+.pulse-pill.on,
+.status-eligible {
   background: #e0f2fe;
   border-color: #93c5fd;
   color: #0c3b52;
@@ -93,7 +194,8 @@ body,
 
 .pulse-pill.near,
 .kpi-tile.kpi-cliff,
-.calc-cliff-note {
+.calc-cliff-note,
+.status-near_cliff {
   background: #fff1f2;
   border-color: #fda4af;
   color: #9f1239;
@@ -107,18 +209,18 @@ body,
   border-color: #93c5fd;
 }
 
-.status-eligible {
-  background: #e0f2fe;
-  color: #0c3b52;
-}
-.status-near_cliff {
-  background: #ffe4e6;
-  color: #9f1239;
-}
-
 .talking-script {
   border-left-color: #be123c;
   background: #f3f9fd;
+}
+
+.region-label {
+  color: #0c3b52;
+  background: #e0f2fe;
+}
+
+.filter-count {
+  background: #be123c;
 }
 
 /* Subtle snowflake snowfall animation (honors reduced motion & disabled in print) */
@@ -127,14 +229,17 @@ body,
   100% { background-position: 160px 160px, 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero::after,
   .home-hero,
-  .calc-hero {
+  .calc-hero,
+  .library-banner,
+  .assessment-intro {
     animation: laSnowDrift 28s linear infinite;
   }
 }
 
 @media print {
-  .site-header, .home-hero, .calc-hero, body {
+  .site-header, .hero, .hero::after, .home-hero, .calc-hero, .library-banner, .assessment-intro, body {
     background-image: none !important;
     animation: none !important;
   }
