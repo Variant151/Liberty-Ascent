@@ -2,6 +2,10 @@ name = "liberty-ascent"
 compatibility_date = "2026-12-03"
 pages_build_output_dir = "./dist"
 
+[vars]
+BETA_ENABLED = "true"
+BETA_HOSTNAME = "libertyascent.com"
+
 # Primary Liberty Ascent site analytics & encrypted case vault D1 database
 [[d1_databases]]
 binding = "DB"
