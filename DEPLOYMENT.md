@@ -1,10 +1,17 @@
-# Liberty Ascent — GitHub Commit & Deployment Guide (v2.0)
+# Liberty Ascent — GitHub Commit, Portable Setup & Cloudflare Deployment Guide (v2.0)
+
+## 0. Portable Computer or New VM Quickstart (Zero Dependencies)
+Move or clone this repository to any Windows, macOS, or Linux laptop/VM with Node.js >= 18 and Python 3.10+:
+```bash
+npm run doctor      # Check Node, Python, optional backend PDF tools, and Wrangler
+npm run build       # Build self-contained static bundle -> dist/
+npm run preview     # Serve dist/ locally at http://127.0.0.1:8788 (zero npm install needed)
+npm test            # Verify all JS, PDF, and Python rules tests
+```
 
 ## 1. Pre-Commit Verification
 ```bash
-npm run test:js
-python3 -m unittest discover -s tests -v
-npm run build
+npm run ship:check
 ```
 
 ## 2. GitHub Commit & Push

@@ -139,9 +139,35 @@ class TestCTRules2026(unittest.TestCase):
 
 
 
+    def test_pdf_report_html_both_modes(self):
+        from backend.ct_rules import map_screener_to_profile
+        from backend.pdf_report import render_report_html
+
+        p1 = HouseholdProfile(annual_gross_income=38000, adults=1, children_infant_toddler=1, children_school_age=1, include_talking_points_page=False)
+        html1 = render_report_html(p1, proposed_income=54000)
+        self.assertIn("Liberty Ascent", html1)
+        self.assertNotIn('<section class="page-two">', html1)
+
+        p2 = HouseholdProfile(annual_gross_income=38000, adults=1, children_infant_toddler=1, children_school_age=1, include_talking_points_page=True)
+        html2 = render_report_html(p2, proposed_income=54000)
+        self.assertIn('<section class="page-two">', html2)
+
+        scr = {"answers": {"region": "new-haven", "quickIncome": "25k_38k", "residence": "rent", "care": "yes"}, "people": [{"age": "adult"}, {"age": "under5"}, {"age": "child"}], "town": "New Haven", "include_talking_points_page": True}
+        ps2 = map_screener_to_profile(scr)
+        html_scr = render_report_html(ps2, proposed_income=ps2.annual_gross_income)
+        self.assertIn("Current Eligibility Snapshot", html_scr)
+        self.assertIn('<section class="page-two">', html_scr)
+
     def test_pdf_exact_page_counts_both_modes(self):
         import io
-        from pypdf import PdfReader
+        try:
+            from pypdf import PdfReader
+            import weasyprint  # noqa: F401
+        except ImportError as exc:
+            if os.getenv("REQUIRE_PDF_DEPS") == "1":
+                raise
+            self.skipTest(f"Optional WeasyPrint/pypdf dependencies not installed on this portable host: {exc}")
+
         from backend.ct_rules import map_screener_to_profile
         from backend.pdf_report import generate_pdf_bytes
 

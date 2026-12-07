@@ -7,6 +7,7 @@
  */
 
 import { CT_POLICY_2026 } from './ct-policy-2026.mjs';
+import { CT_TOWNS } from './ct-towns.mjs';
 
 const P = CT_POLICY_2026;
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -703,7 +704,9 @@ export function buildAgencyTalkingPoints(rawProfile, comparison, targetAgency) {
   const propMap = Object.fromEntries(prop.programs.map((pr) => [pr.key, pr]));
   const deltaGross = comparison.delta_gross_annual;
   const namePrefix = p.applicant_name.trim() ? `Hi, my name is ${p.applicant_name.trim()}. ` : 'Hi, ';
-  const townStr = p.town.trim() ? ` in ${p.town.trim()}, CT` : ' in Connecticut';
+  const rawTown = p.town.trim();
+  const townLabel = CT_TOWNS[rawTown] || rawTown;
+  const townStr = townLabel ? ` in ${townLabel}, CT` : ' in Connecticut';
 
   const openingScript =
     `${namePrefix}I have a household of ${cur.household_size}${townStr}. ` +

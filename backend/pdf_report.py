@@ -15,11 +15,6 @@ import io
 from datetime import date
 from typing import Any, Dict, List
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
-
 from backend.ct_rules import (
     HouseholdProfile,
     build_agency_talking_points,
@@ -69,16 +64,52 @@ def _fmt_signed_usd(val: float) -> str:
     return f"+${val:,.0f}" if val > 0 else f"-${abs(val):,.0f}"
 
 
-def _fig_to_base64(fig: plt.Figure) -> str:
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=220, bbox_inches="tight", facecolor="white")
-    plt.close(fig)
-    buf.seek(0)
-    return base64.b64encode(buf.read()).decode("ascii")
+def _build_svg_cliff_chart_b64(profile: HouseholdProfile, proposed_income: float, single_income: bool = False) -> str:
+    """Zero-dependency SVG Benefits Cliff Curve fallback when matplotlib is unavailable."""
+    max_inc = max(100000, int((max(profile.annual_gross_income, proposed_income) + 25000) // 10000 * 10000))
+    curve = sweep_cliff_curve(profile, min_income=0, max_income=max_inc, step=2000)
+    cmp = compare_scenarios(profile, proposed_income)
+    W, H, pad_l, pad_r, pad_t, pad_b = 420, 176, 40, 14, 18, 24
+    pw, ph = W - pad_l - pad_r, H - pad_t - pad_b
+    ymax = max(max(pt["net_resources"] for pt in curve), max_inc, 60000) * 1.15
+
+    def sx(inc: float) -> float:
+        return pad_l + (inc / max_inc) * pw
+
+    def sy(val: float) -> float:
+        return H - pad_b - (max(0.0, val) / ymax) * ph
+
+    net_pts = " ".join(f"{sx(pt['gross_income']):.1f},{sy(pt['net_resources']):.1f}" for pt in curve)
+    cur_x, cur_y = sx(profile.annual_gross_income), sy(cmp["current"]["net_resources_annual"])
+    prop_dot = ""
+    if not single_income:
+        px, py = sx(proposed_income), sy(cmp["proposed"]["net_resources_annual"])
+        prop_dot = f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4" fill="#874725" stroke="#fff" stroke-width="1.4"/>'
+
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">'
+        f'<rect width="{W}" height="{H}" fill="#fffefa"/>'
+        f'<text x="{pad_l}" y="12" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#102b26">Net Resources vs. Gross Income ($k)</text>'
+        f'<line x1="{pad_l}" y1="{H-pad_b}" x2="{W-pad_r}" y2="{H-pad_b}" stroke="#596c63" stroke-width="0.9"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{H-pad_b}" stroke="#596c63" stroke-width="0.9"/>'
+        f'<line x1="{sx(0):.1f}" y1="{sy(0):.1f}" x2="{sx(max_inc):.1f}" y2="{sy(max_inc):.1f}" stroke="#596c63" stroke-dasharray="4 3" stroke-width="1"/>'
+        f'<polyline fill="none" stroke="#173e35" stroke-width="2.2" points="{net_pts}"/>'
+        f'<circle cx="{cur_x:.1f}" cy="{cur_y:.1f}" r="4" fill="#173e35" stroke="#fff" stroke-width="1.4"/>'
+        f'{prop_dot}</svg>'
+    )
+    return base64.b64encode(svg.encode("utf-8")).decode("ascii"), "image/svg+xml"
 
 
-def build_mini_cliff_chart_b64(profile: HouseholdProfile, proposed_income: float, single_income: bool = False) -> str:
+def build_mini_cliff_chart_b64(profile: HouseholdProfile, proposed_income: float, single_income: bool = False) -> tuple[str, str]:
     """Compact high-DPI (220 DPI) Benefits Cliff Curve sized strictly for Page 1."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import matplotlib.ticker as mticker
+    except ImportError:
+        return _build_svg_cliff_chart_b64(profile, proposed_income, single_income=single_income)
+
     max_inc = max(100000, int((max(profile.annual_gross_income, proposed_income) + 25000) // 10000 * 10000))
     curve = sweep_cliff_curve(profile, min_income=0, max_income=max_inc, step=1000)
 
@@ -91,18 +122,18 @@ def build_mini_cliff_chart_b64(profile: HouseholdProfile, proposed_income: float
     ax.fill_between(
         xs, xs, nets,
         where=[n >= g for n, g in zip(nets, xs)],
-        color="#0d9488", alpha=0.14, interpolate=True,
+        color="#173e35", alpha=0.11, interpolate=True,
     )
-    ax.plot(xs, xs, linestyle="--", color="#94a3b8", linewidth=1.2, label="Gross Pay")
-    ax.plot(xs, nets, color="#0f2942", linewidth=2.0, label="Net Resources")
+    ax.plot(xs, xs, linestyle="--", color="#596c63", linewidth=1.2, label="Gross Pay")
+    ax.plot(xs, nets, color="#173e35", linewidth=2.0, label="Net Resources")
 
     fpl = get_fpl_2026(profile.household_size)
     smi60 = get_ct_smi(profile.household_size, 60)
     ymax = max(max(nets), max(xs)) * 1.15
     for tx, lbl, col, ha_al, xoff in [
-        (fpl * 1.75 / 1000.0, "175% FPL", "#d97706", "right", -1.0),
-        (fpl * 2.00 / 1000.0, "200% FPL", "#dc2626", "left", 1.0),
-        (smi60 / 1000.0, "60% SMI", "#0f2942", "left", 1.0),
+        (fpl * 1.75 / 1000.0, "175% FPL", "#b45309", "right", -1.0),
+        (fpl * 2.00 / 1000.0, "200% FPL", "#874725", "left", 1.0),
+        (smi60 / 1000.0, "60% SMI", "#102b26", "left", 1.0),
     ]:
         if 6 <= tx <= max_inc / 1000.0 - 6:
             ax.axvline(tx, color=col, linestyle=":", linewidth=1.0, alpha=0.8)
@@ -110,24 +141,28 @@ def build_mini_cliff_chart_b64(profile: HouseholdProfile, proposed_income: float
 
     cmp = compare_scenarios(profile, proposed_income)
     cur_x, cur_y = profile.annual_gross_income / 1000.0, cmp["current"]["net_resources_annual"] / 1000.0
-    ax.scatter([cur_x], [cur_y], color="#0d9488", s=44, zorder=5, edgecolor="white", linewidth=1.2, label="Current")
+    ax.scatter([cur_x], [cur_y], color="#173e35", s=44, zorder=5, edgecolor="white", linewidth=1.2, label="Current")
 
     if not single_income:
         prop_x, prop_y = proposed_income / 1000.0, cmp["proposed"]["net_resources_annual"] / 1000.0
-        ax.scatter([prop_x], [prop_y], color="#d97706", s=44, zorder=5, edgecolor="white", linewidth=1.2, label="Proposed")
+        ax.scatter([prop_x], [prop_y], color="#874725", s=44, zorder=5, edgecolor="white", linewidth=1.2, label="Proposed")
 
-    ax.set_title("Net Resources vs. Gross Income ($k)", fontsize=9.0, fontweight="bold", color="#0f2942", pad=3)
+    ax.set_title("Net Resources vs. Gross Income ($k)", fontsize=9.0, fontweight="bold", color="#102b26", pad=3)
     ax.set_xlim(0, max_inc / 1000.0)
     ax.set_ylim(0, ymax)
     ax.xaxis.set_major_formatter(mticker.FormatStrFormatter("$%dk"))
     ax.yaxis.set_major_formatter(mticker.FormatStrFormatter("$%dk"))
     ax.tick_params(labelsize=7.6)
-    ax.grid(True, linestyle="--", alpha=0.3, color="#cbd5e1")
+    ax.grid(True, linestyle="--", alpha=0.35, color="#d6dcd3")
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.legend(loc="lower right", ncol=2, frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=7.0)
+    ax.legend(loc="lower right", ncol=2, frameon=True, facecolor="#fffefa", edgecolor="#d6dcd3", fontsize=7.0)
 
-    return _fig_to_base64(fig)
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=220, bbox_inches="tight", facecolor="#fffefa")
+    plt.close(fig)
+    buf.seek(0)
+    return base64.b64encode(buf.read()).decode("ascii"), "image/png"
 
 
 def _short_tier(text: str, max_len: int = 56) -> str:
@@ -237,7 +272,7 @@ def render_report_html(
     c4k_desc = "Enrolled (85% SMI redeterm)" if profile.care4kids_enrolled else ("Uses childcare (<60% SMI)" if profile.uses_childcare else "No childcare")
 
     callout = _build_personalized_callout(profile, cmp, single_income)
-    chart_b64 = build_mini_cliff_chart_b64(profile, prop_inc, single_income=single_income)
+    chart_b64, chart_mime = build_mini_cliff_chart_b64(profile, prop_inc, single_income=single_income)
     checklist = _build_agency_checklist(profile, cmp, single_income)
 
     # Build program table rows
@@ -343,7 +378,7 @@ def render_report_html(
         <section class="page-two">
           <div class="top-bar">
             <div>
-              <div class="kicker">Page 2 &bull; Personal Agency Conversation Guide</div>
+              <div class="kicker">Liberty Ascent &bull; Page 2 &bull; Agency Conversation Guide</div>
               <h1>Agency Questions &amp; Talking Points</h1>
             </div>
             <div class="meta-right">
@@ -353,7 +388,7 @@ def render_report_html(
           </div>
 
           <div class="script-box">
-            <div class="card-kicker" style="color:#0f766e;">20-Second Opening Script</div>
+            <div class="card-kicker" style="color:#173e35;">20-Second Opening Script</div>
             <p>&ldquo;{html.escape(opening_script)}&rdquo;</p>
           </div>
 
@@ -398,16 +433,19 @@ def render_report_html(
 <style>
   @page {{ size: letter portrait; margin: 9mm 11mm; }}
   :root {{
-    --primary: #0f2942;
-    --accent: #0d9488;
-    --surface: #f4f7fb;
-    --border: #d8e2ef;
-    --text: #1f2937;
-    --muted: #4b5563;
+    --primary: #102b26;
+    --accent: #173e35;
+    --gold: #f1c99e;
+    --rust: #874725;
+    --surface: #f8f7f1;
+    --sage: #e8efe7;
+    --border: #d6dcd3;
+    --text: #203b35;
+    --muted: #596c63;
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-size: 10.5pt;
     line-height: 1.32;
     color: var(--text);
@@ -418,31 +456,35 @@ def render_report_html(
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    padding-bottom: 6px;
+    padding: 8px 12px;
     margin-bottom: 9px;
-    border-bottom: 2.5px solid var(--primary);
+    background: var(--primary);
+    color: #ffffff;
+    border-bottom: 3px solid var(--gold);
+    border-radius: 6px 6px 0 0;
   }}
   .kicker {{
-    font-size: 8.5pt;
+    font-size: 8.2pt;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--accent);
-    margin-bottom: 1px;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+    margin-bottom: 2px;
   }}
   h1 {{
+    font-family: Georgia, 'Times New Roman', serif;
     font-size: 15.5pt;
-    font-weight: 800;
-    color: var(--primary);
+    font-weight: 700;
+    color: #ffffff;
     line-height: 1.15;
   }}
   .meta-right {{
     text-align: right;
-    font-size: 8.8pt;
-    color: var(--muted);
+    font-size: 8.6pt;
+    color: #dce9e1;
     line-height: 1.35;
   }}
-  .meta-right strong {{ color: var(--primary); }}
+  .meta-right strong {{ color: var(--gold); }}
   .sum-strip {{
     display: grid;
     grid-template-columns: 1.15fr 1fr;
@@ -452,11 +494,12 @@ def render_report_html(
   .sum-card {{
     background: var(--surface);
     border: 1px solid var(--border);
+    border-top: 2.5px solid var(--accent);
     border-radius: 6px;
     padding: 7px 9px;
   }}
   .card-kicker {{
-    font-size: 8.5pt;
+    font-size: 8.4pt;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -467,24 +510,24 @@ def render_report_html(
     display: flex;
     justify-content: space-between;
     gap: 6px;
-    font-size: 9.2pt;
+    font-size: 9.1pt;
     padding: 1.5px 0;
   }}
   .kv span {{ color: var(--muted); }}
-  .pos {{ color: #0f766e; }}
-  .neg {{ color: #b91c1c; }}
+  .pos {{ color: #173e35; }}
+  .neg {{ color: #874725; }}
   .muted {{ color: var(--muted); }}
   .callout {{
     border-left: 3.5px solid var(--accent);
     border-radius: 0 6px 6px 0;
     padding: 6px 9px;
     margin-bottom: 8px;
-    font-size: 9.2pt;
+    font-size: 9.1pt;
     line-height: 1.3;
   }}
-  .callout-teal {{ border-left-color: #0d9488; background: #f0fdfa; }}
-  .callout-amber {{ border-left-color: #d97706; background: #fffbeb; }}
-  .callout-red {{ border-left-color: #dc2626; background: #fef2f2; }}
+  .callout-teal {{ border-left-color: #173e35; background: #e8efe7; }}
+  .callout-amber {{ border-left-color: #b45309; background: #fef9e7; }}
+  .callout-red {{ border-left-color: #874725; background: #fdf3ee; }}
   .callout strong {{ color: var(--primary); }}
   table {{
     width: 100%;
@@ -496,31 +539,31 @@ def render_report_html(
     background: var(--primary);
     color: #ffffff;
     text-align: left;
-    font-size: 8.6pt;
+    font-size: 8.5pt;
     font-weight: 700;
-    padding: 4px 6px;
+    padding: 4.5px 6px;
   }}
   td {{
     padding: 4px 6px;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
   }}
-  tr:nth-child(even) td {{ background: #fafcff; }}
-  .prog-name {{ font-weight: 700; color: var(--primary); font-size: 9.4pt; }}
-  .prog-sub {{ font-size: 8.1pt; color: var(--muted); line-height: 1.2; }}
-  .agency-col {{ font-size: 8.6pt; color: var(--text); }}
+  tr:nth-child(even) td {{ background: var(--surface); }}
+  .prog-name {{ font-weight: 700; color: var(--primary); font-size: 9.3pt; }}
+  .prog-sub {{ font-size: 8.0pt; color: var(--muted); line-height: 1.2; }}
+  .agency-col {{ font-size: 8.5pt; color: var(--text); }}
   .pill {{
     display: inline-block;
     padding: 1px 5px;
     border-radius: 999px;
-    font-size: 7.5pt;
+    font-size: 7.4pt;
     font-weight: 700;
     vertical-align: middle;
   }}
-  .pill-ok {{ background: #ccfbf1; color: #0f766e; }}
-  .pill-warn {{ background: #fee2e2; color: #b91c1c; }}
-  .pill-amber {{ background: #fef3c7; color: #b45309; }}
-  .pill-off {{ background: #e5e7eb; color: #4b5563; }}
+  .pill-ok {{ background: #e8efe7; color: #173e35; }}
+  .pill-warn {{ background: #fdf3ee; color: #874725; }}
+  .pill-amber {{ background: #fef9e7; color: #a16207; }}
+  .pill-off {{ background: #ecefec; color: #596c63; }}
   .bottom-band {{
     display: grid;
     grid-template-columns: 1.2fr 1fr;
@@ -532,33 +575,34 @@ def render_report_html(
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 4px;
-    background: #ffffff;
+    background: #fffefa;
   }}
   .chart-box img {{ width: 100%; height: auto; display: block; }}
   .check-box {{
     background: var(--surface);
     border: 1px solid var(--border);
+    border-top: 2.5px solid #c4925c;
     border-radius: 6px;
     padding: 7px 9px;
   }}
   .check-box ul {{
     padding-left: 14px;
-    font-size: 8.8pt;
+    font-size: 8.7pt;
     line-height: 1.3;
   }}
   .check-box li {{ margin-bottom: 3.5px; }}
   .contacts-bar {{
-    background: var(--surface);
+    background: var(--sage);
     border: 1px solid var(--border);
     border-radius: 5px;
     padding: 4.5px 8px;
-    font-size: 8.3pt;
+    font-size: 8.2pt;
     color: var(--primary);
     text-align: center;
     margin-bottom: 4px;
   }}
   .footer-note {{
-    font-size: 7.4pt;
+    font-size: 7.3pt;
     color: var(--muted);
     line-height: 1.25;
     text-align: center;
@@ -568,12 +612,12 @@ def render_report_html(
     page-break-before: always;
   }}
   .script-box {{
-    background: #f0fdfa;
-    border-left: 3.5px solid #0d9488;
+    background: var(--sage);
+    border-left: 3.5px solid var(--accent);
     border-radius: 0 6px 6px 0;
     padding: 7px 10px;
     margin-bottom: 8px;
-    font-size: 9.4pt;
+    font-size: 9.3pt;
     line-height: 1.34;
   }}
   .quick-facts {{
@@ -585,7 +629,7 @@ def render_report_html(
     border: 1px solid var(--border);
     border-radius: 5px;
     padding: 5px 9px;
-    font-size: 8.8pt;
+    font-size: 8.7pt;
     margin-bottom: 9px;
     font-variant-numeric: tabular-nums;
   }}
@@ -599,17 +643,17 @@ def render_report_html(
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 6px 9px;
-    background: #ffffff;
+    background: #fffefa;
   }}
   .tp-sec-head {{
-    font-size: 9.2pt;
+    font-size: 9.1pt;
     font-weight: 700;
     color: var(--primary);
     margin-bottom: 3px;
   }}
   .tp-sec ul {{
     padding-left: 15px;
-    font-size: 8.9pt;
+    font-size: 8.8pt;
     line-height: 1.3;
   }}
   .tp-sec li {{ margin-bottom: 2.5px; }}
@@ -629,14 +673,14 @@ def render_report_html(
   .note-lbl {{ font-size: 8.2pt; font-weight: 600; color: var(--muted); display: block; }}
   .notes-tbl {{ width: 100%; border-collapse: collapse; margin: 0; }}
   .notes-tbl td {{ border: none !important; background: transparent !important; padding: 2px 0; }}
-  .write-line {{ border-bottom: 1pt solid #475569; height: 15px; width: 100%; }}
+  .write-line {{ border-bottom: 1pt solid #596c63; height: 15px; width: 100%; }}
 </style>
 </head>
 <body>
   <section class="page-one">
     <div class="top-bar">
       <div>
-        <div class="kicker">Connecticut 2026&ndash;2027 Agency Reference Sheet</div>
+        <div class="kicker">Liberty Ascent &bull; Connecticut 2026&ndash;2027 Agency Reference Sheet</div>
         <h1>Personal Income &amp; Benefits Summary</h1>
       </div>
       <div class="meta-right">
@@ -667,7 +711,7 @@ def render_report_html(
 
     <div class="bottom-band">
       <div class="chart-box">
-        <img src="data:image/png;base64,{chart_b64}" alt="Connecticut Benefits Cliff Curve">
+        <img src="data:{chart_mime};base64,{chart_b64}" alt="Connecticut Benefits Cliff Curve">
       </div>
       <div class="check-box">
         <div class="card-kicker">Bring to Your Agency Visit</div>

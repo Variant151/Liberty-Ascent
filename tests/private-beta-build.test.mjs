@@ -6,12 +6,15 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
 const stableFiles = [
-  'index.html', 'resources.html', 'styles.css', 'app.js', 'resources.js',
+  'index.html', 'resources.html', 'styles.css', 'holiday-theme.css', 'app.js', 'resources.js',
   'resources-data.js', 'forms.js', 'forms-data.js', 'use-cases.js', 'case-vault.js',
   'assets/image.webp', 'forms/form.pdf', 'vendor/fonts/font.ttf',
 ];
 
-const assessmentFiles = ['benefits.html', 'benefits.css', 'benefits/wizard.mjs', '_headers'];
+const assessmentFiles = [
+  'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
+  'embed-widget.js', 'benefits/wizard.mjs', '_headers',
+];
 const schemaPath = 'specs/questionnaire.json';
 const schemaModule = 'specs/questionnaire-data.mjs';
 const schema = { version: 'fixture', topics: [], questions: [], repeatables: [] };
