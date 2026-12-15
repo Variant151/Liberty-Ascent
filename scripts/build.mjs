@@ -27,7 +27,7 @@ async function copySite(source, destination, files) {
 await rm(output, { recursive: true, force: true });
 try {
   if (betaGateHome) {
-    // Public root (libertyascent.com/) shows the themed Private Beta notice page,
+    // Public root (libertyascent.org/) shows the themed Private Beta notice page,
     // while the entire unified Liberty Ascent app lives behind /beta/.
     await mkdir(output, { recursive: true });
     const noticeHtml = await readFile(join(root, 'beta-notice.html'), 'utf8');
