@@ -5,7 +5,6 @@ import { CT_TOWNS, townToRegion } from './ct-towns.mjs';
  */
 
 import {
-  buildAgencyTalkingPoints,
   compareScenarios,
   normalizeProfile,
   sweepCliffCurve,
@@ -15,8 +14,11 @@ import {
   loadCalculatorHandoff,
 } from './profile-bridge.mjs';
 import { recordAnalyticsEvent } from './analytics-client.mjs';
-import { downloadCalculatorPdf } from './pdf-export.mjs';
-import { renderAgencyPacketWidget } from './agency-packet.mjs';
+import {
+  buildAgencyPacketData,
+  renderAgencyPacketWidget,
+  triggerAgencyPdfDownload,
+} from './agency-packet.mjs';
 
 const LOCAL_HISTORY_KEY = 'liberty_ascent_calc_analytics_local_v1';
 
@@ -258,35 +260,25 @@ function scheduleBackgroundAnalytics() {
 
 async function exportPdf() {
   if (!lastComparison) return;
-  recordAnalyticsEvent({ source: 'calculator', eventType: 'pdf_exported', assessmentMode: 'calculator', ctRegion: lastComparison.profile.region });
-  try {
-    const resp = await fetch('/api/report/pdf', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...lastComparison.profile,
-        proposed_income: lastComparison.comparison.proposed.annual_gross_income,
-        scenario_label: activeScenarioLabel,
-      }),
-    });
-    if (resp.ok && resp.headers.get('content-type')?.includes('pdf')) {
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'CT-Benefits-Cliff-Report-2026.pdf';
-      a.click();
-      URL.revokeObjectURL(url);
-      return;
-    }
-  } catch {}
-  const tp = buildAgencyTalkingPoints(lastComparison.profile, lastComparison.comparison, $('in-agency-filter').value);
-  await downloadCalculatorPdf({
-    profile: lastComparison.profile,
-    comparison: lastComparison.comparison,
-    talkingPoints: tp,
-    scenarioLabel: activeScenarioLabel,
+  recordAnalyticsEvent({
+    source: 'calculator',
+    eventType: 'pdf_exported',
+    assessmentMode: 'calculator',
+    ctRegion: lastComparison.profile.region,
   });
+  const host = $('talking-points-body');
+  const nameVal = host?.querySelector('[data-ap-name]')?.value ?? '';
+  const page2Val = host?.querySelector('[data-ap-page2]')?.checked ?? true;
+  const packet = buildAgencyPacketData(
+    lastComparison.profile,
+    lastComparison.comparison.proposed.annual_gross_income,
+    {
+      applicant_name: nameVal,
+      target_agency: $('in-agency-filter').value,
+      include_talking_points_page: page2Val,
+    },
+  );
+  await triggerAgencyPdfDownload(packet, activeScenarioLabel);
 }
 
 function init() {

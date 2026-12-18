@@ -2,9 +2,9 @@ name: CI — Liberty Ascent Unified
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
   pull_request:
-    branches: [main]
+    branches: [main, beta]
 
 jobs:
   verify:
@@ -17,9 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run Node test suite (Screener, Parity, Analytics, Build)
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Run Node test suite (Screener, Parity, PDF, Analytics, Build)
         run: npm run test:js
-      - name: Run Python test suite (2026-2027 CT Rules & D1 Analytics)
+      - name: Run Python test suite (2026-2027 CT Rules, HTML/PDF & D1 Analytics)
+        env:
+          REQUIRE_PDF_DEPS: "1"
         run: python3 -m unittest discover -s tests -v
       - name: Build production Cloudflare Pages bundle
         run: npm run build

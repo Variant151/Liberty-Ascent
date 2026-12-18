@@ -3,3 +3,4 @@ uvicorn[standard]>=0.30.0
 pydantic>=2.7.0
 matplotlib>=3.8.0
 weasyprint>=62.0
+pypdf>=4.0.0

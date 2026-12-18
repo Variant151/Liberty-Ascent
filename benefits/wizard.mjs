@@ -593,7 +593,13 @@ function renderResults() {
     wizard.append(alternatives);
   }
   actions(button('Back to review', back), button('Print results', () => { recordAnalyticsEvent({ source: 'questionnaire', eventType: 'report_printed', assessmentMode: state.mode }); window.print(); }),
-    button('Download PDF results', () => { recordAnalyticsEvent({ source: 'questionnaire', eventType: 'report_downloaded', assessmentMode: state.mode }); const { calculation } = evaluateQuestionnaireState(snapshot); downloadScreenerPdf({ rows, calculation, urgent, notice, mode: state.mode }); }, 'dark'));
+    button('Download PDF results', () => {
+      recordAnalyticsEvent({ source: 'questionnaire', eventType: 'report_downloaded', assessmentMode: state.mode });
+      const { profile, calculation, comparison } = outside
+        ? { profile: null, calculation: null, comparison: null }
+        : evaluateQuestionnaireState(snapshot);
+      downloadScreenerPdf({ rows, profile, calculation, comparison, urgent, notice, mode: state.mode });
+    }, 'dark'));
 }
 
 function render(focus = false) {

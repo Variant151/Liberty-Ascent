@@ -78,37 +78,41 @@ export function buildAgencyPacketData(rawProfile, proposedIncome, opts = {}) {
   return { profile, proposedIncome: propInc, singleIncome, comparison, talkingPoints, checklist };
 }
 
-export async function triggerAgencyPdfDownload(packetData, scenarioLabel = 'Personal Income & Benefits Summary') {
-  const { profile, proposedIncome, comparison, talkingPoints } = packetData;
-  try {
-    const resp = await fetch('/api/report/pdf', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...profile,
-        proposed_income: proposedIncome,
-        scenario_label: scenarioLabel,
-      }),
-    });
-    if (resp.ok && resp.headers.get('content-type')?.includes('pdf')) {
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'CT-Agency-Benefits-Packet-2026.pdf';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return true;
+export async function triggerAgencyPdfDownload(packetData, scenarioLabel = 'Personal Income & Benefits Summary', opts = {}) {
+  const { profile, proposedIncome, singleIncome, comparison, talkingPoints, checklist } = packetData;
+  if (opts.useServerPdf) {
+    try {
+      const resp = await fetch('/api/report/pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...profile,
+          proposed_income: proposedIncome,
+          scenario_label: scenarioLabel,
+        }),
+      });
+      if (resp.ok && resp.headers.get('content-type')?.includes('pdf')) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'CT-Agency-Benefits-Packet-2026.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return true;
+      }
+    } catch {
+      // Fall back to client-side pdf-lib engine cleanly
     }
-  } catch {
-    // Static / offline deployment falls back to client-side pdf-lib engine cleanly
   }
   await downloadCalculatorPdf({
     profile,
     comparison,
     talkingPoints: profile.include_talking_points_page ? talkingPoints : null,
+    checklist,
+    singleIncome,
     scenarioLabel,
   });
   return true;

@@ -15,8 +15,8 @@ function run(cmd, label) {
 
 try {
   run('node scripts/sync-policy.mjs', '1/4 Syncing 2026-2027 CT policy tables');
-  run('node --test tests/benefits.test.mjs tests/eligibility-routing.test.mjs tests/questionnaire.test.mjs tests/questionnaire-calculator-sync.test.mjs', '2/4 Running JavaScript test suite');
-  run('python3 -m unittest discover -s tests -v', '3/4 Running Python rules, analytics, and PDF page-count tests');
+  run('npm run test:js', '2/4 Running JavaScript test suite');
+  run('python3 -m unittest discover -s tests -v', '3/4 Running Python rules, analytics, and PDF tests');
   run('node scripts/build.mjs', '4/4 Building production Cloudflare Pages bundle (dist/)');
 
   if (dryRun) {
