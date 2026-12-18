@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+client_secret.json
+rclone.conf
+.DS_Store
