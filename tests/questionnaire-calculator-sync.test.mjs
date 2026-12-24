@@ -58,15 +58,15 @@ test('questionnaire state maps to identical calculator results across all 6 CT p
   const directEitc = directCalc.programs.find((p) => p.key === 'eitc');
   assert.equal(eitcRow.calcResult.annual_value, directEitc.annual_value);
 
-  // Verify analytics payload strips PII
+  // The summary a visitor can share carries only rounded, non-identifying values
   const payload = buildAnalyticsPayload({
     profile: { ...profile, applicant_name: 'Private Name', town: 'Hartford' },
     comparison: compareScenarios(profile, 54000),
     source: 'questionnaire',
   });
-  assert.equal(payload.input.applicant_name, '');
-  assert.equal(payload.input.town, '');
-  assert.equal(payload.source, 'questionnaire');
+  assert.equal(payload.summary.source, 'questionnaire');
+  assert.equal(payload.summary.current_income, 38000);
+  assert.doesNotMatch(JSON.stringify(payload), /Private Name|Hartford|1550|pregnan|disab|married/i);
 });
 
 test('refreshed Oct 1, 2026 CT SNAP utility allowances are active (SUA $1,010 / LUA $445 / TUA $37)', () => {

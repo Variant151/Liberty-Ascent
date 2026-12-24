@@ -34,7 +34,7 @@ The questionnaire is the main action on the homepage. Every length starts with t
 - `benefits/progress.mjs` handles the optional saved copy.
 - `benefits/wizard.mjs` renders everything.
 
-Answers stay in browser memory by default. **Save my place** is off until someone turns it on; it keeps a copy in that browser for 14 days, and turning it off, starting over or using Clear and exit deletes it. A visitor can print or download a results summary, or carry household details into the calculator. The questionnaire asks for no names, addresses or case numbers.
+Answers stay in browser memory by default. **Save my place** is off until someone turns it on; it keeps a copy in that browser for 14 days, and turning it off, starting over or using Clear and exit deletes it. A visitor can print or download a results summary, or carry household details into the calculator. The questionnaire asks for no names, addresses or case numbers. Sharing a rounded summary for analytics is optional and off by default. See [CALCULATOR_ANALYTICS.md](docs/CALCULATOR_ANALYTICS.md).
 
 Run `node scripts/build.mjs` to package the stable site with the questionnaire schema and first-party module in `dist/specs/`. Run `node --test tests/*.test.mjs` for unit and build checks. Serve `dist/` on port 8765 and run `node tests/benefits-browser.cjs` with Playwright and Chromium installed, or set `CHROMIUM_BIN` and `ASSESSMENT_TEST_ORIGIN` for a different setup. The existing Pages build command and output directory apply. No D1 migration or new binding is needed. In an authorized Pages release, check the response headers on both `/benefits` and `/benefits.html` and rerun the browser smoke test.
 

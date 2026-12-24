@@ -632,6 +632,10 @@
   color: var(--ink-soft);
 }
 
+.analytics-consent-slot {
+  margin-top: 1rem;
+}
+
 .resume-card, .deeper-card {
   display: flex;
   flex-wrap: wrap;
