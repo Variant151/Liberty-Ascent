@@ -4,12 +4,14 @@ import os
 import unittest
 
 from backend.ct_rules import (
+    MAX_ADULTS,
     HouseholdProfile,
     build_agency_talking_points,
     compare_scenarios,
     evaluate_household,
     get_ct_smi,
     get_fpl_2026,
+    map_screener_to_profile,
     sweep_cliff_curve,
 )
 
@@ -20,6 +22,22 @@ class TestCTRules2026(unittest.TestCase):
         self.assertEqual(get_fpl_2026(3), 27320)
         self.assertEqual(get_fpl_2026(4), 33000)
         self.assertEqual(get_fpl_2026(9), 55720 + 5680)
+
+    def test_every_adult_counts(self):
+        # Same household and amounts as the JavaScript parity test.
+        people = [{"age": "adult"}, {"age": "adult"}, {"age": "65plus"}]
+        profile = map_screener_to_profile({"people": people, "answers": {
+            "incomeAmount": {"amount": 3000, "frequency": "monthly"}, "housingCost": 1500,
+        }})
+        result = evaluate_household(profile)
+        self.assertEqual(profile.household_size, 3)
+        self.assertEqual(profile.annual_gross_income, 36000)
+        self.assertEqual(profile.monthly_rent_mortgage, 1500)
+        self.assertEqual({pr.key: pr.annual_value for pr in result.programs}, {
+            "husky_health": 16200, "snap": 6936, "care4kids": 0, "ceap": 555, "wic": 0, "eitc": 0,
+        })
+        crowd = map_screener_to_profile({"people": [{"age": "adult"}] * 12, "answers": {}})
+        self.assertEqual(crowd.adults, MAX_ADULTS)
 
     def test_ct_smi_2026_table(self):
         self.assertEqual(get_ct_smi(1, 60), 48714)

@@ -84,7 +84,7 @@ test('summaries from varied households pass the same limits the browser rounds t
   for (const profile of [
     { annual_gross_income: 0 },
     { annual_gross_income: 499999.99, adults: 2, married_filing_jointly: true },
-    { annual_gross_income: 1, children_teen: 6, children_school_age: 6, children_preschool: 6, children_infant_toddler: 6, adults: 2 },
+    { annual_gross_income: 1, children_teen: 6, children_school_age: 6, children_preschool: 6, children_infant_toddler: 6, adults: 8 },
     { annual_gross_income: 19500, elderly_or_disabled: true, pregnant: true },
   ]) {
     for (const proposed of [0, 2, 38124, 500000]) {
