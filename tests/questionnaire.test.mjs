@@ -12,6 +12,7 @@ import { skipped, unknown, valid } from '../benefits/validation.mjs';
 import { firstPage, locate, nextPage, pageEntries, units } from '../benefits/flow.mjs';
 import { headline, summarize } from '../benefits/summary.mjs';
 import { restore, serialize } from '../benefits/progress.mjs';
+import { maxAdults } from '../benefits/ct-rules-engine.mjs';
 import { evaluateQuestionnaireState, questionnaireStateToProfile } from '../benefits/profile-bridge.mjs';
 
 const schema = JSON.parse(readFileSync(new URL('../specs/questionnaire.json', import.meta.url)));
@@ -256,4 +257,19 @@ test('a saved place round-trips, expires, and drops anything invalid', () => {
   assert.equal(restore(JSON.stringify(changed), schema, now).state.answers.food, undefined);
   assert.equal(restore(JSON.stringify(changed), schema, now).state.people[0].age, undefined);
   for (const bad of ['', 'null', '{}', '{"version":1}']) assert.equal(restore(bad, schema, now), undefined);
+});
+
+test('every adult counts toward household size and limits', () => {
+  // Same household and amounts as test_every_adult_counts in tests/test_ct_rules.py.
+  const people = [{ age: 'adult' }, { age: 'adult' }, { age: '65plus' }];
+  const answers = { region: 'hartford', incomeAmount: { amount: 3000, frequency: 'monthly' }, housingCost: 1500 };
+  const { calculation } = evaluateQuestionnaireState({ answers, people });
+  assert.equal(calculation.household_size, 3);
+  assert.deepEqual(Object.fromEntries(calculation.programs.map(program => [program.key, program.annual_value])), {
+    husky_health: 16200, snap: 6936, care4kids: 0, ceap: 555, wic: 0, eitc: 0,
+  });
+  const { profile } = questionnaireStateToProfile({ answers, people: Array(12).fill({ age: 'adult' }) });
+  assert.equal(profile.adults, maxAdults);
+  const calculator = readFileSync(new URL('../calculator.html', import.meta.url), 'utf8');
+  assert.match(calculator, new RegExp(`<option value="${maxAdults}">${maxAdults} or more Adults</option></select>`));
 });

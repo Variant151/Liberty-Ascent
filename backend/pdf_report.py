@@ -692,7 +692,7 @@ def render_report_html(
     <div class="sum-strip">
       <div class="sum-card">
         <div class="card-kicker">Household Profile</div>
-        <div class="kv"><span>Household Composition</span><strong>Size {profile.household_size} ({profile.adults} adult, {html.escape(kids_desc)})</strong></div>
+        <div class="kv"><span>Household Composition</span><strong>Size {profile.household_size} ({profile.adults} adult{'' if profile.adults == 1 else 's'}, {html.escape(kids_desc)})</strong></div>
         <div class="kv"><span>Tax Filing Status</span><strong>{filing_desc}</strong></div>
         <div class="kv"><span>Housing &amp; Utilities</span><strong>${profile.monthly_rent_mortgage:,.0f}/mo &bull; {util_desc}</strong></div>
         <div class="kv"><span>Childcare Status</span><strong>{c4k_desc}</strong></div>

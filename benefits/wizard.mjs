@@ -792,7 +792,7 @@ function renderHeadline(summary) {
     box.append(button('Add income', () => go('money'), 'light'));
   }
   if (summary.adults > 2) {
-    box.append(element('p', 'This estimate counts two adults. With more adults in your home, amounts and limits may be different.', 'headline-note'));
+    box.append(element('p', 'This estimate treats everyone in your home as one household. Some programs count grown relatives or roommates separately, so ask when you apply.', 'headline-note'));
   }
   wizard.append(box);
 }

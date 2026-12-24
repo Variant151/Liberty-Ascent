@@ -138,11 +138,15 @@ OFFICIAL_SOURCES = {
 # Input & Output Data Models
 # ---------------------------------------------------------------------------
 
+# Matches maxAdults in benefits/ct-rules-engine.mjs
+MAX_ADULTS = 8
+
+
 @dataclass
 class HouseholdProfile:
     """User inputs describing a Connecticut household and income scenario."""
     annual_gross_income: float = 38000.0
-    adults: int = 1                               # 1 or 2 adults (19-64)
+    adults: int = 1                               # 1 to MAX_ADULTS
     married_filing_jointly: bool = False
     children_infant_toddler: int = 1              # Ages 0-2 (WIC + Care 4 Kids infant rate + HUSKY child)
     children_preschool: int = 0                   # Ages 3-4 (WIC + Care 4 Kids preschool rate + HUSKY child)
@@ -1082,13 +1086,19 @@ def map_screener_to_profile(payload: Dict[str, Any]) -> HouseholdProfile:
                 if amt > 0 and mult:
                     total_annual_income += amt * mult
 
+    household_income = answers.get("incomeAmount")
+    if total_annual_income == 0 and answers.get("quickIncome") != "none" and isinstance(household_income, dict):
+        total_annual_income = float(household_income.get("amount") or 0) * period_mult.get(household_income.get("frequency"), 0)
     if total_annual_income == 0 and answers.get("quickIncome") in quick_midpoints:
         total_annual_income = float(quick_midpoints[answers["quickIncome"]])
     elif total_annual_income == 0 and answers.get("T007"):
         total_annual_income = float(answers["T007"])
 
     rent = float(answers.get("X001") or 0) + float(answers.get("X002") or 0)
-    if rent == 0 and (answers.get("residence") in {"rent", "own"} or answers.get("expenses") == "yes"):
+    housing_cost = answers.get("housingCost")
+    if rent == 0 and isinstance(housing_cost, (int, float)):
+        rent = float(housing_cost)
+    elif rent == 0 and (answers.get("residence") in {"rent", "own"} or answers.get("expenses") == "yes"):
         rent = 1400.0
     utility = "heat_in_rent" if (answers.get("U002") == "yes" or answers.get("U003") == "no") else "heat_cool"
     uses_childcare = answers.get("care") == "yes" or answers.get("T010") == "yes" or any(p.get("C009") == "yes" for p in people)
@@ -1096,7 +1106,7 @@ def map_screener_to_profile(payload: Dict[str, Any]) -> HouseholdProfile:
 
     return HouseholdProfile(
         annual_gross_income=total_annual_income,
-        adults=max(1, min(2, adults or 1)),
+        adults=max(1, min(MAX_ADULTS, adults)),
         married_filing_jointly=(answers.get("T003") in {"married_joint", "mfj"} or (has_spouse and adults >= 2)),
         children_infant_toddler=infant_toddler,
         children_preschool=preschool,

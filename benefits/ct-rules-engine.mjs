@@ -36,10 +36,13 @@ export const DEFAULT_PROFILE = Object.freeze({
   include_talking_points_page: true,
 });
 
+/** Matches the calculator's Adults list, backend/api.py and the analytics size limit. */
+export const maxAdults = 8;
+
 export function normalizeProfile(raw = {}) {
   const p = { ...DEFAULT_PROFILE, ...raw };
   p.annual_gross_income = Math.max(0, Number(p.annual_gross_income) || 0);
-  p.adults = Math.max(1, Math.min(2, Math.round(Number(p.adults) || 1)));
+  p.adults = Math.max(1, Math.min(maxAdults, Math.round(Number(p.adults) || 1)));
   p.married_filing_jointly = Boolean(p.married_filing_jointly) && p.adults >= 2;
   p.children_infant_toddler = Math.max(0, Math.round(Number(p.children_infant_toddler) || 0));
   p.children_preschool = Math.max(0, Math.round(Number(p.children_preschool) || 0));

@@ -228,7 +228,7 @@ export function questionnaireStateToProfile(state) {
 
   const profile = normalizeProfile({
     annual_gross_income: totalAnnualIncome,
-    adults: Math.max(1, Math.min(2, adults || 1)),
+    adults: Math.max(1, adults),
     married_filing_jointly: marriedFilingJointly,
     children_infant_toddler: infantToddler,
     children_preschool: preschool,

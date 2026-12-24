@@ -619,7 +619,8 @@ function renderOfficialSummaryPage(doc, { profile, comparison, checklist, single
   if (profile.children_teen) kidsParts.push(`${profile.children_teen} teen`);
   const totalKids = profile.children_infant_toddler + profile.children_preschool + profile.children_school_age + profile.children_teen;
   const kidsDesc = kidsParts.length ? kidsParts.join(', ') : '0 children';
-  const compStr = `Size ${cur.household_size} (${profile.adults} adult, ${kidsDesc})`;
+  const adultsDesc = `${profile.adults} adult${profile.adults === 1 ? '' : 's'}`;
+  const compStr = `Size ${cur.household_size} (${adultsDesc}, ${kidsDesc})`;
   const filingDesc = profile.married_filing_jointly ? 'Married Filing Jointly' : (totalKids > 0 ? 'Head of Household' : 'Single');
   const utilDesc = UTILITY_SHORT[profile.utility_type] || 'Standard';
   const c4kDesc = profile.care4kids_enrolled
@@ -629,7 +630,7 @@ function renderOfficialSummaryPage(doc, { profile, comparison, checklist, single
   const cardW = (CONTENT_W - 10) / 2;
   const cardH = 88;
   drawKeyValueCard(page, MARGIN, y, cardW, cardH, 'Household Profile', [
-    { label: 'Composition', value: compStr.length <= 36 ? compStr : `Size ${cur.household_size} (${profile.adults} adult, ${totalKids} children)` },
+    { label: 'Composition', value: compStr.length <= 36 ? compStr : `Size ${cur.household_size} (${adultsDesc}, ${totalKids} children)` },
     { label: 'Tax Filing', value: filingDesc },
     { label: 'Housing / Util.', value: `${fmtUsd(profile.monthly_rent_mortgage)}/mo | ${utilDesc.split(' (')[0]}` },
     { label: 'Childcare', value: c4kDesc },

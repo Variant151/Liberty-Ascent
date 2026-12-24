@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.ct_rules import (
+    MAX_ADULTS,
     HouseholdProfile,
     build_agency_talking_points,
     compare_scenarios,
@@ -45,7 +46,7 @@ app.add_middleware(
 class HouseholdInputSchema(BaseModel):
     annual_gross_income: float = Field(38000.0, ge=0, le=500000)
     proposed_income: Optional[float] = Field(None, ge=0, le=500000)
-    adults: int = Field(1, ge=1, le=2)
+    adults: int = Field(1, ge=1, le=MAX_ADULTS)
     married_filing_jointly: bool = False
     children_infant_toddler: int = Field(1, ge=0, le=6)
     children_preschool: int = Field(0, ge=0, le=6)

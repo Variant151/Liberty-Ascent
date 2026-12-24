@@ -21,7 +21,7 @@ const FIELDS = {
   assessment_mode: (value) => MODES.includes(value),
   policy_year: (value) => typeof value === 'string' && /^\d{4}-\d{4}$/.test(value),
   ct_region: (value) => REGIONS.includes(value),
-  household_size: wholeStep(1, 26, 1),
+  household_size: wholeStep(1, 32, 1),
   // Rounded in the browser. Finer amounts are refused so exact figures cannot be stored.
   current_income: wholeStep(0, 10_000_000, 1000),
   proposed_income: wholeStep(0, 10_000_000, 1000),
