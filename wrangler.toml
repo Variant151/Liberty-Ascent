@@ -5,6 +5,8 @@ pages_build_output_dir = "./dist"
 [vars]
 BETA_ENABLED = "true"
 BETA_HOSTNAME = "libertyascent.org,www.libertyascent.org,libertyascent.dev,www.libertyascent.dev"
+# Only these addresses use the main databases. Everything else uses the beta ones.
+MAIN_SITE_HOSTNAME = "libertyascent.org,www.libertyascent.org"
 
 # Primary Liberty Ascent site analytics & encrypted case vault D1 database
 [[d1_databases]]
@@ -20,4 +22,18 @@ migrations_dir = "migrations"
 binding = "CALC_ANALYTICS_DB"
 database_name = "liberty-ascent-calculator-analytics"
 database_id = "7a92b9a4-5746-4833-b52c-9e56665edede"
+migrations_dir = "migrations-calculator"
+
+# The same two databases for the beta site and previews, kept apart from real visits
+# (see functions/_shared/site-databases.js)
+[[d1_databases]]
+binding = "BETA_COUNTS_DB"
+database_name = "liberty-ascent-beta-analytics"
+database_id = "fae5a20b-b098-4ca7-9895-f203037c0453"
+migrations_dir = "migrations"
+
+[[d1_databases]]
+binding = "BETA_CALC_ANALYTICS_DB"
+database_name = "liberty-ascent-beta-calculator-analytics"
+database_id = "da24c493-9032-472e-88a8-bd5bfc3202a2"
 migrations_dir = "migrations-calculator"
