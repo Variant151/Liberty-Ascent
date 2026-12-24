@@ -9,6 +9,10 @@ import { reportRows, reportText } from '../benefits/reporting.mjs';
 import { monthlyIncome } from '../benefits/household.mjs';
 import { urgentReferrals } from '../benefits/urgent.mjs';
 import { skipped, unknown, valid } from '../benefits/validation.mjs';
+import { firstPage, locate, nextPage, pageEntries, units } from '../benefits/flow.mjs';
+import { headline, summarize } from '../benefits/summary.mjs';
+import { restore, serialize } from '../benefits/progress.mjs';
+import { evaluateQuestionnaireState, questionnaireStateToProfile } from '../benefits/profile-bridge.mjs';
 
 const schema = JSON.parse(readFileSync(new URL('../specs/questionnaire.json', import.meta.url)));
 const bank = readFileSync(new URL('../docs/MASTER_QUESTIONNAIRE.md', import.meta.url), 'utf8');
@@ -154,4 +158,102 @@ test('urgent help appears from a draft answer without committing the answer', ()
   const fuel = steps(utilities).find(item => item.key === 'U017');
   assert.ok(fuel);
   assert.ok(urgentReferrals(utilities, fuel, 'yes').some(item => item.label.includes('utility')));
+});
+
+const walk = state => {
+  const pages = [];
+  let key = firstPage(state);
+  while (key !== 'review') {
+    assert.ok(pages.length < 400, 'the page order ends');
+    const { unit, anchor } = locate(state, key);
+    const shown = anchor === undefined ? [] : pageEntries(unit, anchor).map(entry => entry.key);
+    pages.push({ key, unit, shown });
+    key = nextPage(state, key, shown);
+  }
+  return pages;
+};
+
+test('a town unlocks the same questions as a statewide answer in every mode', () => {
+  for (const mode of ['quick', 'full', 'deep']) {
+    const all = schema.topics.map(topic => topic.id);
+    const count = region => steps({ ...fixture(mode, ...all), answers: { region } }).length;
+    assert.equal(count('hartford'), count('ct'), mode);
+  }
+  const state = { ...fixture('full', 'income'), answers: { region: 'new-haven' } };
+  state.records.incomeSource = [{ person: 0, answers: {} }];
+  assert.ok(recordEntries(state, 'incomeSource', 0).length > 0);
+  state.answers.urgent = 'food';
+  assert.match(urgentReferrals(state)[0].url, /ctfoodshare/);
+});
+
+test('the quick path is five pages, and paging shows every active question once', () => {
+  const quick = { ...fixture('quick'), answers: { region: 'hartford' } };
+  assert.deepEqual(walk(quick).map(page => page.key), ['urgent', 'region', 'needs', 'members', 'money']);
+  const deep = { ...fixture('deep', ...schema.topics.map(topic => topic.id)), answers: { region: 'hartford', food: 'yes', coverage: 'yes' } };
+  deep.people = [{ age: 'adult' }, { age: 'under5' }];
+  const pages = walk(deep);
+  const shown = pages.flatMap(page => page.shown);
+  assert.equal(new Set(shown).size, shown.length);
+  const expected = units(deep).filter(unit => pages.some(page => page.unit.key === unit.key && page.shown.length))
+    .flatMap(unit => unit.entries.map(entry => entry.key));
+  assert.deepEqual(new Set(shown), new Set(expected));
+  assert.ok(pages.every(page => page.shown.length <= 5));
+  const reached = new Set(units(deep).flatMap(unit => [unit.key, ...unit.entries.map(entry => entry.key)]));
+  for (const { key } of steps(deep)) assert.ok(reached.has(key) || ['start', 'review', 'results'].includes(key), key);
+});
+
+test('a follow-up question joins the page that prompted it', () => {
+  const state = { ...fixture('deep', 'residency'), answers: { region: 'hartford' } };
+  const before = locate(state, '0:R006');
+  const shown = new Set(pageEntries(before.unit, before.anchor).map(entry => entry.key));
+  assert.ok(!shown.has('0:R001'));
+  state.people[0].R006 = 'yes';
+  const { unit, anchor } = locate(state, '0:R006');
+  assert.ok(pageEntries(unit, anchor, { shown }).some(entry => entry.key === '0:R001'));
+});
+
+test('core income and housing answers feed the estimate', () => {
+  const profile = (answers, people = [{ age: 'adult' }]) => questionnaireStateToProfile({ answers: { region: 'hartford', ...answers }, people }).profile;
+  assert.equal(profile({ quickIncome: '25k_38k', housingCost: 1200 }).monthly_rent_mortgage, 1200);
+  assert.equal(profile({ quickIncome: '25k_38k', housingCost: 1200, X001: 900 }).monthly_rent_mortgage, 900);
+  assert.equal(profile({ quickIncome: '25k_38k', incomeAmount: { amount: 2500, frequency: 'monthly' } }).annual_gross_income, 30000);
+  const none = evaluateQuestionnaireState({ answers: { region: 'hartford', quickIncome: 'none' }, people: [{ age: 'adult' }] });
+  assert.equal(none.meta.income_reported, true);
+  assert.equal(none.profile.annual_gross_income, 0);
+  const couple = [{ age: 'adult', income: [{ source: 'wages', amount: 1000, frequency: 'monthly' }] }, { age: 'adult' }];
+  assert.equal(profile({ quickIncome: '38k_55k' }, couple).annual_gross_income, 46000);
+  couple[1].income = 'none';
+  assert.equal(profile({ quickIncome: '38k_55k' }, couple).annual_gross_income, 12000);
+});
+
+test('results separate likely matches from programs that need more information', () => {
+  const state = { ...fixture('quick'), answers: { region: 'hartford', food: 'yes' }, people: [{ age: 'adult' }, { age: 'under5' }] };
+  const before = summarize(state);
+  assert.equal(headline(before), undefined);
+  assert.ok(before.groups.explore.some(row => row.id === 'snap'));
+  state.answers.quickIncome = '15k_25k';
+  const after = summarize(state);
+  assert.ok(after.groups.matches.some(row => row.id === 'snap'));
+  assert.match(headline(after).amount, /^About \$[\d,]+ a month/);
+  assert.equal(after.groups.matches.find(row => row.id === 'husky').value.amount, 'Health coverage');
+  state.answers.quickIncome = 'over100k';
+  assert.ok(!summarize(state).groups.matches.some(row => row.id === 'snap'));
+});
+
+test('a saved place round-trips, expires, and drops anything invalid', () => {
+  const state = { ...fixture('full', 'income'), answers: { region: 'hartford', food: 'yes' } };
+  state.people = [{ age: 'adult' }];
+  state.records.incomeSource = [{ person: 0, answers: { IS002: { amount: 100, frequency: 'weekly' } } }];
+  const now = Date.now();
+  const text = serialize(state, 'money', now);
+  const restored = restore(text, schema, now);
+  assert.equal(restored.page, 'money');
+  assert.deepEqual(activeState(restored.state), activeState(state));
+  assert.equal(restore(text, schema, now + 15 * 24 * 60 * 60 * 1000), undefined);
+  const changed = JSON.parse(text);
+  changed.answers.food = 'maybe';
+  changed.people[0].age = 7;
+  assert.equal(restore(JSON.stringify(changed), schema, now).state.answers.food, undefined);
+  assert.equal(restore(JSON.stringify(changed), schema, now).state.people[0].age, undefined);
+  for (const bad of ['', 'null', '{}', '{"version":1}']) assert.equal(restore(bad, schema, now), undefined);
 });

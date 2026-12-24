@@ -27,9 +27,14 @@ The optional interest poll sends one fixed category only after a visitor chooses
 
 ## Level 1 benefits discovery
 
-Open **Discover benefits I may qualify for** from the homepage. Quick mode covers immediate needs and basic household information. Full mode adds optional topic sections. Deep mode shows more detailed follow-ups within the selected topics. Visitors can skip individual questions, review answers, and enter anonymous household members, income sources, existing benefits, and vehicles when relevant. Results provide referrals, agency checklists, and limited source-reviewed screening. See the [questionnaire and eligibility mapping](docs/ELIGIBILITY_MAPPING.md) for coverage and policy sources.
+The questionnaire is the main action on the homepage. Every length starts with the same five steps: urgent needs, town, what would help, household members, and income and housing costs. Quick stops there and shows results. Full and Deep continue into the topics someone chooses, up to five questions per page, and results stay available throughout. A running summary beside the questions updates with each answer. See the [questionnaire and eligibility mapping](docs/ELIGIBILITY_MAPPING.md) for coverage and policy sources.
 
-Answers and results stay in browser memory. Reset or exit clears the assessment. A visitor can explicitly print or download a results summary. The assessment collects no direct identifiers. Sharing a rounded summary for analytics is optional and off by default. See [CALCULATOR_ANALYTICS.md](docs/CALCULATOR_ANALYTICS.md).
+- `benefits/state.mjs` decides which questions apply; `benefits/flow.mjs` arranges them into pages.
+- `benefits/summary.mjs` groups results and formats estimates from the shared rules engine.
+- `benefits/progress.mjs` handles the optional saved copy.
+- `benefits/wizard.mjs` renders everything.
+
+Answers stay in browser memory by default. **Save my place** is off until someone turns it on; it keeps a copy in that browser for 14 days, and turning it off, starting over or using Clear and exit deletes it. A visitor can print or download a results summary, or carry household details into the calculator. The questionnaire asks for no names, addresses or case numbers. Sharing a rounded summary for analytics is optional and off by default. See [CALCULATOR_ANALYTICS.md](docs/CALCULATOR_ANALYTICS.md).
 
 Run `node scripts/build.mjs` to package the stable site with the questionnaire schema and first-party module in `dist/specs/`. Run `node --test tests/*.test.mjs` for unit and build checks. Serve `dist/` on port 8765 and run `node tests/benefits-browser.cjs` with Playwright and Chromium installed, or set `CHROMIUM_BIN` and `ASSESSMENT_TEST_ORIGIN` for a different setup. The existing Pages build command and output directory apply. No D1 migration or new binding is needed. In an authorized Pages release, check the response headers on both `/benefits` and `/benefits.html` and rerun the browser smoke test.
 

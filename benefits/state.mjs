@@ -2,7 +2,11 @@ import { isConnecticutLocation } from './ct-towns.mjs';
 import { active, questions } from './questionnaire.mjs';
 import { frequencies, known, valid } from './validation.mjs';
 
-const recordScopes = ['incomeSource', 'benefit', 'vehicle'];
+// Stands in for a town when someone would rather not name theirs. Statewide
+// rules still apply; only regional child care rates fall back to a default.
+export const statewide = 'ct';
+
+export const recordScopes = ['incomeSource', 'benefit', 'vehicle'];
 
 export const initialState = schema => ({
   mode: 'quick',
@@ -103,7 +107,7 @@ function ageGroup(state, person) {
 
 function masterActive(state, entry, lookup, visiting = new Set()) {
   const { question, index, recordIndex } = entry;
-  if (visiting.has(entry.key) || state.answers.region !== 'ct' ||
+  if (visiting.has(entry.key) || !isConnecticutLocation(state.answers.region) ||
       levels[state.mode] < levels[question.mode] ||
       (question.topic && !state.topics.includes(question.topic))) return false;
   if (question.scope === 'person') {
@@ -129,7 +133,7 @@ function availableRecords(state, record) {
 export function recordEntries(state, scope, recordIndex) {
   const record = state.schema?.repeatables.find(item => item.scope === scope && recordScopes.includes(scope));
   const row = state.records[scope]?.[recordIndex];
-  if (state.answers.region !== 'ct' || !record || !row || !availableRecords(state, record)) return [];
+  if (!isConnecticutLocation(state.answers.region) || !record || !row || !availableRecords(state, record)) return [];
   const lookup = masterLookup(state.schema);
   return record.fields.map(field => typeof field === 'string' ? lookup.get(field) : field)
     .map(question => makeEntry(question, row.person, recordIndex))
@@ -141,7 +145,9 @@ export function steps(state) {
   const region = state.schema && masterLookup(state.schema).get('P001');
   const household = entries(state, 'household').filter(({ question }) =>
     state.schema ? !question.detailed : question.id !== 'assets')
-    .map(entry => entry.key === 'region' && region ? makeEntry({ ...region, id: 'region' }) : entry);
+    .map(entry => entry.key === 'region' && region ? makeEntry({
+      ...region, id: 'region', options: { ...region.options, [statewide]: 'Connecticut (town not shared)' },
+    }) : entry);
   const basics = household.filter(({ key }) => ct || ['urgent', 'region', 'notice'].includes(key));
   const people = state.people.flatMap((_, index) => entries(state, 'person', index))
     .filter(({ question }) => {
