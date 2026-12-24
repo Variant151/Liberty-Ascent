@@ -65,6 +65,12 @@ class HouseholdInputSchema(BaseModel):
     town: str = ""
     target_agency: str = "all"
     include_talking_points_page: bool = True
+    food_apart_adults: int = Field(0, ge=0, lt=MAX_ADULTS)
+    food_apart_income: float = Field(0.0, ge=0, le=500000)
+    food_elderly_or_disabled: Optional[bool] = None
+    tax_apart_adults: int = Field(0, ge=0, lt=MAX_ADULTS)
+    tax_apart_income: float = Field(0.0, ge=0, le=500000)
+    tax_pregnant: Optional[bool] = None
     session_id: Optional[str] = None
     source: str = "calculator"
 
@@ -90,6 +96,12 @@ def _to_profile(payload: HouseholdInputSchema) -> HouseholdProfile:
         town=payload.town,
         target_agency=payload.target_agency,
         include_talking_points_page=payload.include_talking_points_page,
+        food_apart_adults=payload.food_apart_adults,
+        food_apart_income=payload.food_apart_income,
+        food_elderly_or_disabled=payload.food_elderly_or_disabled,
+        tax_apart_adults=payload.tax_apart_adults,
+        tax_apart_income=payload.tax_apart_income,
+        tax_pregnant=payload.tax_pregnant,
     )
 
 

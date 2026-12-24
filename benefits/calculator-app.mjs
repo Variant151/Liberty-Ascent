@@ -84,8 +84,18 @@ function openToolkit() {
   window.location.href = 'toolkit.html?from=calculator';
 }
 
+// Adults the screener said programs count separately. The form has no fields for them.
+let apart = {};
+const APART_FIELDS = ['food_apart_adults', 'food_apart_income', 'food_elderly_or_disabled', 'tax_apart_adults', 'tax_apart_income', 'tax_pregnant'];
+
+function setApart(profile = {}) {
+  apart = Object.fromEntries(APART_FIELDS.filter((field) => field in profile).map((field) => [field, profile[field]]));
+  $('handoff-apart').hidden = !(apart.food_apart_adults || apart.tax_apart_adults);
+}
+
 function readInputs() {
   const profile = normalizeProfile({
+    ...apart,
     annual_gross_income: Number($('in-current-income-num').value) || 0,
     adults: Number($('in-adults').value) || 1,
     married_filing_jointly: $('in-mfj').checked,
@@ -294,6 +304,7 @@ function init() {
   const handoff = loadCalculatorHandoff();
   if (handoff) {
     activeScenarioLabel = 'Screener Handoff Profile';
+    setApart(handoff);
     writeInputs(handoff, Math.min(130000, Math.round(handoff.annual_gross_income + 12000)));
     $('handoff-banner').hidden = false;
     document.querySelectorAll('.preset-chip').forEach((b) => b.classList.remove('active'));
@@ -312,6 +323,8 @@ function init() {
   $('in-proposed-income').addEventListener('input', (e) => { $('in-proposed-income-num').value = e.target.value; onVisitorInput(); });
   $('in-proposed-income-num').addEventListener('input', (e) => { $('in-proposed-income').value = Math.min(130000, Number(e.target.value) || 0); onVisitorInput(); });
 
+  // The screener's split no longer fits once the household itself changes.
+  for (const id of ['in-adults', 'in-pregnant', 'in-elderly']) $(id).addEventListener('change', () => setApart());
   for (const id of ['in-adults', 'in-town', 'in-infant', 'in-preschool', 'in-school', 'in-teen', 'in-rent', 'in-utility', 'in-mfj', 'in-pregnant', 'in-elderly', 'in-childcare', 'in-c4k-enrolled', 'in-health-net', 'in-agency-filter']) {
     $(id).addEventListener('change', onVisitorInput);
     $(id).addEventListener('input', onVisitorInput);
@@ -323,6 +336,7 @@ function init() {
       if (!preset) return;
       activeScenarioLabel = preset.label;
       ownFields.clear();
+      setApart();
       resetAnalyticsRun();
       recordAnalyticsEvent({ source: 'calculator', eventType: 'calculator_preset_used', assessmentMode: 'calculator', ctRegion: preset.region });
       document.querySelectorAll('.preset-chip').forEach((b) => b.classList.toggle('active', b === btn));

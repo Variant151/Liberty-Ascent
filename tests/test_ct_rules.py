@@ -39,6 +39,21 @@ class TestCTRules2026(unittest.TestCase):
         crowd = map_screener_to_profile({"people": [{"age": "adult"}] * 12, "answers": {}})
         self.assertEqual(crowd.adults, MAX_ADULTS)
 
+    def test_roommate_counts_separately(self):
+        # Same household and amounts as the JavaScript parity test.
+        roommate = {"age": "adult", "relationship": "unrelated", "meals": "no", "tax": "no",
+                    "ownIncome": {"amount": 2500, "frequency": "monthly"}}
+        answers = {"incomeAmount": {"amount": 48000, "frequency": "yearly"}, "housingCost": 900}
+        profile = map_screener_to_profile({"people": [{"age": "adult"}, roommate], "answers": answers})
+        result = evaluate_household(profile)
+        self.assertEqual({pr.key: pr.annual_value for pr in result.programs}, {
+            "husky_health": 5400, "snap": 2892, "care4kids": 0, "ceap": 355, "wic": 0, "eitc": 164.93,
+        })
+        self.assertEqual(result.estimated_taxes_annual, 6018.5)
+        young = map_screener_to_profile({"answers": answers, "people": [
+            {"age": "adult"}, {**roommate, "relationship": "child", "P005": 20}]})
+        self.assertEqual((young.food_apart_adults, young.tax_apart_adults), (0, 1))
+
     def test_ct_smi_2026_table(self):
         self.assertEqual(get_ct_smi(1, 60), 48714)
         self.assertEqual(get_ct_smi(3, 60), 78692)

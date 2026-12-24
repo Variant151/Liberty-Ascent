@@ -16,7 +16,7 @@ official 2026-2027 Federal and Connecticut state guidelines:
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Dict, List, Literal, Optional
 
 # ---------------------------------------------------------------------------
@@ -164,6 +164,41 @@ class HouseholdProfile:
     town: str = ""                                # Optional CT town/city for personalized agency PDF
     target_agency: str = "all"                    # all | dss | access_health | care4kids | ceap | wic
     include_talking_points_page: bool = True      # Add Page 2: Personalized Agency Questions & Talking Points
+    # Adults at home whom SNAP (food_) or health coverage and tax credits (tax_) count separately.
+    # None means the household-wide answer applies.
+    food_apart_adults: int = 0
+    food_apart_income: float = 0.0
+    food_elderly_or_disabled: Optional[bool] = None
+    tax_apart_adults: int = 0
+    tax_apart_income: float = 0.0
+    tax_pregnant: Optional[bool] = None
+
+    def __post_init__(self) -> None:
+        for unit in ("food", "tax"):
+            count = max(0, min(self.adults - 1, getattr(self, f"{unit}_apart_adults")))
+            setattr(self, f"{unit}_apart_adults", count)
+            setattr(self, f"{unit}_apart_income", max(0.0, getattr(self, f"{unit}_apart_income")) if count else 0.0)
+
+    def _unit(self, **changes: Any) -> "HouseholdProfile":
+        return replace(self, food_apart_adults=0, food_elderly_or_disabled=None, tax_apart_adults=0, tax_pregnant=None, **changes)
+
+    @property
+    def food_unit(self) -> "HouseholdProfile":
+        """The people SNAP counts with the applicant, as a household of their own."""
+        return self._unit(
+            adults=self.adults - self.food_apart_adults,
+            annual_gross_income=max(0.0, self.annual_gross_income - self.food_apart_income),
+            elderly_or_disabled=self.elderly_or_disabled if self.food_elderly_or_disabled is None else self.food_elderly_or_disabled,
+        )
+
+    @property
+    def tax_unit(self) -> "HouseholdProfile":
+        """The people on the applicant's tax return, whom HUSKY, Covered CT and the EITC count."""
+        return self._unit(
+            adults=self.adults - self.tax_apart_adults,
+            annual_gross_income=max(0.0, self.annual_gross_income - self.tax_apart_income),
+            pregnant=self.pregnant if self.tax_pregnant is None else self.tax_pregnant,
+        )
 
     @property
     def total_children(self) -> int:
@@ -263,6 +298,7 @@ def _status_with_near_cliff(eligible: bool, income: float, limit: float, pct_ban
 # ---------------------------------------------------------------------------
 
 def calc_husky_and_covered_ct(p: HouseholdProfile) -> ProgramResult:
+    p = p.tax_unit
     size = p.husky_wic_household_size
     fpl = get_fpl_2026(size)
     pct_fpl = (p.annual_gross_income / fpl) * 100.0 if fpl > 0 else 999.0
@@ -359,6 +395,7 @@ def calc_husky_and_covered_ct(p: HouseholdProfile) -> ProgramResult:
 
 
 def calc_snap_ct(p: HouseholdProfile) -> ProgramResult:
+    p = p.food_unit
     size = p.household_size
     fpl = get_fpl_2026(size)
     gross_monthly = p.annual_gross_income / 12.0
@@ -641,6 +678,7 @@ def calc_wic_ct(p: HouseholdProfile, snap_eligible: bool, husky_eligible: bool) 
 
 
 def calc_eitc_combined(p: HouseholdProfile) -> ProgramResult:
+    p = p.tax_unit
     kids_key = min(3, p.total_children)
     params = EITC_2026[kids_key]
     max_agi = float(params["max_agi_mfj"] if p.married_filing_jointly else params["max_agi_single"])
@@ -766,25 +804,32 @@ def evaluate_household(profile: HouseholdProfile) -> CalculationResult:
         pr.annual_value for pr in [husky, snap, c4k, ceap, wic]
         if (profile.include_health_value_in_net or pr.key != "husky_health")
     )
-    taxes = estimate_payroll_and_income_taxes(profile)
+    apart = profile._unit(
+        adults=1, annual_gross_income=min(profile.annual_gross_income, profile.tax_apart_income), married_filing_jointly=False,
+        children_infant_toddler=0, children_preschool=0, children_school_age=0, children_teen=0,
+    )
+    taxes = round(estimate_payroll_and_income_taxes(profile.tax_unit) + estimate_payroll_and_income_taxes(apart), 2)
     net_resources = round(profile.annual_gross_income - taxes + benefits_ex_eitc + eitc.annual_value, 2)
 
     # Identify upcoming cliff thresholds above current income
     fpl = get_fpl_2026(profile.household_size)
     fpl_hw = get_fpl_2026(profile.husky_wic_household_size)
+    # Thresholds are in whole-home income, so add back what a program leaves out.
+    fpl_food = get_fpl_2026(profile.food_unit.household_size)
+    fpl_tax = get_fpl_2026(profile.tax_unit.husky_wic_household_size)
     smi_60 = get_ct_smi(profile.household_size, 60)
     smi_85 = get_ct_smi(profile.household_size, 85)
 
     candidate_cliffs = [
-        {"program": "HUSKY A/D Adults (138% FPL)", "threshold": round(fpl_hw * 1.38, 0), "severity": "moderate", "note": "Transitions to Covered CT (138%–175% FPL) with $0 premium."},
-        {"program": "Covered Connecticut (175% FPL)", "threshold": round(fpl_hw * 1.75, 0), "severity": "high", "note": "Adults lose $0 premium/cost-sharing coverage and shift to ACA Marketplace."},
-        {"program": "CT SNAP BBCE (200% FPL)", "threshold": round(fpl * 2.00, 0), "severity": "moderate", "note": "Hard gross-income cutoff for non-elderly/non-disabled households."},
+        {"program": "HUSKY A/D Adults (138% FPL)", "threshold": round(fpl_tax * 1.38 + profile.tax_apart_income, 0), "severity": "moderate", "note": "Transitions to Covered CT (138%–175% FPL) with $0 premium."},
+        {"program": "Covered Connecticut (175% FPL)", "threshold": round(fpl_tax * 1.75 + profile.tax_apart_income, 0), "severity": "high", "note": "Adults lose $0 premium/cost-sharing coverage and shift to ACA Marketplace."},
+        {"program": "CT SNAP BBCE (200% FPL)", "threshold": round(fpl_food * 2.00 + profile.food_apart_income, 0), "severity": "moderate", "note": "Hard gross-income cutoff for non-elderly/non-disabled households."},
     ]
     if profile.children_infant_toddler + profile.children_preschool + (1 if profile.pregnant else 0) > 0:
         candidate_cliffs.append({"program": "CT WIC (185% FPL)", "threshold": round(fpl_hw * 1.85, 0), "severity": "low", "note": "Direct income limit (adjunctive eligibility continues if on HUSKY/SNAP)."})
     if profile.total_children > 0:
-        candidate_cliffs.append({"program": "HUSKY A Children (201% FPL)", "threshold": round(fpl_hw * 2.01, 0), "severity": "low", "note": "Children transition smoothly to HUSKY B Band 1 ($0/mo)."})
-        candidate_cliffs.append({"program": "HUSKY B Band 2 Children (323% FPL)", "threshold": round(fpl_hw * 3.23, 0), "severity": "high", "note": "Children age out of HUSKY B CHIP coverage."})
+        candidate_cliffs.append({"program": "HUSKY A Children (201% FPL)", "threshold": round(fpl_tax * 2.01 + profile.tax_apart_income, 0), "severity": "low", "note": "Children transition smoothly to HUSKY B Band 1 ($0/mo)."})
+        candidate_cliffs.append({"program": "HUSKY B Band 2 Children (323% FPL)", "threshold": round(fpl_tax * 3.23 + profile.tax_apart_income, 0), "severity": "high", "note": "Children age out of HUSKY B CHIP coverage."})
     if profile.uses_childcare and (profile.children_infant_toddler + profile.children_preschool + profile.children_school_age) > 0:
         c4k_thresh = smi_85 if profile.care4kids_enrolled else smi_60
         c4k_lbl = "Care 4 Kids Exit (85% SMI)" if profile.care4kids_enrolled else "Care 4 Kids Entry (60% SMI)"
@@ -1025,6 +1070,56 @@ def build_agency_talking_points(
     }
 
 
+_ANNUAL_PERIODS = {"weekly": 52, "biweekly": 26, "semimonthly": 24, "monthly": 12, "yearly": 1, "annual": 1}
+
+
+def _is_minor(person: Dict[str, Any]) -> bool:
+    age = person.get("P005")
+    return age < 18 if isinstance(age, int) else person.get("age") in {"under5", "child", "teen"}
+
+
+def _is_elderly_or_disabled(person: Dict[str, Any]) -> bool:
+    age = person.get("P005")
+    older = age >= 60 if isinstance(age, int) else person.get("age") == "65plus"
+    return older or person.get("disability") == "yes" or person.get("D001") == "yes"
+
+
+def _is_pregnant(person: Dict[str, Any]) -> bool:
+    return person.get("pregnancy") in {"pregnant", "breastfeeding", "postpartum"} or person.get("C001") == "yes"
+
+
+def _living_apart(people: List[Dict[str, Any]], answer: str, together_under: int) -> Dict[int, float]:
+    """Yearly income of each adult counted separately, by position. Mirrors livingApart in benefits/profile-bridge.mjs."""
+    def is_young(person: Dict[str, Any]) -> bool:
+        return isinstance(person.get("P005"), int) and person["P005"] < together_under
+
+    apart = {}
+    for index, person in enumerate(people):
+        relationship = person.get("relationship")
+        if index == 0 or person.get("age") not in {"adult", "65plus"} or person.get(answer) != "no":
+            continue
+        if relationship in {None, "unknown", "skipped", "spouse"}:
+            continue
+        if relationship == "child" and is_young(person):
+            continue
+        if relationship == "parent" and (is_young(people[0]) or _is_minor(people[0])):
+            continue
+        if relationship == "partner" and any(_is_minor(other) for other in people):
+            continue
+        itemized = person.get("income")
+        own = person.get("ownIncome")
+        if itemized == "none":
+            items = []
+        elif isinstance(itemized, list) and itemized:
+            items = itemized
+        elif isinstance(own, dict):
+            items = [own]
+        else:
+            continue
+        apart[index] = sum(float(item.get("amount") or 0) * _ANNUAL_PERIODS.get(item.get("frequency"), 0) for item in items)
+    return apart
+
+
 def map_screener_to_profile(payload: Dict[str, Any]) -> HouseholdProfile:
     """
     Shared adapter converting either Liberty Ascent Screener intake answers
@@ -1046,8 +1141,9 @@ def map_screener_to_profile(payload: Dict[str, Any]) -> HouseholdProfile:
     elderly_or_disabled = False
     has_spouse = False
     total_annual_income = 0.0
+    housemate_income = 0.0
 
-    period_mult = {"weekly": 52, "biweekly": 26, "semimonthly": 24, "monthly": 12, "yearly": 1, "annual": 1}
+    period_mult = _ANNUAL_PERIODS
     quick_midpoints = {
         "under15k": 12000, "15k_25k": 20000, "25k_38k": 32000,
         "38k_55k": 46000, "55k_75k": 65000, "75k_100k": 85000, "over100k": 115000,
@@ -1085,7 +1181,12 @@ def map_screener_to_profile(payload: Dict[str, Any]) -> HouseholdProfile:
                 mult = period_mult.get(item.get("frequency"), 0)
                 if amt > 0 and mult:
                     total_annual_income += amt * mult
+        elif inc != "none" and isinstance(person.get("ownIncome"), dict):
+            own = person["ownIncome"]
+            housemate_income += float(own.get("amount") or 0) * period_mult.get(own.get("frequency"), 0)
 
+    if total_annual_income > 0:
+        total_annual_income += housemate_income
     household_income = answers.get("incomeAmount")
     if total_annual_income == 0 and answers.get("quickIncome") != "none" and isinstance(household_income, dict):
         total_annual_income = float(household_income.get("amount") or 0) * period_mult.get(household_income.get("frequency"), 0)
@@ -1093,6 +1194,8 @@ def map_screener_to_profile(payload: Dict[str, Any]) -> HouseholdProfile:
         total_annual_income = float(quick_midpoints[answers["quickIncome"]])
     elif total_annual_income == 0 and answers.get("T007"):
         total_annual_income = float(answers["T007"])
+
+    total_annual_income = max(total_annual_income, housemate_income)
 
     rent = float(answers.get("X001") or 0) + float(answers.get("X002") or 0)
     housing_cost = answers.get("housingCost")
@@ -1103,6 +1206,8 @@ def map_screener_to_profile(payload: Dict[str, Any]) -> HouseholdProfile:
     utility = "heat_in_rent" if (answers.get("U002") == "yes" or answers.get("U003") == "no") else "heat_cool"
     uses_childcare = answers.get("care") == "yes" or answers.get("T010") == "yes" or any(p.get("C009") == "yes" for p in people)
     c4k_enrolled = any(p.get("C014") == "yes" for p in people)
+    food_apart = _living_apart(people, "meals", 22)
+    tax_apart = _living_apart(people, "tax", 19)
 
     return HouseholdProfile(
         annual_gross_income=total_annual_income,
@@ -1123,5 +1228,11 @@ def map_screener_to_profile(payload: Dict[str, Any]) -> HouseholdProfile:
         town=str(payload.get("town") or answers.get("P004") or ""),
         target_agency=str(payload.get("target_agency") or "all"),
         include_talking_points_page=bool(payload.get("include_talking_points_page", True)),
+        food_apart_adults=len(food_apart),
+        food_apart_income=sum(food_apart.values()),
+        food_elderly_or_disabled=any(_is_elderly_or_disabled(p) for i, p in enumerate(people) if i not in food_apart) if food_apart else None,
+        tax_apart_adults=len(tax_apart),
+        tax_apart_income=sum(tax_apart.values()),
+        tax_pregnant=(answers.get("H013") == "yes" or any(_is_pregnant(p) for i, p in enumerate(people) if i not in tax_apart)) if tax_apart else None,
     )
 

@@ -20,6 +20,7 @@ const QUICK_INCOME_MIDPOINTS = {
  */
 
 import { monthlyIncome } from './household.mjs';
+import { isHousemate } from './questionnaire.mjs';
 import { evaluateHousehold, compareScenarios, normalizeProfile } from './ct-rules-engine.mjs';
 
 export const HANDOFF_STORAGE_KEY = 'liberty_ascent_calculator_handoff_v1';
@@ -97,6 +98,31 @@ function extractPersonAnnualIncome(person, personIndex, records) {
   return { known: false, annual: 0 };
 }
 
+const isPregnant = person => ['pregnant', 'breastfeeding', 'postpartum'].includes(person.pregnancy) || person.C001 === 'yes';
+const isMinor = person => Number.isInteger(person.P005) ? person.P005 < 18 : ['under5', 'child', 'teen'].includes(person.age);
+const isElderlyOrDisabled = person => person.disability === 'yes' || person.D001 === 'yes' ||
+  (Number.isInteger(person.P005) ? person.P005 >= 60 : person.age === '65plus');
+
+/**
+ * Adults the applicant said buy food (`meals`) or file taxes (`tax`) separately. Someone stays
+ * in the group when the rules keep them together, or when their income isn't known: leaving
+ * them out but keeping their income would understate help.
+ */
+function livingApart(people, answer, togetherUnder, records) {
+  const isYoung = person => Number.isInteger(person.P005) && person.P005 < togetherUnder;
+  return people.flatMap((person, index) => {
+    if (!isHousemate(person, index) || person[answer] !== 'no') return [];
+    if (person.relationship === 'child' && isYoung(person)) return [];
+    if (person.relationship === 'parent' && (isYoung(people[0]) || isMinor(people[0]))) return [];
+    // A shared child puts both parents in one household.
+    if (person.relationship === 'partner' && people.some(isMinor)) return [];
+    const itemized = extractPersonAnnualIncome(person, index, records);
+    const { amount } = person.ownIncome ?? {};
+    if (!itemized.known && !Number.isFinite(amount)) return [];
+    return [{ index, income: itemized.known ? itemized.annual : moneyPeriodToAnnual(person.ownIncome) }];
+  });
+}
+
 /**
  * Converts a Liberty Ascent questionnaire `state` into a `HouseholdProfile`
  * plus metadata describing which inputs were explicitly reported vs. defaulted.
@@ -116,6 +142,7 @@ export function questionnaireStateToProfile(state) {
   let hasSpouse = false;
   let incomeKnownCount = 0;
   let totalAnnualIncome = 0;
+  let housemateIncomes = 0;
 
   people.forEach((person, idx) => {
     const exactAge = Number.isInteger(person.P005) && person.P005 >= 0 ? person.P005 : null;
@@ -150,17 +177,16 @@ export function questionnaireStateToProfile(state) {
     }
 
     if (person.relationship === 'spouse') hasSpouse = true;
-    if (['pregnant', 'breastfeeding', 'postpartum'].includes(person.pregnancy) || person.C001 === 'yes') {
-      pregnant = true;
-    }
-    if (person.disability === 'yes' || person.D001 === 'yes') {
-      elderlyOrDisabled = true;
-    }
+    if (isPregnant(person)) pregnant = true;
+    if (person.disability === 'yes' || person.D001 === 'yes') elderlyOrDisabled = true;
 
     const inc = extractPersonAnnualIncome(person, idx, records);
     if (inc.known) {
       incomeKnownCount += 1;
       totalAnnualIncome += inc.annual;
+    } else if (isHousemate(person, idx) && Number.isFinite(person.ownIncome?.amount)) {
+      housemateIncomes += 1;
+      totalAnnualIncome += moneyPeriodToAnnual(person.ownIncome);
     }
   });
 
@@ -168,7 +194,7 @@ export function questionnaireStateToProfile(state) {
   // sets a floor while only some adults' income has been itemized, so a partial
   // list can't make a household look poorer than it said it was.
   const household = householdAnnualIncome(answers);
-  if (household !== null && incomeKnownCount < Math.max(1, adults)) {
+  if (household !== null && incomeKnownCount + housemateIncomes < Math.max(1, adults)) {
     totalAnnualIncome = Math.max(totalAnnualIncome, household);
     incomeKnownCount = Math.max(1, incomeKnownCount);
   }
@@ -226,6 +252,11 @@ export function questionnaireStateToProfile(state) {
   const rawCounty = String(answers.P003 || '').toLowerCase().replace(/\s+/g, '_');
   const region = selectedTown ? townToRegion(selectedTown) : (COUNTY_TO_REGION[rawCounty] ?? 'north_central');
 
+  const foodApart = livingApart(people, 'meals', 22, records);
+  const taxApart = livingApart(people, 'tax', 19, records);
+  const without = apart => people.filter((_, index) => !apart.some(item => item.index === index));
+  const incomeOf = apart => apart.reduce((sum, { income }) => sum + income, 0);
+
   const profile = normalizeProfile({
     annual_gross_income: totalAnnualIncome,
     adults: Math.max(1, adults),
@@ -243,6 +274,12 @@ export function questionnaireStateToProfile(state) {
     uses_childcare: usesChildcare,
     include_health_value_in_net: true,
     town: selectedTown || String(answers.P004 || ''),
+    food_apart_adults: foodApart.length,
+    food_apart_income: incomeOf(foodApart),
+    food_elderly_or_disabled: foodApart.length ? without(foodApart).some(isElderlyOrDisabled) : null,
+    tax_apart_adults: taxApart.length,
+    tax_apart_income: incomeOf(taxApart),
+    tax_pregnant: taxApart.length ? answers.H013 === 'yes' || without(taxApart).some(isPregnant) : null,
   });
 
   return {
@@ -251,6 +288,10 @@ export function questionnaireStateToProfile(state) {
       is_ct: isConnecticutLocation(answers.P001 ?? answers.region),
       income_reported: incomeKnownCount > 0,
       housing_reported: housingReported,
+      // Housemates still counted together, so results can say the estimate is rough.
+      housemates_unsettled: people.some((person, index) => isHousemate(person, index) &&
+        [['meals', foodApart], ['tax', taxApart]].some(([answer, apart]) =>
+          person[answer] !== 'yes' && !apart.some(item => item.index === index))),
       mode: state?.mode || 'quick',
     },
   };

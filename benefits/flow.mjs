@@ -4,6 +4,7 @@
  */
 import { statewide, steps } from './state.mjs';
 import { isConnecticutLocation } from './ct-towns.mjs';
+import { isHousemate } from './questionnaire.mjs';
 import { known } from './validation.mjs';
 
 export const pageSize = 5;
@@ -49,7 +50,7 @@ export function units(state) {
       core.get('needs').entries.push(entry);
     } else if (moneyIds.includes(key)) {
       core.get('money').entries.push(entry);
-    } else if (memberIds.includes(question.id)) {
+    } else if (memberIds.includes(question.id) || (question.housemate && isHousemate(state.people[index], index))) {
       core.get('members').entries.push(entry);
     } else {
       const { topic } = question;

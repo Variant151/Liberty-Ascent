@@ -11,7 +11,7 @@ import { renderAgencyPacketWidget } from './agency-packet.mjs';
 import { urgentReferrals } from './urgent.mjs';
 import { answerLabel, button, element, inputError, questionInput, selectField } from './fields.mjs';
 import { afterTopic, firstPage, locate, moneyIds, nextPage, pageEntries, progress, suggestedTopics } from './flow.mjs';
-import { headline, summarize } from './summary.mjs';
+import { headline, householdNotes, summarize } from './summary.mjs';
 import { icon } from './icons.mjs';
 import { townPicker } from './town-picker.mjs';
 import * as progressStore from './progress.mjs';
@@ -791,9 +791,7 @@ function renderHeadline(summary) {
       element('p', 'Add your household income to see estimated amounts.'));
     box.append(button('Add income', () => go('money'), 'light'));
   }
-  if (summary.adults > 2) {
-    box.append(element('p', 'This estimate treats everyone in your home as one household. Some programs count grown relatives or roommates separately, so ask when you apply.', 'headline-note'));
-  }
+  for (const note of householdNotes(summary)) box.append(element('p', note, 'headline-note'));
   wizard.append(box);
 }
 
@@ -849,8 +847,6 @@ function renderResults() {
 
   const summary = summarize(state, snapshot);
   const { rows, groups, profile, meta, calculation, comparison } = summary;
-  summary.adults = snapshot.people.filter(person => Number.isInteger(person.P005) ? person.P005 >= 18
-    : !['under5', 'child', 'teen'].includes(person.age)).length;
   recordAnalyticsEvent({ source: 'questionnaire', eventType: 'assessment_completed', assessmentMode: state.mode, ctRegion: profile.region, metadata: { topics_count: (snapshot.topics || []).length, income_reported: meta.income_reported } });
   if (calculation && comparison) {
     recordAnalyticsSubmission({

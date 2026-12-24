@@ -34,6 +34,14 @@ export const DEFAULT_PROFILE = Object.freeze({
   town: '',
   target_agency: 'all',
   include_talking_points_page: true,
+  // Adults at home whom SNAP (food_) or health coverage and tax credits (tax_) count separately.
+  // Null means the household-wide answer applies.
+  food_apart_adults: 0,
+  food_apart_income: 0,
+  food_elderly_or_disabled: null,
+  tax_apart_adults: 0,
+  tax_apart_income: 0,
+  tax_pregnant: null,
 });
 
 /** Matches the calculator's Adults list, backend/api.py and the analytics size limit. */
@@ -59,7 +67,37 @@ export function normalizeProfile(raw = {}) {
   p.applicant_name = String(p.applicant_name || '');
   p.town = String(p.town || '');
   p.target_agency = String(p.target_agency || 'all');
+  for (const unit of ['food', 'tax']) {
+    p[`${unit}_apart_adults`] = Math.max(0, Math.min(p.adults - 1, Math.round(Number(p[`${unit}_apart_adults`]) || 0)));
+    p[`${unit}_apart_income`] = p[`${unit}_apart_adults`] ? Math.max(0, Number(p[`${unit}_apart_income`]) || 0) : 0;
+  }
+  p.food_elderly_or_disabled = p.food_elderly_or_disabled == null ? null : Boolean(p.food_elderly_or_disabled);
+  p.tax_pregnant = p.tax_pregnant == null ? null : Boolean(p.tax_pregnant);
   return p;
+}
+
+const together = { food_apart_adults: 0, food_apart_income: 0, food_elderly_or_disabled: null, tax_apart_adults: 0, tax_apart_income: 0, tax_pregnant: null };
+
+/** The people SNAP counts with the applicant, as a household of their own. */
+export function foodUnit(raw) {
+  const p = normalizeProfile(raw);
+  return {
+    ...p, ...together,
+    adults: p.adults - p.food_apart_adults,
+    annual_gross_income: Math.max(0, p.annual_gross_income - p.food_apart_income),
+    elderly_or_disabled: p.food_elderly_or_disabled ?? p.elderly_or_disabled,
+  };
+}
+
+/** The people on the applicant's tax return, whom HUSKY, Covered CT and the EITC count. */
+export function taxUnit(raw) {
+  const p = normalizeProfile(raw);
+  return {
+    ...p, ...together,
+    adults: p.adults - p.tax_apart_adults,
+    annual_gross_income: Math.max(0, p.annual_gross_income - p.tax_apart_income),
+    pregnant: p.tax_pregnant ?? p.pregnant,
+  };
 }
 
 export function totalChildren(p) {
@@ -100,7 +138,7 @@ function statusWithNearCliff(eligible, income, limit, pctBand = 0.08) {
 }
 
 export function calcHuskyAndCoveredCt(raw) {
-  const p = normalizeProfile(raw);
+  const p = taxUnit(raw);
   const size = huskyWicHouseholdSize(p);
   const fpl = getFpl2026(size);
   const pctFpl = fpl > 0 ? (p.annual_gross_income / fpl) * 100 : 999;
@@ -193,7 +231,7 @@ export function calcHuskyAndCoveredCt(raw) {
 }
 
 export function calcSnapCt(raw) {
-  const p = normalizeProfile(raw);
+  const p = foodUnit(raw);
   const size = householdSize(p);
   const fpl = getFpl2026(size);
   const grossMonthly = p.annual_gross_income / 12;
@@ -467,7 +505,7 @@ export function calcWicCt(raw, snapEligible, huskyEligible) {
 }
 
 export function calcEitcCombined(raw) {
-  const p = normalizeProfile(raw);
+  const p = taxUnit(raw);
   const kids = totalChildren(p);
   const kidsKey = Math.min(3, kids);
   const params = P.eitc_2026[String(kidsKey)];
@@ -563,7 +601,9 @@ export function evaluateHousehold(raw) {
     .filter((pr) => p.include_health_value_in_net || pr.key !== 'husky_health')
     .reduce((sum, pr) => sum + pr.annual_value, 0);
 
-  const taxes = estimatePayrollAndIncomeTaxes(p);
+  const apart = { ...p, ...together, adults: 1, annual_gross_income: Math.min(p.annual_gross_income, p.tax_apart_income),
+    children_infant_toddler: 0, children_preschool: 0, children_school_age: 0, children_teen: 0 };
+  const taxes = round2(estimatePayrollAndIncomeTaxes(taxUnit(p)) + estimatePayrollAndIncomeTaxes(apart));
   const totalBenefits = round2(benefitsExEitc + eitc.annual_value);
   const netResources = round2(p.annual_gross_income - taxes + totalBenefits);
 
@@ -571,21 +611,24 @@ export function evaluateHousehold(raw) {
   const hwSize = huskyWicHouseholdSize(p);
   const fpl = getFpl2026(size);
   const fplHw = getFpl2026(hwSize);
+  // Thresholds are in whole-home income, so add back what a program leaves out.
+  const fplTax = getFpl2026(huskyWicHouseholdSize(taxUnit(p)));
+  const taxLine = pct => Math.round(fplTax * pct + p.tax_apart_income);
   const smi100 = getCtSmi(size, 100);
   const smi60 = getCtSmi(size, 60);
   const smi85 = getCtSmi(size, 85);
 
   const candidateCliffs = [
-    { program: 'HUSKY A/D Adults (138% FPL)', threshold: Math.round(fplHw * 1.38), severity: 'moderate', note: 'Transitions to Covered CT (138%–175% FPL) with $0 premium.' },
-    { program: 'Covered Connecticut (175% FPL)', threshold: Math.round(fplHw * 1.75), severity: 'high', note: 'Adults lose $0 premium/cost-sharing coverage and shift to ACA Marketplace.' },
-    { program: 'CT SNAP BBCE (200% FPL)', threshold: Math.round(fpl * 2.0), severity: 'moderate', note: 'Hard gross-income cutoff for non-elderly/non-disabled households.' },
+    { program: 'HUSKY A/D Adults (138% FPL)', threshold: taxLine(1.38), severity: 'moderate', note: 'Transitions to Covered CT (138%–175% FPL) with $0 premium.' },
+    { program: 'Covered Connecticut (175% FPL)', threshold: taxLine(1.75), severity: 'high', note: 'Adults lose $0 premium/cost-sharing coverage and shift to ACA Marketplace.' },
+    { program: 'CT SNAP BBCE (200% FPL)', threshold: Math.round(getFpl2026(householdSize(foodUnit(p))) * 2.0 + p.food_apart_income), severity: 'moderate', note: 'Hard gross-income cutoff for non-elderly/non-disabled households.' },
   ];
   if (p.children_infant_toddler + p.children_preschool + (p.pregnant ? 1 : 0) > 0) {
     candidateCliffs.push({ program: 'CT WIC (185% FPL)', threshold: Math.round(fplHw * 1.85), severity: 'low', note: 'Direct income limit (adjunctive eligibility continues if on HUSKY/SNAP).' });
   }
   if (totalChildren(p) > 0) {
-    candidateCliffs.push({ program: 'HUSKY A Children (201% FPL)', threshold: Math.round(fplHw * 2.01), severity: 'low', note: 'Children transition smoothly to HUSKY B Band 1 ($0/mo).' });
-    candidateCliffs.push({ program: 'HUSKY B Band 2 Children (323% FPL)', threshold: Math.round(fplHw * 3.23), severity: 'high', note: 'Children age out of HUSKY B CHIP coverage.' });
+    candidateCliffs.push({ program: 'HUSKY A Children (201% FPL)', threshold: taxLine(2.01), severity: 'low', note: 'Children transition smoothly to HUSKY B Band 1 ($0/mo).' });
+    candidateCliffs.push({ program: 'HUSKY B Band 2 Children (323% FPL)', threshold: taxLine(3.23), severity: 'high', note: 'Children age out of HUSKY B CHIP coverage.' });
   }
   if (p.uses_childcare && (p.children_infant_toddler + p.children_preschool + p.children_school_age) > 0) {
     const c4kThresh = p.care4kids_enrolled ? smi85 : smi60;

@@ -1,5 +1,5 @@
 import { CT_TOWNS, isConnecticutLocation } from './ct-towns.mjs';
-import { frequencies } from './validation.mjs';
+import { frequencies, known } from './validation.mjs';
 const yn = { yes: 'Yes', no: 'No' };
 const question = (id, label, programs, options = yn, extra = {}) => ({
   id, label, programs: programs.split(' '), options, type: 'choice', scope: 'household',
@@ -9,6 +9,9 @@ const question = (id, label, programs, options = yn, extra = {}) => ({
 const member = (id, label, programs, options, extra) =>
   question(id, label, programs, options, { scope: 'person', ...extra });
 const detailed = { detailed: true };
+/** Someone grown, other than a spouse. Programs can count this person apart from you. */
+export const isHousemate = (person, index) => index > 0 && ['adult', '65plus'].includes(person.age) &&
+  known(person.relationship) && person.relationship !== 'spouse';
 const ct = state => isConnecticutLocation(state.answers.region);
 
 export const questions = [
@@ -68,10 +71,16 @@ export const questions = [
   }),
   member('meals', 'Does this person usually buy and prepare food with you?', 'snap', yn, {
     ...detailed, whenPerson: (_, index) => index > 0, when: state => state.answers.food !== 'no',
-    help: 'Some family members may be counted together regardless of shared meals.',
+    housemate: true, help: 'Choose yes for a parent and child who live together if the child is under 22. SNAP counts them together either way.',
   }),
-  member('tax', 'Do you expect to claim this person as a tax dependent?', 'husky', yn, {
+  member('tax', 'Do you file taxes together, or does one of you claim the other as a dependent?', 'husky', yn, {
     ...detailed, whenPerson: (_, index) => index > 0, when: state => state.answers.coverage !== 'no',
+    housemate: true, help: 'Health coverage and tax credits count the people on your tax return.',
+  }),
+  member('ownIncome', 'About how much does this person make before taxes?', 'snap husky eitc', frequencies, {
+    type: 'moneyPeriod', housemate: true,
+    whenPerson: (person, index) => isHousemate(person, index) && (person.meals === 'no' || person.tax === 'no'),
+    help: 'We take this out of the household total where a program counts them separately. Enter 0 for no income.',
   }),
   member('work', 'Is this person working or in job training?', 'snap care4kids', yn, {
     ...detailed, whenPerson: person => !['under5', 'child'].includes(person.age),
@@ -92,6 +101,10 @@ export const questions = [
 ];
 
 export function active(question, state, index) {
+  // These decide whose income counts, so every mode asks them about housemates.
+  if (question.housemate && ct(state) && state.people[index] && isHousemate(state.people[index], index)) {
+    return question.id !== 'ownIncome' || question.whenPerson(state.people[index], index);
+  }
   return (!question.detailed || ['detailed', 'full', 'deep'].includes(state.mode)) && question.when(state) &&
     (question.scope !== 'person' || (state.people[index] &&
       (!question.whenPerson || question.whenPerson(state.people[index], index))));

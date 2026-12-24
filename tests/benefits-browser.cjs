@@ -26,6 +26,43 @@ async function open(browser, size) {
   };
 }
 
+async function roommatePath(browser) {
+  const t = await open(browser, { width: 375, height: 760 });
+  const { page, wizard, press, heading, pick } = t;
+  await page.goto(`${origin}/benefits.html`);
+  await press('Start Quick');
+  await press('No immediate need');
+  await t.town('Hartford');
+  await press('Continue');
+  await pick('How old are you?', '18–64');
+  await press('+ Adult');
+  const person = wizard.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Person 2' }) });
+  const answer = (question, option) => person.getByRole('group', { name: question }).getByRole('radio', { name: option, exact: true }).check();
+  const income = person.getByRole('group', { name: /this person make before taxes/ });
+  assert.equal(await person.getByRole('group', { name: /buy and prepare food/ }).count(), 0);
+  await answer(/related to you/, 'Unrelated');
+  assert.equal(await income.count(), 0);
+  await answer(/buy and prepare food/, 'No');
+  await answer(/file taxes together/, 'No');
+  await income.getByRole('spinbutton').fill('2500');
+  await press('Continue');
+  await wizard.getByRole('group', { name: /exact household income/ }).getByRole('spinbutton').fill('4000');
+  await press('Continue');
+  await heading('Your results').waitFor();
+  await heading('SNAP').waitFor();
+  assert.ok(await wizard.getByText('SNAP leaves out 1 adult who buys food separately.').isVisible());
+
+  // The calculator keeps the split until the household changes.
+  await press('See what a raise would change');
+  await page.waitForURL(/calculator/);
+  const note = page.locator('#handoff-apart');
+  assert.ok(await note.isVisible());
+  await page.getByLabel('Adults (18+)').selectOption('3');
+  assert.ok(await note.isHidden());
+  assert.deepEqual(t.errors, []);
+  await t.context.close();
+}
+
 async function quickPath(browser) {
   const t = await open(browser, { width: 375, height: 760 });
   const { page, wizard, press, heading, pick } = t;
@@ -144,7 +181,7 @@ async function detailedPath(browser) {
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM_BIN ? { executablePath: process.env.CHROMIUM_BIN } : {});
   try {
-    await Promise.all([quickPath(browser), detailedPath(browser)]);
+    await Promise.all([quickPath(browser), detailedPath(browser), roommatePath(browser)]);
     console.log('Browser checks passed.');
   } finally {
     await browser.close();

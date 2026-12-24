@@ -58,3 +58,16 @@ export function headline({ groups, monthly, yearly }) {
   const parts = [monthly > 0 && `${usd(monthly)} a month`, yearly > 0 && `${usd(yearly)} once a year`].filter(Boolean);
   return { count, amount: parts.length ? `About ${parts.join(' plus ')}` : '' };
 }
+
+/** Says who an estimate leaves out, or that it may group people an agency would not. */
+export function householdNotes({ profile, meta, calculation }) {
+  if (!calculation) return [];
+  const people = count => (count === 1 ? '1 adult' : `${count} adults`);
+  const notes = [];
+  if (profile.food_apart_adults) notes.push(`SNAP leaves out ${people(profile.food_apart_adults)} who ${profile.food_apart_adults === 1 ? 'buys' : 'buy'} food separately.`);
+  if (profile.tax_apart_adults) notes.push(`Health coverage and tax credits leave out ${people(profile.tax_apart_adults)} who ${profile.tax_apart_adults === 1 ? 'files' : 'file'} taxes separately.`);
+  if (notes.length) notes.push('Anyone left out can apply on their own.');
+  const lines = notes.length ? [notes.join(' ')] : [];
+  if (meta.housemates_unsettled) lines.push('Some adults in your home are counted with you because we need more answers or because the rules may group you. Ask the agency who counts when you apply.');
+  return lines;
+}

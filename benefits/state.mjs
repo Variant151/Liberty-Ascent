@@ -1,5 +1,5 @@
 import { isConnecticutLocation } from './ct-towns.mjs';
-import { active, questions } from './questionnaire.mjs';
+import { active, isHousemate, questions } from './questionnaire.mjs';
 import { frequencies, known, valid } from './validation.mjs';
 
 // Stands in for a town when someone would rather not name theirs. Statewide
@@ -150,8 +150,8 @@ export function steps(state) {
     }) : entry);
   const basics = household.filter(({ key }) => ct || ['urgent', 'region', 'notice'].includes(key));
   const people = state.people.flatMap((_, index) => entries(state, 'person', index))
-    .filter(({ question }) => {
-      if (!state.schema || !question.detailed) return true;
+    .filter(({ question, index }) => {
+      if (!state.schema || !question.detailed || (question.housemate && isHousemate(state.people[index], index))) return true;
       const relevant = {
         meals: state.answers.food === 'yes' || state.topics.includes('food'),
         tax: state.answers.coverage === 'yes' || state.topics.includes('health') || state.topics.includes('taxes'),
