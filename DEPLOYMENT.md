@@ -15,12 +15,12 @@ npm run ship:check
 ```
 
 ## 2. GitHub Commit & Push
+Work on `beta`. The **Copy beta to main** workflow carries it to `main` (see `SOLO_DEV_PLAYBOOK.md`, section 2).
 ```bash
-git init   # skip if already initialized
+git switch beta
 git add .
-git commit -m "Merge CT Benefits Cliff Calculator into Liberty Ascent with unified 2026-2027 rules engine and analytics D1 database"
-git branch -M main
-git push -u origin main
+git commit -m "Describe your update"
+git push origin beta
 ```
 
 ## 3. Provision the Dedicated Calculator Analytics D1 Database
@@ -36,8 +36,7 @@ npx wrangler d1 migrations apply liberty-ascent-calculator-analytics --remote
 
 ## 4. Deploy to Cloudflare Pages
 ```bash
-npm run build
-npx wrangler pages deploy dist --project-name liberty-ascent
+npm run deploy:manual   # main site, honoring site-release.json
 ```
 
 ## 5. Optional: Run the Python FastAPI + 1-Page Agency PDF Backend

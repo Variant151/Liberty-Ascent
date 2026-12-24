@@ -27,8 +27,8 @@ try {
 
   run('git add -A', 'Staging changes');
   run(`git commit -m ${JSON.stringify(msg)}`, 'Committing to git');
-  run('git push origin main', 'Pushing to GitHub (triggers auto-deploy to Cloudflare Pages)');
-  console.log('\nShipped! GitHub Actions is deploying your update to Cloudflare Pages now.');
+  run('git push origin HEAD:beta', 'Pushing to the beta branch on GitHub');
+  console.log('\nShipped to beta! Once the tests pass on GitHub, the "Copy beta to main" workflow updates main.');
 } catch (err) {
   console.error('\nRelease stopped: fix the issue above before deploying.');
   process.exit(1);

@@ -1,16 +1,25 @@
 name: CI — Liberty Ascent Unified
 
 on:
+  # Pushes to beta are tested through copy-beta-to-main.yml, which calls this file.
   push:
-    branches: [main, beta]
+    branches: [main]
   pull_request:
     branches: [main, beta]
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test
+        type: string
+        required: true
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20

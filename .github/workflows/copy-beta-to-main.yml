@@ -1,0 +1,59 @@
+name: Copy beta to main
+
+# Before launch, every tested push to beta is copied to main, where the build
+# still publishes only the notice page. Once site-release.json says "live",
+# main changes only when someone presses "Run workflow".
+on:
+  push:
+    branches: [beta]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copy-beta-to-main
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      copy: ${{ steps.plan.outputs.copy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'beta' }}
+      - id: plan
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          mode=$(jq -r .main site-release.json)
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$mode" = "notice" ]; then
+            echo "copy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "copy=false" >> "$GITHUB_OUTPUT"
+            echo "The main site is set to \"$mode\", so this beta change was tested but not copied. Use Actions > Copy beta to main > Run workflow to upgrade the main site." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  test:
+    needs: plan
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.plan.outputs.sha }}
+
+  copy:
+    needs: [plan, test]
+    if: needs.plan.outputs.copy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Copy the tested beta commit to main
+        env:
+          BETA_SHA: ${{ needs.plan.outputs.sha }}
+        run: bash scripts/copy-beta-to-main.sh "$BETA_SHA"

@@ -20,7 +20,7 @@ Everything is set up so you can edit one file, verify everything in seconds, and
    - `CLOUDFLARE_API_TOKEN` (Cloudflare API token with Pages Edit + D1 Edit)
    - `CLOUDFLARE_ACCOUNT_ID` (from your Cloudflare dashboard sidebar)
 
-From then on, every push to `main` automatically runs all tests, applies any new D1 migrations, and deploys live to Cloudflare Pages.
+Cloudflare Pages also builds straight from GitHub: the beta site from `beta`, the main site from `main`.
 
 ## 2. Everyday Update Workflow (30 Seconds)
 
@@ -32,10 +32,19 @@ From then on, every push to `main` automatically runs all tests, applies any new
    ```bash
    npm run ship:check
    ```
-4. Ship live to GitHub + Cloudflare Pages in one command:
+4. Ship to the beta in one command:
    ```bash
    npm run ship -- "Short description of your update"
    ```
+
+### How beta changes reach the main site
+
+Make every change on `beta`, never directly on `main`. Both branches hold the same code.
+
+- **Before launch** (`"main": "notice"` in `site-release.json`): when a push to `beta` passes the tests, the **Copy beta to main** workflow copies it to `main`. Visitors to the main site still see only the private beta notice. Preview that build with `npm run build:main && npm run preview`.
+- **To launch:** set `"main": "live"` in `site-release.json` on `beta`, then open **GitHub > Actions > Copy beta to main > Run workflow**. Nothing goes public until you press that button.
+- **After launch:** `beta` stops copying itself. Try changes on the beta, then press the same button to upgrade the main site.
+- **To go back to the notice:** set `"main": "notice"` on `beta` and press the button.
 
 ## 3. Updating Annual Connecticut Benefit Numbers (Once a Year)
 

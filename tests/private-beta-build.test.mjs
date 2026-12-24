@@ -44,6 +44,8 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
     const env = { ...process.env };
     delete env.BUILD_PRIVATE_BETA;
     delete env.BUILD_BETA_ONLY;
+    delete env.CF_PAGES_BRANCH;
+    delete env.GITHUB_REF_NAME;
     if (betaOnly) env.BUILD_BETA_ONLY = "true";
     if (switchValue !== undefined) env.BUILD_PRIVATE_BETA = switchValue;
     const result = spawnSync(process.execPath, [buildScript], { env, encoding: 'utf8' });
