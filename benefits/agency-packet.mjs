@@ -66,10 +66,11 @@ export function buildAgencyPacketData(rawProfile, proposedIncome, opts = {}) {
 
   if (singleIncome) {
     const cur = comparison.current;
-    const townLabel = CT_TOWNS[profile.town] || profile.town || 'Connecticut';
+    const townName = CT_TOWNS[profile.town] || profile.town;
+    const townLabel = townName ? `${townName}, CT` : 'Connecticut';
     const nameIntro = profile.applicant_name.trim() ? `Hi, my name is ${profile.applicant_name.trim()}. ` : 'Hi, ';
     talkingPoints.opening_script =
-      `${nameIntro}I live in ${townLabel}, CT with a household of ${cur.household_size} ` +
+      `${nameIntro}I live in ${townLabel} with a household of ${cur.household_size} ` +
       `and current gross income of about ${fmtUsd(cur.annual_gross_income)}/year (${cur.pct_fpl}% FPL / ${cur.pct_smi}% CT SMI). ` +
       `I am applying for and reviewing 2026-2027 Connecticut benefits and want to verify that all eligible deductions (rent/mortgage, Oct 2026 utility allowance, childcare, and pre-tax payroll items) are applied.`;
   }
@@ -118,6 +119,12 @@ export async function triggerAgencyPdfDownload(packetData, scenarioLabel = 'Pers
   return true;
 }
 
+// The screener's Content-Security-Policy blocks style attributes in markup, so
+// styles are written as data-css and applied through the CSSOM, which it allows.
+function applyStyles(root) {
+  for (const node of root.querySelectorAll('[data-css]')) node.style.cssText = node.dataset.css;
+}
+
 /**
  * Renders the shared Personalize & Preview Agency Packet card into any container
  * (used identically on Screener results and Calculator Talking Points tab).
@@ -125,32 +132,32 @@ export async function triggerAgencyPdfDownload(packetData, scenarioLabel = 'Pers
 export function renderAgencyPacketWidget(container, getBaseContext) {
   if (!container) return;
   const ctx0 = getBaseContext();
-  const townOptions = Object.entries(CT_TOWNS)
-    .map(([slug, label]) => `<option value="${slug}"${slug === (ctx0.profile.town || 'hartford') ? ' selected' : ''}>${label}</option>`)
+  const townOptions = '<option value="">Not specified</option>' + Object.entries(CT_TOWNS)
+    .map(([slug, label]) => `<option value="${slug}"${slug === ctx0.profile.town ? ' selected' : ''}>${label}</option>`)
     .join('');
 
   container.innerHTML = `
-    <div class="agency-packet-card" style="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1.15rem;display:grid;gap:.9rem;">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.65rem;">
+    <div class="agency-packet-card" data-css="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1.15rem;display:grid;gap:.9rem;">
+      <div data-css="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.65rem;">
         <div>
-          <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--rust);">Personalized Agency Reference Packet (1-Page or 2-Page PDF)</div>
-          <h3 style="font-family:var(--display-font);color:var(--navy-deep);margin:.15rem 0 0;">Prepare for Your Connecticut Agency Visit</h3>
+          <div data-css="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--rust);">Personalized Agency Reference Packet (1-Page or 2-Page PDF)</div>
+          <h3 data-css="font-family:var(--display-font);color:var(--navy-deep);margin:.15rem 0 0;">Prepare for Your Connecticut Agency Visit</h3>
         </div>
         <button type="button" data-ap-download class="calc-btn calc-btn-primary">Download / Print Agency PDF</button>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.65rem;">
-        <label style="display:grid;gap:.25rem;font-size:.82rem;font-weight:600;">
+      <div data-css="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.65rem;">
+        <label data-css="display:grid;gap:.25rem;font-size:.82rem;font-weight:600;">
           Your Name (optional)
-          <input type="text" data-ap-name placeholder="Leave blank for write-in line" value="${ctx0.profile.applicant_name || ''}" style="min-height:38px;padding:.35rem .6rem;border:1px solid #c5cfc7;border-radius:8px;background:#fff;">
+          <input type="text" data-ap-name placeholder="Leave blank for write-in line" value="${ctx0.profile.applicant_name || ''}" data-css="min-height:38px;padding:.35rem .6rem;border:1px solid #c5cfc7;border-radius:8px;background:#fff;">
         </label>
-        <label style="display:grid;gap:.25rem;font-size:.82rem;font-weight:600;">
+        <label data-css="display:grid;gap:.25rem;font-size:.82rem;font-weight:600;">
           Connecticut Town
-          <select data-ap-town style="min-height:38px;padding:.35rem .6rem;border:1px solid #c5cfc7;border-radius:8px;background:#fff;">${townOptions}</select>
+          <select data-ap-town data-css="min-height:38px;padding:.35rem .6rem;border:1px solid #c5cfc7;border-radius:8px;background:#fff;">${townOptions}</select>
         </label>
-        <label style="display:grid;gap:.25rem;font-size:.82rem;font-weight:600;">
+        <label data-css="display:grid;gap:.25rem;font-size:.82rem;font-weight:600;">
           Target Agency
-          <select data-ap-agency style="min-height:38px;padding:.35rem .6rem;border:1px solid #c5cfc7;border-radius:8px;background:#fff;">
+          <select data-ap-agency data-css="min-height:38px;padding:.35rem .6rem;border:1px solid #c5cfc7;border-radius:8px;background:#fff;">
             <option value="all">All Relevant CT Agencies</option>
             <option value="dss">CT DSS (HUSKY &amp; SNAP)</option>
             <option value="access_health">Access Health CT (Covered CT)</option>
@@ -161,13 +168,14 @@ export function renderAgencyPacketWidget(container, getBaseContext) {
         </label>
       </div>
 
-      <label style="display:flex;align-items:center;gap:.5rem;font-size:.86rem;cursor:pointer;">
-        <input type="checkbox" data-ap-page2 checked style="width:16px;height:16px;accent-color:var(--navy);">
+      <label data-css="display:flex;align-items:center;gap:.5rem;font-size:.86rem;cursor:pointer;">
+        <input type="checkbox" data-ap-page2 checked data-css="width:16px;height:16px;accent-color:var(--navy);">
         <span>Include Page 2: Agency Questions, 20-Second Opening Script &amp; Caseworker Notes</span>
       </label>
 
-      <div data-ap-preview style="display:grid;gap:.75rem;"></div>
+      <div data-ap-preview data-css="display:grid;gap:.75rem;"></div>
     </div>`;
+  applyStyles(container);
 
   const nameIn = container.querySelector('[data-ap-name]');
   const townIn = container.querySelector('[data-ap-town]');
@@ -193,22 +201,23 @@ export function renderAgencyPacketWidget(container, getBaseContext) {
       ? 'Single-Income Current Eligibility Snapshot (Screener Mode)'
       : 'Current vs. Proposed Income Change Packet (Calculator Mode)';
     prevEl.innerHTML = `
-      <div style="font-size:.78rem;font-weight:700;color:var(--muted);">${modeNote} &bull; ${pkt.profile.include_talking_points_page ? '2-Page Packet (Summary + Talking Points)' : '1-Page Summary Sheet'}</div>
-      <div class="talking-script" style="margin-bottom:0;"><strong>20-Second Opening Script:</strong> &ldquo;${tp.opening_script}&rdquo;</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.75rem;">
-        <div style="background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:.8rem;">
-          <strong style="font-size:.88rem;color:var(--navy-deep);">Questions to Ask (${tp.agency_label})</strong>
-          <ul style="margin:.4rem 0 0;padding-left:1.1rem;font-size:.84rem;display:grid;gap:.3rem;">
+      <div data-css="font-size:.78rem;font-weight:700;color:var(--muted);">${modeNote} &bull; ${pkt.profile.include_talking_points_page ? '2-Page Packet (Summary + Talking Points)' : '1-Page Summary Sheet'}</div>
+      <div class="talking-script" data-css="margin-bottom:0;"><strong>20-Second Opening Script:</strong> &ldquo;${tp.opening_script}&rdquo;</div>
+      <div data-css="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.75rem;">
+        <div data-css="background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:.8rem;">
+          <strong data-css="font-size:.88rem;color:var(--navy-deep);">Questions to Ask (${tp.agency_label})</strong>
+          <ul data-css="margin:.4rem 0 0;padding-left:1.1rem;font-size:.84rem;display:grid;gap:.3rem;">
             ${tp.sections.slice(0, 3).flatMap((s) => s.questions.slice(0, 1).map((q) => `<li><strong>${s.agency}:</strong> ${q}</li>`)).join('')}
           </ul>
         </div>
-        <div style="background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:.8rem;">
-          <strong style="font-size:.88rem;color:var(--navy-deep);">What to Bring Checklist</strong>
-          <ul style="margin:.4rem 0 0;padding-left:1.1rem;font-size:.84rem;display:grid;gap:.3rem;">
+        <div data-css="background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:.8rem;">
+          <strong data-css="font-size:.88rem;color:var(--navy-deep);">What to Bring Checklist</strong>
+          <ul data-css="margin:.4rem 0 0;padding-left:1.1rem;font-size:.84rem;display:grid;gap:.3rem;">
             ${pkt.checklist.map((item) => `<li>${item}</li>`).join('')}
           </ul>
         </div>
       </div>`;
+    applyStyles(prevEl);
   }
 
   for (const el of [nameIn, townIn, agencyIn, page2In]) {

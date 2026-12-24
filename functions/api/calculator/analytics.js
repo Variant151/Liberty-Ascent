@@ -1,23 +1,16 @@
 /**
  * Cloudflare Pages Function: /api/calculator/analytics
  * Returns full aggregate analytics across all Calculator & Questionnaire D1 tables and views.
+ * Requires a verified Cloudflare Access sign-in.
  */
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    },
-  });
-}
+import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
+import { json } from '../../_shared/analytics-request.js';
 
 export async function onRequest({ request, env }) {
   if (request.method !== 'GET') {
     return new Response(null, { status: 405, headers: { Allow: 'GET' } });
   }
+  if (!(await isAnalyticsAdmin(request, env))) return json({ error: 'Access denied.' }, 403);
   const db = env.CALC_ANALYTICS_DB || env.DB;
   if (!db) return json({ error: 'Calculator analytics database is not configured.' }, 503);
 

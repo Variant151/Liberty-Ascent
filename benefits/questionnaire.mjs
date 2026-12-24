@@ -1,4 +1,5 @@
 import { CT_TOWNS, isConnecticutLocation } from './ct-towns.mjs';
+import { frequencies } from './validation.mjs';
 const yn = { yes: 'Yes', no: 'No' };
 const question = (id, label, programs, options = yn, extra = {}) => ({
   id, label, programs: programs.split(' '), options, type: 'choice', scope: 'household',
@@ -26,6 +27,7 @@ export const questions = [
   question('care', 'Does anyone need help paying for child care?', 'care4kids'),
   question('notice', 'Do you have a benefits notice you want help understanding?', 'snap husky wic ceap care4kids'),
   question('quickIncome', 'About how much is your household’s total annual income before taxes?', 'snap husky wic ceap care4kids eitc', {
+    none: 'No income right now',
     under15k: 'Under $15,000 / year',
     '15k_25k': '$15,000 – $25,000 / year',
     '25k_38k': '$25,000 – $38,000 / year',
@@ -33,7 +35,14 @@ export const questions = [
     '55k_75k': '$55,000 – $75,000 / year',
     '75k_100k': '$75,000 – $100,000 / year',
     over100k: 'Over $100,000 / year',
-  }, { when: state => state.mode === 'quick' && ct(state), help: 'Optional rough bracket so Quick mode can estimate 2026–2027 dollar values right away. You can refine exact numbers in Full/Deep mode or the Cliff Calculator.' }),
+  }, { when: ct, help: 'A rough range is fine. Count everyone in your home, before taxes.' }),
+  question('incomeAmount', 'Know the exact household income? Add it for a closer estimate.', 'snap husky wic ceap care4kids eitc', frequencies, {
+    type: 'moneyPeriod', when: state => ct(state) && state.answers.quickIncome !== 'none',
+    help: 'Optional. This replaces the range above.',
+  }),
+  question('housingCost', 'About how much do you pay each month for rent or a mortgage?', 'snap ceap', undefined, {
+    type: 'money', when: ct, help: 'Higher housing costs can raise a SNAP estimate. Enter 0 if you pay nothing.',
+  }),
   question('existing', 'Does anyone already receive public benefits?', 'snap husky wic ceap care4kids', yn, detailed),
   question('expenses', 'Does your household pay for housing, utilities or dependent care?', 'snap ceap care4kids', yn, detailed),
   question('assets', 'Could you report savings if the program asks?', 'husky', yn, {

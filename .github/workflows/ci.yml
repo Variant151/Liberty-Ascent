@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -21,6 +21,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run Node test suite (Screener, Parity, PDF, Analytics, Build)
         run: npm run test:js
+      - name: Run analytics storage and access tests (needs Node 22 for SQLite)
+        run: npm run test:analytics
       - name: Run Python test suite (2026-2027 CT Rules, HTML/PDF & D1 Analytics)
         env:
           REQUIRE_PDF_DEPS: "1"

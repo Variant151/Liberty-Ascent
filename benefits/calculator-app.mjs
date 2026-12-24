@@ -13,16 +13,18 @@ import {
   buildAnalyticsPayload,
   loadCalculatorHandoff,
 } from './profile-bridge.mjs';
-import { recordAnalyticsEvent } from './analytics-client.mjs';
+import {
+  mountAnalyticsConsent,
+  recordAnalyticsEvent,
+  recordAnalyticsSubmission,
+  resetAnalyticsRun,
+} from './analytics-client.mjs';
 import {
   buildAgencyPacketData,
   renderAgencyPacketWidget,
   triggerAgencyPdfDownload,
 } from './agency-packet.mjs';
-
 import { PREFILL_KEY, calculatorPrefill } from '../toolkit/facts.mjs';
-
-const LOCAL_HISTORY_KEY = 'liberty_ascent_calc_analytics_local_v1';
 
 const PRESETS = {
   hartford_single_parent: {
@@ -254,26 +256,14 @@ function renderAll() {
   }));
 }
 
-let analyticsTimer = null;
-function scheduleBackgroundAnalytics() {
-  if (!lastComparison) return;
-  clearTimeout(analyticsTimer);
-  analyticsTimer = setTimeout(() => {
-    const payload = buildAnalyticsPayload({
-      profile: lastComparison.profile,
-      comparison: lastComparison.comparison,
-      source: 'calculator',
-      scenarioLabel: activeScenarioLabel,
-    });
-    fetch('/api/calculator/submissions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...payload, assessment_mode: 'calculator' }),
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      keepalive: true,
-    }).catch(() => {});
-  }, 1800);
+function shareScenario() {
+  recordAnalyticsSubmission({ ...buildAnalyticsPayload({ ...lastComparison, source: 'calculator' }), assessment_mode: 'calculator' });
+}
+
+// Only the visitor's own numbers are worth sharing, never the untouched examples.
+function onVisitorInput() {
+  renderAll();
+  shareScenario();
 }
 
 async function exportPdf() {
@@ -317,14 +307,14 @@ function init() {
   $('btn-toolkit').addEventListener('click', openToolkit);
 
   // Sync range <-> number inputs
-  $('in-current-income').addEventListener('input', (e) => { $('in-current-income-num').value = e.target.value; renderAll(); scheduleBackgroundAnalytics(); });
-  $('in-current-income-num').addEventListener('input', (e) => { $('in-current-income').value = Math.min(130000, Number(e.target.value) || 0); renderAll(); });
-  $('in-proposed-income').addEventListener('input', (e) => { $('in-proposed-income-num').value = e.target.value; renderAll(); scheduleBackgroundAnalytics(); });
-  $('in-proposed-income-num').addEventListener('input', (e) => { $('in-proposed-income').value = Math.min(130000, Number(e.target.value) || 0); renderAll(); });
+  $('in-current-income').addEventListener('input', (e) => { $('in-current-income-num').value = e.target.value; onVisitorInput(); });
+  $('in-current-income-num').addEventListener('input', (e) => { $('in-current-income').value = Math.min(130000, Number(e.target.value) || 0); onVisitorInput(); });
+  $('in-proposed-income').addEventListener('input', (e) => { $('in-proposed-income-num').value = e.target.value; onVisitorInput(); });
+  $('in-proposed-income-num').addEventListener('input', (e) => { $('in-proposed-income').value = Math.min(130000, Number(e.target.value) || 0); onVisitorInput(); });
 
   for (const id of ['in-adults', 'in-town', 'in-infant', 'in-preschool', 'in-school', 'in-teen', 'in-rent', 'in-utility', 'in-mfj', 'in-pregnant', 'in-elderly', 'in-childcare', 'in-c4k-enrolled', 'in-health-net', 'in-agency-filter']) {
-    $(id).addEventListener('change', renderAll);
-    $(id).addEventListener('input', renderAll);
+    $(id).addEventListener('change', onVisitorInput);
+    $(id).addEventListener('input', onVisitorInput);
   }
 
   document.querySelectorAll('.preset-chip').forEach((btn) => {
@@ -333,7 +323,8 @@ function init() {
       if (!preset) return;
       activeScenarioLabel = preset.label;
       ownFields.clear();
-      recordAnalyticsEvent({ source: 'calculator', eventType: 'calculator_preset_used', assessmentMode: 'calculator', ctRegion: preset.region, metadata: { preset: btn.dataset.preset } });
+      resetAnalyticsRun();
+      recordAnalyticsEvent({ source: 'calculator', eventType: 'calculator_preset_used', assessmentMode: 'calculator', ctRegion: preset.region });
       document.querySelectorAll('.preset-chip').forEach((b) => b.classList.toggle('active', b === btn));
       writeInputs(preset, preset.proposed_income);
       renderAll();
@@ -353,8 +344,9 @@ function init() {
 
   $('btn-export-pdf').addEventListener('click', exportPdf);
 
+  mountAnalyticsConsent($('analytics-consent'));
   renderAll();
-  scheduleBackgroundAnalytics();
+  if (handoff) shareScenario();
 }
 
 document.addEventListener('DOMContentLoaded', init);

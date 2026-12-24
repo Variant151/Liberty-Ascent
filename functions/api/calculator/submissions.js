@@ -1,122 +1,119 @@
 /**
  * Cloudflare Pages Function: /api/calculator/submissions
- * Persists anonymized calculator & questionnaire runs + per-program events + daily rollups.
+ * Stores one rounded, opt-in summary per calculator or screener run.
+ * Reading summaries requires a verified Cloudflare Access sign-in.
  */
+import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
+import { MODES, REGIONS, hasExactKeys, json, readAnalyticsBody } from '../../_shared/analytics-request.js';
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    },
-  });
+const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
+const SOURCES = ['calculator', 'questionnaire'];
+const PROGRAMS = ['husky_health', 'snap', 'care4kids', 'ceap', 'wic', 'eitc'];
+const STATUSES = ['eligible', 'near_cliff', 'phase_out', 'ineligible', 'not_applicable'];
+const PROGRAM_KEYS = ['key', 'status', 'annual_value'];
+
+const wholeStep = (min, max, step) => (value) => (
+  Number.isSafeInteger(value) && value >= min && value <= max && value % step === 0
+);
+const FIELDS = {
+  id: (value) => typeof value === 'string' && UUID.test(value),
+  source: (value) => SOURCES.includes(value),
+  assessment_mode: (value) => MODES.includes(value),
+  policy_year: (value) => typeof value === 'string' && /^\d{4}-\d{4}$/.test(value),
+  ct_region: (value) => REGIONS.includes(value),
+  household_size: wholeStep(1, 26, 1),
+  // Rounded in the browser. Finer amounts are refused so exact figures cannot be stored.
+  current_income: wholeStep(0, 10_000_000, 1000),
+  proposed_income: wholeStep(0, 10_000_000, 1000),
+  fpl_pct: wholeStep(0, 100_000, 5),
+  smi_pct: wholeStep(0, 100_000, 5),
+  total_benefits_annual: wholeStep(0, 1_000_000, 500),
+  current_net_resources: wholeStep(-10_000_000, 10_000_000, 500),
+  proposed_net_resources: wholeStep(-10_000_000, 10_000_000, 500),
+  delta_net_annual: wholeStep(-10_000_000, 10_000_000, 500),
+  emtr_pct: wholeStep(-500, 500, 5),
+  is_benefits_cliff: (value) => typeof value === 'boolean',
+  programs: (value) => Array.isArray(value) && value.length === PROGRAMS.length
+    && new Set(value.map((program) => program?.key)).size === PROGRAMS.length
+    && value.every((program) => hasExactKeys(program, PROGRAM_KEYS) && PROGRAMS.includes(program.key)
+      && STATUSES.includes(program.status) && wholeStep(0, 1_000_000, 500)(program.annual_value)),
+};
+
+async function list(request, db) {
+  const params = new URL(request.url).searchParams;
+  const limit = Math.min(100, Math.max(1, Math.trunc(Number(params.get('limit'))) || 25));
+  const where = [];
+  const values = [];
+  for (const [param, column] of [['region', 'ct_region'], ['source', 'source'], ['mode', 'assessment_mode']]) {
+    if (params.get(param)) {
+      where.push(`${column} = ?`);
+      values.push(params.get(param));
+    }
+  }
+  const { results } = await db.prepare(
+    `SELECT id, day_utc, source, assessment_mode, policy_year, scenario_label,
+            ct_region, household_size, current_income, proposed_income, fpl_pct, smi_pct,
+            total_benefits_annual, current_net_resources, proposed_net_resources,
+            delta_net_annual, emtr_pct, is_benefits_cliff
+     FROM calculator_submissions
+     ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+     ORDER BY day_utc DESC LIMIT ?`,
+  ).bind(...values, limit).all();
+  return json({ count: results.length, submissions: results });
 }
 
-const VALID_MODES = new Set(['calculator', 'quick', 'full', 'detailed', 'deep']);
-
 export async function onRequest({ request, env }) {
+  if (request.method !== 'GET' && request.method !== 'POST') {
+    return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
+  }
+  if (request.method === 'GET' && !(await isAnalyticsAdmin(request, env))) {
+    return json({ error: 'Access denied.' }, 403);
+  }
   const db = env.CALC_ANALYTICS_DB || env.DB;
   if (!db) return json({ error: 'Calculator analytics database is not configured.' }, 503);
+  if (request.method === 'GET') return list(request, db);
 
-  const url = new URL(request.url);
-
-  if (request.method === 'GET') {
-    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 25)));
-    const region = url.searchParams.get('region');
-    const source = url.searchParams.get('source');
-    const mode = url.searchParams.get('mode');
-
-    const where = [];
-    const params = [];
-    if (region) { where.push('ct_region = ?'); params.push(region); }
-    if (source) { where.push('source = ?'); params.push(source); }
-    if (mode) { where.push('assessment_mode = ?'); params.push(mode); }
-    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    params.push(limit);
-
-    const { results } = await db.prepare(
-      `SELECT id, created_at, day_utc, source, assessment_mode, policy_year, scenario_label,
-              ct_region, household_size, current_income, proposed_income, fpl_pct, smi_pct,
-              total_benefits_annual, current_net_resources, proposed_net_resources,
-              delta_net_annual, emtr_pct, is_benefits_cliff, topics_json
-       FROM calculator_submissions
-       ${whereSql}
-       ORDER BY created_at DESC LIMIT ?`,
-    ).bind(...params).all();
-
-    return json({ count: results.length, submissions: results });
+  const { body, error } = await readAnalyticsBody(request, Object.keys(FIELDS), 2048);
+  if (error) return error;
+  if (!Object.entries(FIELDS).every(([key, valid]) => valid(body[key]))) {
+    return json({ error: 'Send valid, rounded analytics values.' }, 400);
   }
 
-  if (request.method === 'POST') {
-    let body;
-    try { body = await request.json(); } catch { return json({ error: 'Invalid JSON payload.' }, 400); }
-
-    const id = body.id || crypto.randomUUID();
-    const createdAt = new Date().toISOString();
-    const dayUtc = createdAt.slice(0, 10);
-    const source = body.source === 'questionnaire' ? 'questionnaire' : 'calculator';
-    const rawMode = String(body.assessment_mode || (source === 'questionnaire' ? 'quick' : 'calculator'));
-    const assessmentMode = VALID_MODES.has(rawMode) ? rawMode : 'calculator';
-
-    const inp = { ...(body.input || {}), applicant_name: '', town: '' };
-    const cmp = body.comparison || {};
-    const cur = cmp.current || {};
-    const prop = cmp.proposed || cur;
-    const topics = Array.isArray(body.topics) ? body.topics.map(String).slice(0, 25) : [];
-
-    const adults = Number(inp.adults || 1);
-    const kids =
-      Number(inp.children_infant_toddler || 0) +
-      Number(inp.children_preschool || 0) +
-      Number(inp.children_school_age || 0) +
-      Number(inp.children_teen || 0);
-    const hhSize = Math.max(1, adults + kids);
-    const region = String(inp.region || 'north_central');
-
-    await db.prepare(
-      `INSERT INTO calculator_submissions (
-        id, created_at, day_utc, session_id, source, assessment_mode, policy_year, scenario_label,
-        ct_region, household_size, current_income, proposed_income, fpl_pct, smi_pct,
-        total_benefits_annual, current_net_resources, proposed_net_resources, delta_net_annual,
-        emtr_pct, is_benefits_cliff, topics_json, input_json, result_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(
-      id, createdAt, dayUtc, String(body.session_id || 'web_client'), source, assessmentMode,
-      String(cur.policy_year || '2026-2027'), String(body.scenario_label || 'Saved Scenario'),
-      region, hhSize, Number(cur.annual_gross_income || 0), Number(prop.annual_gross_income || 0),
-      Number(cur.pct_fpl || 0), Number(cur.pct_smi || 0), Number(cur.total_benefits_annual || 0),
-      Number(cur.net_resources_annual || 0), Number(prop.net_resources_annual || 0),
-      Number(cmp.delta_net_annual || 0), Number(cmp.effective_marginal_tax_rate_pct || 0),
-      cmp.is_benefits_cliff ? 1 : 0, JSON.stringify(topics), JSON.stringify(inp), JSON.stringify(cmp),
-    ).run();
-
-    const programs = Array.isArray(cur.programs) ? cur.programs : [];
-    for (const pr of programs) {
-      await db.prepare(
-        `INSERT INTO program_eligibility_events (
-          submission_id, created_at, day_utc, source, assessment_mode, ct_region,
-          program_key, status, tier_label, monthly_value, annual_value, percent_of_metric, metric_name
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(
-        id, createdAt, dayUtc, source, assessmentMode, region,
-        String(pr.key || 'unknown'), String(pr.status || 'unknown'), String(pr.tier_label || ''),
-        Number(pr.monthly_value || 0), Number(pr.annual_value || 0),
-        Number(pr.percent_of_metric || 0), String(pr.metric_name || ''),
-      ).run();
-    }
-
-    const rollupEvent = source === 'questionnaire' ? 'assessment_completed' : 'calculator_evaluated';
-    await db.prepare(
+  const day = new Date().toISOString().slice(0, 10);
+  const label = body.source === 'questionnaire' ? 'Screener' : 'Calculator';
+  // One transaction. A later summary from the same run replaces the earlier one instead of adding a row.
+  await db.batch([
+    db.prepare(
       `INSERT INTO daily_analytics_rollups (day_utc, source, event_type, dimension_key, event_count)
-       VALUES (?, ?, ?, ?, 1)
+       SELECT ?, ?, 'calculator_evaluated', ?, 1
+       WHERE NOT EXISTS (SELECT 1 FROM calculator_submissions WHERE id = ?)
        ON CONFLICT(day_utc, source, event_type, dimension_key)
        DO UPDATE SET event_count = event_count + 1`,
-    ).bind(dayUtc, source, rollupEvent, assessmentMode).run();
-
-    return json({ ok: true, id, created_at: createdAt, programs_logged: programs.length }, 201);
-  }
-
-  return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
+    ).bind(day, body.source, body.assessment_mode, body.id),
+    db.prepare('DELETE FROM program_eligibility_events WHERE submission_id = ?').bind(body.id),
+    db.prepare('DELETE FROM calculator_submissions WHERE id = ?').bind(body.id),
+    db.prepare(
+      `INSERT INTO calculator_submissions (
+        id, created_at, day_utc, source, assessment_mode, policy_year, scenario_label,
+        ct_region, household_size, current_income, proposed_income, fpl_pct, smi_pct,
+        total_benefits_annual, current_net_resources, proposed_net_resources, delta_net_annual,
+        emtr_pct, is_benefits_cliff, input_json, result_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', '{}')`,
+    ).bind(
+      body.id, day, day, body.source, body.assessment_mode, body.policy_year, label,
+      body.ct_region, body.household_size, body.current_income, body.proposed_income, body.fpl_pct, body.smi_pct,
+      body.total_benefits_annual, body.current_net_resources, body.proposed_net_resources, body.delta_net_annual,
+      body.emtr_pct, body.is_benefits_cliff ? 1 : 0,
+    ),
+    ...body.programs.map((program) => db.prepare(
+      `INSERT INTO program_eligibility_events (
+        submission_id, created_at, day_utc, source, assessment_mode, ct_region,
+        program_key, status, monthly_value, annual_value
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      body.id, day, day, body.source, body.assessment_mode, body.ct_region,
+      program.key, program.status, program.annual_value / 12, program.annual_value,
+    )),
+  ]);
+  return json({ ok: true }, 201);
 }
