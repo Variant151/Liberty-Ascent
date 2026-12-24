@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { compareScenarios } from '../benefits/ct-rules-engine.mjs';
+import { buildAnalyticsPayload } from '../benefits/profile-bridge.mjs';
+import { onRequest as analytics } from '../functions/api/calculator/analytics.js';
+import { onRequest as events } from '../functions/api/calculator/events.js';
+import { onRequest as exportRows } from '../functions/api/calculator/export.js';
+import { onRequest as submissions } from '../functions/api/calculator/submissions.js';
+
+const origin = 'https://liberty.example';
+const schema = readFileSync(new URL('../migrations-calculator/0001_calculator_analytics.sql', import.meta.url), 'utf8');
+const event = { source: 'questionnaire', event_type: 'assessment_started', assessment_mode: 'quick', ct_region: 'unknown' };
+
+function database(t) {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(schema);
+  const prepare = (sql, args = []) => ({
+    bind: (...values) => prepare(sql, values),
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    first: async () => db.prepare(sql).get(...args),
+    run: () => db.prepare(sql).run(...args),
+  });
+  return {
+    db,
+    env: {
+      CALC_ANALYTICS_DB: {
+        prepare,
+        async batch(statements) {
+          db.exec('BEGIN');
+          try {
+            for (const statement of statements) statement.run();
+            db.exec('COMMIT');
+          } catch (error) {
+            db.exec('ROLLBACK');
+            throw error;
+          }
+        },
+      },
+    },
+  };
+}
+
+function post(handler, env, body, headers = {}) {
+  return handler({
+    env,
+    request: new Request(`${origin}/api/calculator/x`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: origin, ...headers },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }),
+  });
+}
+
+function summary(proposed = 54000, profile = {}) {
+  const household = { annual_gross_income: 38123, children_infant_toddler: 1, region: 'eastern', ...profile };
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    ...buildAnalyticsPayload({ profile: household, comparison: compareScenarios(household, proposed) }).summary,
+    assessment_mode: 'calculator',
+  };
+}
+
+test('a rounded summary is stored once per run, with no raw answers', async (t) => {
+  const { db, env } = database(t);
+  assert.equal((await post(submissions, env, summary())).status, 201);
+  assert.equal((await post(submissions, env, summary(70000))).status, 201);
+
+  const rows = db.prepare('SELECT * FROM calculator_submissions').all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].current_income, 38000);
+  assert.equal(rows[0].proposed_income, 70000);
+  assert.equal(rows[0].input_json, '{}');
+  assert.equal(rows[0].result_json, '{}');
+  assert.match(rows[0].created_at, /^\d{4}-\d\d-\d\d$/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM program_eligibility_events').get().n, 6);
+  assert.equal(db.prepare('SELECT event_count FROM daily_analytics_rollups').get().event_count, 1);
+});
+
+test('summaries from varied households pass the same limits the browser rounds to', async (t) => {
+  const { env } = database(t);
+  for (const profile of [
+    { annual_gross_income: 0 },
+    { annual_gross_income: 499999.99, adults: 2, married_filing_jointly: true },
+    { annual_gross_income: 1, children_teen: 6, children_school_age: 6, children_preschool: 6, children_infant_toddler: 6, adults: 2 },
+    { annual_gross_income: 19500, elderly_or_disabled: true, pregnant: true },
+  ]) {
+    for (const proposed of [0, 2, 38124, 500000]) {
+      const body = summary(proposed, profile);
+      const response = await post(submissions, env, body);
+      assert.equal(response.status, 201, JSON.stringify(body));
+    }
+  }
+});
+
+test('unrounded, unexpected, oversized and cross-site data is refused', async (t) => {
+  const { db, env } = database(t);
+  const good = summary();
+  for (const body of [
+    { ...good, current_income: 38123 },
+    { ...good, applicant_name: 'Private Name' },
+    { ...good, id: 'x' },
+    { ...good, ct_region: 'hartford' },
+    { ...good, programs: good.programs.slice(1) },
+    { ...good, programs: good.programs.map((program) => ({ ...program, tier_label: 'text' })) },
+    [], 'not json',
+  ]) assert.equal((await post(submissions, env, body)).status, 400);
+  assert.equal((await post(submissions, env, 'x'.repeat(2049))).status, 413);
+  assert.equal((await post(submissions, env, good, { Origin: 'https://other.example' })).status, 403);
+  assert.equal((await post(submissions, env, good, { 'Content-Type': 'text/plain' })).status, 415);
+
+  for (const body of [{ ...event, metadata: { note: 'text' } }, { ...event, event_type: 'other' }, { ...event, ct_region: 'free text' }]) {
+    assert.equal((await post(events, env, body)).status, 400);
+  }
+  for (const table of ['calculator_submissions', 'analytics_events', 'daily_analytics_rollups']) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
+  }
+});
+
+test('events reach the funnel report', async (t) => {
+  const { db, env } = database(t);
+  assert.equal((await post(events, env, event)).status, 201);
+  assert.equal((await post(events, env, { ...event, event_type: 'assessment_completed' })).status, 201);
+  const funnel = db.prepare('SELECT * FROM v_assessment_mode_funnel').get();
+  assert.equal(funnel.starts, 1);
+  assert.equal(funnel.completions, 1);
+});
+
+test('reports need their own verified sign-in and stay closed when it is not configured', async (t) => {
+  const { env } = database(t);
+  await post(submissions, env, summary());
+  const { privateKey, publicKey } = await crypto.subtle.generateKey({
+    name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256',
+  }, true, ['sign', 'verify']);
+  const jwk = { ...await crypto.subtle.exportKey('jwk', publicKey), kid: 'fixture' };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ keys: [jwk] }));
+  const issuer = 'https://admin-fixture.cloudflareaccess.com';
+  const admin = 'a'.repeat(64);
+  const beta = 'b'.repeat(64);
+  const now = Math.floor(Date.now() / 1000);
+  const sign = async (aud) => {
+    const unsigned = [{ alg: 'RS256', kid: jwk.kid }, {
+      iss: issuer, aud: [aud], type: 'app', exp: now + 600, nbf: now - 10, sub: 'owner', email: 'owner@example.test',
+    }].map((part) => Buffer.from(JSON.stringify(part)).toString('base64url')).join('.');
+    const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, new TextEncoder().encode(unsigned));
+    return `${unsigned}.${Buffer.from(signature).toString('base64url')}`;
+  };
+  const configured = {
+    ...env, ANALYTICS_ACCESS_TEAM_DOMAIN: issuer, ANALYTICS_ACCESS_AUD: admin,
+    BETA_ACCESS_TEAM_DOMAIN: issuer, BETA_ACCESS_AUD: beta,
+  };
+  const get = (handler, bindings, token) => handler({
+    env: bindings,
+    request: new Request(`${origin}/api/calculator/x`, { headers: token ? { 'Cf-Access-Jwt-Assertion': token } : {} }),
+  });
+
+  for (const handler of [analytics, exportRows, submissions, events]) {
+    assert.equal((await get(handler, env, await sign(admin))).status, 403);
+    assert.equal((await get(handler, configured)).status, 403);
+    assert.equal((await get(handler, configured, await sign(beta))).status, 403);
+    assert.equal((await get(handler, configured, await sign(admin))).status, 200);
+  }
+  const report = await (await get(analytics, configured, await sign(admin))).json();
+  assert.equal(report.total_submissions, 1);
+  assert.match(await (await get(exportRows, configured, await sign(admin))).text(), /eastern,3,38000,54000,.*,-1500,110,1/);
+});
+
+test('the browser sends nothing without consent, and stops when it is withdrawn', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    sent.push([url, JSON.parse(options.body)]);
+    return new Response(null, { status: 201 });
+  });
+  const client = await import('../benefits/analytics-client.mjs');
+  const { id, assessment_mode: mode, ...values } = summary();
+  const share = () => client.recordAnalyticsSubmission({ summary: values, assessment_mode: mode, topics: ['health'] });
+  const settle = () => t.mock.timers.tick(5000);
+
+  assert.equal(client.hasConsent(), false);
+  await client.recordAnalyticsEvent({ eventType: 'pdf_exported' });
+  share();
+  settle();
+  assert.deepEqual(sent, []);
+
+  client.setConsent(true);
+  settle();
+  assert.equal(sent.length, 1);
+  assert.deepEqual(Object.keys(sent[0][1]).sort(), Object.keys(summary()).sort());
+  await client.recordAnalyticsEvent({ eventType: 'pdf_exported', metadata: { note: 'text' } });
+  await client.recordAnalyticsEvent({ eventType: 'pdf_exported' });
+  assert.equal(sent.length, 2);
+  assert.deepEqual(Object.keys(sent[1][1]), ['source', 'event_type', 'assessment_mode', 'ct_region']);
+
+  share();
+  client.setConsent(false);
+  settle();
+  await client.recordAnalyticsEvent({ eventType: 'talking_points_viewed' });
+  assert.equal(sent.length, 2);
+
+  client.resetAnalyticsRun();
+  client.setConsent(true);
+  settle();
+  assert.equal(sent.length, 2, 'a cleared run is not shared');
+});

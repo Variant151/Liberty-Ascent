@@ -218,6 +218,8 @@
   accent-color: var(--rust);
 }
 
+.calc-consent { max-width: 720px; margin-top: 1.5rem; }
+
 .calc-check {
   display: flex;
   align-items: center;
