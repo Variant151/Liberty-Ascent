@@ -26,12 +26,12 @@ export async function onRequest({ request, env }) {
   const limit = Math.min(5000, Math.max(1, Number(url.searchParams.get('limit') || 1000)));
 
   const { results } = await db.prepare(
-    `SELECT id, created_at, day_utc, source, assessment_mode, policy_year, scenario_label,
+    `SELECT id, day_utc, source, assessment_mode, policy_year,
             ct_region, household_size, current_income, proposed_income, fpl_pct, smi_pct,
             total_benefits_annual, current_net_resources, proposed_net_resources,
             delta_net_annual, emtr_pct, is_benefits_cliff
-     FROM calculator_submissions
-     ORDER BY created_at DESC LIMIT ?`,
+     FROM shared_summaries
+     ORDER BY day_utc DESC LIMIT ?`,
   ).bind(limit).all();
 
   const rows = results ?? [];
@@ -46,7 +46,7 @@ export async function onRequest({ request, env }) {
   }
 
   const cols = [
-    'id', 'created_at', 'day_utc', 'source', 'assessment_mode', 'policy_year', 'scenario_label',
+    'id', 'day_utc', 'source', 'assessment_mode', 'policy_year',
     'ct_region', 'household_size', 'current_income', 'proposed_income', 'fpl_pct', 'smi_pct',
     'total_benefits_annual', 'current_net_resources', 'proposed_net_resources',
     'delta_net_annual', 'emtr_pct', 'is_benefits_cliff',

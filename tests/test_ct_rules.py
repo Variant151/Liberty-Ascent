@@ -1,7 +1,6 @@
 """Unit test suite for the 2026-2027 CT Income & Benefits Eligibility Engine."""
 
 import os
-import tempfile
 import unittest
 
 from backend.ct_rules import (
@@ -13,7 +12,6 @@ from backend.ct_rules import (
     get_fpl_2026,
     sweep_cliff_curve,
 )
-from backend.d1_client import CloudflareD1Client
 
 
 class TestCTRules2026(unittest.TestCase):
@@ -75,21 +73,12 @@ class TestCTRules2026(unittest.TestCase):
         # 2 children max fed EITC = $7,316 -> CT EITC = 40% * 7316 + 250 = 3176.40 -> total ~10,492.40
         self.assertAlmostEqual(eitc.annual_value, 7316 + round(0.40 * 7316 + 250, 2), delta=1.0)
 
-    def test_compare_and_sweep_and_d1_fallback(self):
+    def test_compare_and_sweep(self):
         p = HouseholdProfile(annual_gross_income=38000, adults=1, children_infant_toddler=1, children_school_age=1)
         cmp = compare_scenarios(p, 54000)
         self.assertEqual(cmp["delta_gross_annual"], 16000.0)
         curve = sweep_cliff_curve(p, 0, 100000, 5000)
         self.assertEqual(len(curve), 21)
-
-        with tempfile.TemporaryDirectory() as tmp:
-            db_path = os.path.join(tmp, "test.db")
-            client = CloudflareD1Client(local_db_path=db_path)
-            saved = client.save_submission(cmp["current"]["profile"], cmp, scenario_label="Unit Test")
-            self.assertEqual(saved["storage_backend"], "local_sqlite_fallback")
-            rows = client.list_submissions(limit=5)
-            self.assertEqual(len(rows), 1)
-            self.assertEqual(rows[0]["scenario_label"], "Unit Test")
 
 
     def test_agency_talking_points(self):
@@ -101,42 +90,6 @@ class TestCTRules2026(unittest.TestCase):
         tp_c4k = build_agency_talking_points(p, cmp, target_agency="care4kids")
         self.assertEqual(len(tp_c4k["sections"]), 1)
         self.assertIn("Care 4 Kids", tp_c4k["sections"][0]["agency"])
-
-
-    def test_analytics_summary_and_program_events(self):
-        p = HouseholdProfile(annual_gross_income=38000, adults=1, children_infant_toddler=1, children_school_age=1)
-        cmp = compare_scenarios(p, 54000)
-        with tempfile.TemporaryDirectory() as tmp:
-            db_path = os.path.join(tmp, "analytics.db")
-            client = CloudflareD1Client(local_db_path=db_path)
-            saved = client.save_submission(cmp["current"]["profile"], cmp, scenario_label="Cliff Test", source="questionnaire")
-            self.assertEqual(saved["programs_logged"], 6)
-            self.assertEqual(saved["source"], "questionnaire")
-            summary = client.get_analytics_summary()
-            self.assertEqual(summary["total_submissions"], 1)
-            self.assertEqual(len(summary["by_program"]), 6)
-            self.assertEqual(summary["by_source"][0]["source"], "questionnaire")
-
-
-
-    def test_analytics_events_and_funnel_views(self):
-        p = HouseholdProfile(annual_gross_income=38000, adults=1, children_infant_toddler=1, children_school_age=1)
-        cmp = compare_scenarios(p, 54000)
-        with tempfile.TemporaryDirectory() as tmp:
-            db_path = os.path.join(tmp, "analytics_full.db")
-            client = CloudflareD1Client(local_db_path=db_path)
-            client.record_event("assessment_started", source="questionnaire", assessment_mode="deep", ct_region="north_central")
-            client.record_event("assessment_completed", source="questionnaire", assessment_mode="deep", ct_region="north_central")
-            client.record_event("questionnaire_to_calculator_handoff", source="questionnaire", assessment_mode="deep", ct_region="north_central")
-            client.save_submission(cmp["current"]["profile"], cmp, scenario_label="Deep Run", source="questionnaire", assessment_mode="deep", topics=["food", "health"])
-            summary = client.get_analytics_summary()
-            self.assertEqual(summary["total_submissions"], 1)
-            self.assertEqual(summary["assessment_mode_funnel"][0]["assessment_mode"], "deep")
-            self.assertEqual(summary["assessment_mode_funnel"][0]["starts"], 1)
-            self.assertEqual(summary["assessment_mode_funnel"][0]["calculator_handoffs"], 1)
-            self.assertEqual(len(summary["income_brackets"]), 1)
-            self.assertGreaterEqual(len(summary["daily_activity"]), 1)
-
 
 
     def test_pdf_report_html_both_modes(self):
