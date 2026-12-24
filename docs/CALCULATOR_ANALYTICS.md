@@ -31,3 +31,7 @@ The web reports return 403 to everyone until both of these Pages variables are s
 2. Set `ANALYTICS_ACCESS_TEAM_DOMAIN` (for example `https://your-team.cloudflareaccess.com`) and `ANALYTICS_ACCESS_AUD` (the application's audience tag).
 
 Use a separate Access application from the private beta, so beta testers cannot open the reports.
+
+## Clearing records from before consent
+
+After every older deployment is closed, run `npm run analytics:clear-old` once. It deletes only rows in the old format, which hold full household details. Older deployments keep writing such rows until they are closed.

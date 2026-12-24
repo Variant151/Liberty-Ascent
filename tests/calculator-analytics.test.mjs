@@ -205,3 +205,19 @@ test('the browser sends nothing without consent, and stops when it is withdrawn'
   settle();
   assert.equal(sent.length, 2, 'a cleared run is not shared');
 });
+
+test('the one-time cleanup removes only rows stored before consent existed', async (t) => {
+  const { db, env } = database(t);
+  await post(submissions, env, summary());
+  await post(events, env, event);
+  db.exec(`INSERT INTO calculator_submissions (id, created_at, ct_region, household_size, current_income, current_net_resources, input_json, result_json)
+    VALUES ('old', '2026-12-04T08:00:00.000Z', 'eastern', 3, 38123, 80000, '{"pregnant":true}', '{"current":{}}');
+    INSERT INTO program_eligibility_events (submission_id, created_at, ct_region, program_key, status) VALUES ('old', '2026-12-04T08:00:00.000Z', 'eastern', 'wic', 'eligible');
+    INSERT INTO analytics_events (created_at, day_utc, source, event_type) VALUES ('2026-12-04T08:00:00.000Z', '2026-12-04', 'site', 'resource_clicked');`);
+  const cleanup = readFileSync(new URL('../queries/clear_preconsent_details.sql', import.meta.url), 'utf8');
+  db.exec(cleanup);
+  db.exec(cleanup);
+  assert.deepEqual(db.prepare('SELECT id FROM calculator_submissions').all().map(({ id }) => id), [summary().id]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM program_eligibility_events').get().n, 6);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM analytics_events').get().n, 1);
+});
