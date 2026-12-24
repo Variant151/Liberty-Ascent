@@ -1,0 +1,633 @@
+/**
+ * The toolkit catalog. Each entry is one letter or worksheet, described as data:
+ *
+ *   fields  what the page asks for. `fact` shares a value with every other tool,
+ *           `from` works out a starting value from the shared details.
+ *   build   turns the current values into document blocks (see render.mjs).
+ *   suggest returns a short reason to show the tool first, or nothing.
+ *   urgent  puts a suggested tool ahead of the other suggestions.
+ *
+ * Rules for new entries: never state a legal conclusion, a deadline, or an
+ * eligibility decision. Link the source for every claim in `tips`. Health and
+ * disability details go in a letter only when the person adds them there.
+ * Sources below were checked on 2026-12-24.
+ */
+import { EXPENSES, FREQUENCIES, PROGRAMS, monthly, toAmount } from './facts.mjs';
+
+export const TOPICS = {
+  benefits: 'Benefits', money: 'Money', housing: 'Housing', utilities: 'Utilities', health: 'Health bills',
+};
+
+const SOURCES = {
+  dssApply: ['CT DSS: Apply for SNAP', 'https://portal.ct.gov/dss/snap/supplemental-nutrition-assistance-program---snap/apply'],
+  dssChecklist: ['CT DSS: Application checklist', 'https://portal.ct.gov/-/media/departments-and-agencies/dss/common-elements/husky-health-partners/application-checklist-flyer.pdf'],
+  dssChanges: ['CT DSS: Changes you need to report for SNAP', 'https://portal.ct.gov/dss/snap/supplemental-nutrition-assistance-program---snap/changes-you-need-to-report'],
+  mydss: ['MyDSS', 'https://mydss.ct.gov/'],
+  husky: ['HUSKY Health application checklist', 'https://portal.ct.gov/-/media/hh/pdf/husky-health-application-checklist_final_41023.pdf'],
+  ceap: ['CT DSS: How to apply for energy assistance', 'https://portal.ct.gov/dss/economic-security/winter-heating-assistance/energy-assistance---winter-heating/how-to-apply'],
+  care4kids: ['Care 4 Kids: Apply', 'https://www.ctcare4kids.com/apply/'],
+  care4kidsForm: ['Care 4 Kids application', 'https://www.ctcare4kids.com/wp-content/uploads/2023/07/APP-ENGLISH-NEW-6.2023.pdf'],
+  wic: ['CT WIC: How to apply', 'https://portal.ct.gov/DPH/WIC/How-To-Apply'],
+  wicFaq: ['CT WIC: Common questions', 'https://portal.ct.gov/dph/wic/wic-program-faqs'],
+  winter: ['CT Heating Help: Winter Protection Program', 'https://portal.ct.gov/heatinghelp/winter-protection-program'],
+  pura: ['PURA: Customer rights and responsibilities', 'https://portal.ct.gov/pura/consumer-services/customer-rights--responsibilities'],
+  hospital: ['Office of the Healthcare Advocate: Hospital assistance', 'https://portal.ct.gov/oha/get-help/hospital-assistance'],
+  repairs: ['CTLawHelp: Getting repairs', 'https://ctlawhelp.org/files/pamphlets/housing/repairs-EN-ltr.pdf'],
+  eviction: ['CTLawHelp: Evictions', 'https://ctlawhelp.org/files/pamphlets/housing/evictions-EN-tfold.pdf'],
+  chro: ['CHRO: Fair housing if you have a disability', 'https://portal.ct.gov/CHRO/Complaint-Process/Fair-Housing/If-you-have-a-disability'],
+  legal: ['Connecticut Legal Services: Get help', 'https://ctlegal.org/get-help/'],
+};
+
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+export const money = value => {
+  const amount = toAmount(value);
+  return amount == null ? '' : dollars.format(amount);
+};
+const lines = value => String(value ?? '').split('\n').map(line => line.trim()).filter(Boolean);
+const blank = (value, hint) => String(value ?? '').trim() || `[${hint}]`;
+const sentence = value => {
+  const clean = String(value ?? '').trim();
+  return !clean || /[.!?]$/.test(clean) ? clean : `${clean}.`;
+};
+
+// Shared contact fields. Typed once, reused in every letter.
+const NAME = { id: 'name', fact: 'name', label: 'Your full name', autocomplete: 'name' };
+const ADDRESS = { id: 'address', fact: 'address', label: 'Your mailing address', type: 'textarea', rows: 2, autocomplete: 'street-address', wide: true };
+const PHONE = { id: 'phone', fact: 'phone', label: 'Phone number', type: 'tel', autocomplete: 'tel', optional: true };
+const EMAIL = { id: 'email', fact: 'email', label: 'Email', type: 'email', autocomplete: 'email', optional: true };
+const CLIENT = { id: 'clientId', fact: 'clientId', label: 'DSS client ID', optional: true };
+const LANDLORD = { id: 'landlord', fact: 'landlord', label: 'Landlord or property manager' };
+const LANDLORD_ADDRESS = { id: 'landlordAddress', fact: 'landlordAddress', label: 'Their mailing address', type: 'textarea', rows: 2, optional: true, wide: true };
+const DATE = { id: 'date', label: 'Date on the letter', placeholder: 'Leave blank to fill in by hand', optional: true };
+const PEOPLE = {
+  id: 'people', fact: 'people', label: 'People in your home', type: 'rows', wide: true, add: 'Add a person',
+  columns: [{ id: 'label', label: 'Person' }, { id: 'age', label: 'Age' }, { id: 'relationship', label: 'Relationship to you' }],
+};
+const INCOMES = {
+  id: 'incomes', fact: 'incomes', label: 'Income before taxes', type: 'rows', wide: true, add: 'Add income',
+  columns: [
+    { id: 'who', label: 'Who' }, { id: 'source', label: 'Source' },
+    { id: 'amount', label: 'Amount', type: 'money' },
+    { id: 'frequency', label: 'How often', type: 'select', options: FREQUENCIES, initial: 'monthly' },
+  ],
+};
+const COSTS = { id: 'expenses', fact: 'expenses', label: 'Monthly costs', type: 'costs', wide: true, hint: 'Enter monthly amounts. Leave out anything that doesn\u2019t apply.' };
+
+function letter(v, { to, subject, body, enclosures }) {
+  return {
+    kind: 'letter',
+    blocks: [
+      { type: 'lines', lines: [blank(v.name, 'Your full name'), ...(lines(v.address).length ? lines(v.address) : ['[Your mailing address]']), v.phone, v.email].filter(Boolean) },
+      { type: 'text', text: blank(v.date, 'Date') },
+      { type: 'lines', lines: to.filter(Boolean) },
+      { type: 'text', text: `Subject: ${subject}`, strong: true },
+      ...body.filter(Boolean),
+      { type: 'lines', lines: ['Sincerely,', '', '', '______________________________', blank(v.name, 'Your full name')] },
+      ...(enclosures ? [{ type: 'text', text: `Enclosed: ${enclosures}` }] : []),
+    ],
+  };
+}
+const p = text => ({ type: 'text', text });
+const h = text => ({ type: 'heading', text });
+const list = items => ({ type: 'list', items });
+const checks = items => ({ type: 'checks', items });
+const table = (head, rows, foot) => ({ type: 'table', head, rows, foot });
+
+export function incomeSummary(rows = []) {
+  const filled = rows.filter(row => row.who || row.source || row.amount);
+  const amounts = filled.map(row => monthly(row.amount, row.frequency));
+  return {
+    rows: filled.map((row, index) => [
+      row.who || '', row.source || '', money(row.amount), FREQUENCIES[row.frequency] ?? '',
+      amounts[index] == null ? '' : dollars.format(amounts[index]),
+    ]),
+    total: amounts.reduce((sum, amount) => sum + (amount ?? 0), 0),
+    // One-time payments and blanks are listed but can't be counted by month.
+    uncounted: amounts.some(amount => amount == null),
+  };
+}
+
+export function costSummary(expenses = {}) {
+  const rows = EXPENSES.map(({ key, label }) => [label, toAmount(expenses[key])]).filter(([, amount]) => amount);
+  return { rows: rows.map(([label, amount]) => [label, dollars.format(amount)]), total: rows.reduce((sum, [, amount]) => sum + amount, 0) };
+}
+
+const incomeTable = summary => table(['Who', 'Source', 'Amount', 'How often', 'About per month'], summary.rows,
+  ['Total', '', '', '', dollars.format(summary.total)]);
+const uncountedNote = summary => summary.uncounted && p('One-time payments and rows without an amount are not in the monthly total.');
+
+/** What each program's own page or form asks for. */
+const DOCUMENTS = {
+  snap: {
+    label: 'SNAP and cash assistance (DSS)',
+    items: () => [
+      'Proof of identity and Social Security number',
+      'Proof you live in Connecticut, such as a rent receipt, lease, utility bill, deed, or mortgage statement',
+    ],
+    income: true,
+    costs: ['Current rent receipt, lease, or mortgage statement', 'Current utility bills', 'Current medical costs you pay yourself'],
+    childcare: 'Current child care costs',
+    note: 'DSS says proof is due within 30 days of when you submit the application form.',
+    sources: [SOURCES.dssApply, SOURCES.dssChecklist],
+  },
+  husky: {
+    label: 'HUSKY Health',
+    items: () => [
+      'Full names and dates of birth for everyone in the household',
+      'Your Connecticut address',
+      'Social Security numbers, if applicable. State HUSKY A and State HUSKY B do not require them',
+      'Income information',
+      'Details of any other health coverage',
+    ],
+    sources: [SOURCES.husky],
+  },
+  ceap: {
+    label: 'Energy assistance (CEAP)',
+    items: facts => [
+      'Your most recent electric bill',
+      ['Heating oil', 'Propane', 'Kerosene'].includes(facts.heatSource)
+        ? 'The name of your fuel vendor'
+        : facts.heatSource === 'Natural gas' || facts.heatSource === 'Electricity'
+          ? 'Your most recent gas or electric heating bill'
+          : 'Your most recent gas or electric heating bill, or the name of your oil, propane, or kerosene vendor',
+      facts.noIncome
+        ? 'The Zero Income Form, if the household has had no income for four weeks or longer'
+        : 'Proof of income from the last 30 days, any four weeks in a row in the last three months, or the last 12 months',
+      facts.selfEmployed && 'The Self-Employment Worksheet and your most recent IRS Form 1040 with all schedules',
+    ],
+    note: 'If everyone in the home gets SNAP, TFA, or SSI, the program may not need more proof of income.',
+    sources: [SOURCES.ceap],
+  },
+  care4kids: {
+    label: 'Care 4 Kids',
+    items: facts => [
+      'The Parent Provider Agreement Form, filled in by you and your child care provider',
+      'Recent pay stubs: the last 4 if paid weekly, the last 2 if paid every two weeks or twice a month, or the last 1 if paid monthly',
+      facts.selfEmployed && 'Signed IRS Form 1040 with Schedule 1 and Schedule C, or the Self-Employment Business Form, plus business records',
+      'Proof of enrollment and a class schedule, if you are in school or training',
+    ],
+    sources: [SOURCES.care4kids, SOURCES.care4kidsForm],
+  },
+  wic: {
+    label: 'WIC',
+    items: () => ['Proof of income', 'Proof of identity', 'Proof of where you live'],
+    note: 'Ask your WIC office which papers count for each one.',
+    sources: [SOURCES.wic, SOURCES.wicFaq],
+  },
+};
+
+const DSS_INCOME_PROOF = [
+  [/employment pay|wages/i, 'One month of pay stubs'],
+  [/self-employment|gig/i, 'A three-month profit and loss statement for self-employment'],
+  [/unemployment/i, 'Four weeks of unemployment income'],
+  [/child support/i, 'Three months of child support income'],
+  [/pension|veterans/i, 'Pension or VA benefit statement'],
+  [/social security|ssi/i, 'Social Security or SSI award letter'],
+];
+
+function documentItems(id, facts) {
+  const program = DOCUMENTS[id];
+  const items = program.items(facts).filter(Boolean);
+  if (program.income) {
+    const sources = (facts.incomes ?? []).map(row => row.source);
+    const proofs = DSS_INCOME_PROOF.filter(([pattern]) => sources.some(source => pattern.test(source))).map(([, item]) => item);
+    items.push(...(proofs.length ? proofs : ['Proof of all income, such as one month of pay stubs']));
+    items.push('Current bank statements');
+    items.push(...program.costs);
+    if (facts.usesChildcare) items.push(program.childcare);
+  }
+  return items;
+}
+
+const chosenPrograms = facts => facts.programs ?? [];
+const AGENCIES = {
+  dss: { label: 'DSS Benefits Center', phone: '1-855-626-6632', ask: 'SNAP, cash assistance, or HUSKY', id: true },
+  ahct: { label: 'Access Health CT', phone: '1-855-805-4325', ask: 'HUSKY or a marketplace plan' },
+  211: { label: '2-1-1 Connecticut', phone: '2-1-1', ask: 'local food, housing, heating, or other help' },
+  utility: { label: 'My utility company', phone: '', ask: 'my bill' },
+  legal: { label: 'Statewide Legal Services', phone: '1-800-453-3320', ask: 'free legal advice' },
+  other: { label: 'Another office', phone: '', ask: '' },
+};
+
+export const TOOLS = [
+  {
+    id: 'application-worksheet', topic: 'benefits', kind: 'Worksheet', title: 'Benefits application worksheet',
+    summary: 'Your household, income, and monthly costs on one sheet, ready to copy into any application.',
+    suggest: facts => (chosenPrograms(facts).length ? 'Uses your screener answers' : ''),
+    fields: [
+      NAME, { id: 'town', fact: 'town', label: 'Town or city' }, ADDRESS, PHONE, EMAIL, CLIENT,
+      { id: 'language', fact: 'language', label: 'Language you prefer', optional: true },
+      { id: 'householdSize', fact: 'householdSize', label: 'People in your home, including you', inputmode: 'numeric' },
+      PEOPLE, INCOMES, COSTS,
+      { id: 'notes', label: 'Anything else to mention', type: 'textarea', rows: 3, optional: true, wide: true },
+    ],
+    build(v) {
+      const income = incomeSummary(v.incomes);
+      const costs = costSummary(v.expenses);
+      const people = (v.people ?? []).filter(row => row.label || row.age || row.relationship);
+      return {
+        kind: 'worksheet',
+        blocks: [
+          h('About you'),
+          table(['Detail', 'Your answer'], [
+            ['Name', v.name], ['Address', lines(v.address).join(', ')], ['Town or city', v.town], ['Phone', v.phone],
+            ['Email', v.email], ['DSS client ID', v.clientId], ['Preferred language', v.language], ['People in the home', v.householdSize],
+          ].map(([label, value]) => [label, value || ''])),
+          h('People in your home'),
+          people.length ? table(['Person', 'Age', 'Relationship'], people.map(row => [row.label, row.age, row.relationship])) : p('No one added yet.'),
+          h('Income before taxes'),
+          ...(income.rows.length ? [incomeTable(income), uncountedNote(income)] : [p('No income added yet.')]),
+          h('Monthly costs'),
+          costs.rows.length ? table(['Cost', 'Per month'], costs.rows, ['Total', dollars.format(costs.total)]) : p('No costs added yet.'),
+          ...(v.notes ? [h('Notes'), p(v.notes)] : []),
+        ].filter(Boolean),
+      };
+    },
+    tips: ['Leave Social Security numbers off this sheet. Enter them only on the official application.', 'Programs count people and income in different ways, so an application may ask for these details differently.'],
+    sources: [SOURCES.mydss, SOURCES.dssApply],
+  },
+  {
+    id: 'document-checklist', topic: 'benefits', kind: 'Checklist', title: 'Document checklist',
+    summary: 'The papers each program asks for, matched to your kind of income and heat.',
+    suggest: facts => (chosenPrograms(facts).length ? `Covers ${chosenPrograms(facts).map(id => PROGRAMS[id]).join(', ')}` : ''),
+    fields: [
+      {
+        id: 'programs', label: 'Which programs are you applying for?', type: 'checks', wide: true,
+        options: Object.fromEntries(Object.entries(DOCUMENTS).map(([id, { label }]) => [id, label])), from: chosenPrograms,
+      },
+      { id: 'extra', label: 'Other papers you were asked for', type: 'textarea', rows: 3, optional: true, wide: true, hint: 'One per line. Copy the wording from your notice.' },
+    ],
+    build(v, facts) {
+      const programs = (v.programs ?? []).filter(id => Object.hasOwn(DOCUMENTS, id));
+      return {
+        kind: 'worksheet',
+        blocks: [
+          ...(programs.length ? [] : [p('Choose at least one program to see its list.')]),
+          ...programs.flatMap(id => [
+            h(DOCUMENTS[id].label), checks(documentItems(id, facts)), ...(DOCUMENTS[id].note ? [p(DOCUMENTS[id].note)] : []),
+          ]),
+          ...(lines(v.extra).length ? [h('Other papers you were asked for'), checks(lines(v.extra))] : []),
+        ],
+      };
+    },
+    tips: ['Send copies and keep the originals.', 'Your notice or caseworker may ask for something that isn\u2019t listed here. Follow what they ask for.'],
+    sources: v => {
+      const chosen = (v.programs ?? []).filter(id => Object.hasOwn(DOCUMENTS, id));
+      return (chosen.length ? chosen : Object.keys(DOCUMENTS)).flatMap(id => DOCUMENTS[id].sources);
+    },
+  },
+  {
+    id: 'dss-cover-sheet', topic: 'benefits', kind: 'Cover sheet', title: 'DSS document cover sheet',
+    summary: 'A cover sheet for papers you mail or drop off, with your client ID and a list of what\u2019s inside.',
+    suggest: facts => (facts.dssNotice ? 'You have paperwork from DSS' : ''),
+    fields: [
+      NAME, CLIENT, { id: 'caseNumber', label: 'DSS case number', optional: true }, PHONE, ADDRESS,
+      {
+        id: 'programs', label: 'Which benefits are these papers for?', type: 'checks', wide: true,
+        options: { snap: 'SNAP', husky: 'HUSKY Health', cash: 'Cash assistance' },
+        from: facts => [...new Set([...(facts.receiving ?? []), ...(facts.programs ?? [])])].filter(id => ['snap', 'husky'].includes(id)),
+      },
+      {
+        id: 'reason', label: 'Why are you sending them?', type: 'select',
+        options: { application: 'New application', renewal: 'Renewal', request: 'DSS asked for them', change: 'Reporting a change' },
+      },
+      { id: 'pages', label: 'Total pages, including this one', inputmode: 'numeric', optional: true },
+      { id: 'documents', label: 'What\u2019s in the envelope?', type: 'textarea', rows: 5, wide: true, hint: 'One paper per line.' },
+    ],
+    build(v) {
+      const names = { snap: 'SNAP', husky: 'HUSKY Health', cash: 'Cash assistance' };
+      const reasons = { application: 'New application', renewal: 'Renewal', request: 'Documents DSS requested', change: 'Reporting a change' };
+      return {
+        kind: 'worksheet',
+        blocks: [
+          { type: 'lines', lines: ['To: DSS Scanning Center', 'PO Box 1320', 'Manchester, CT 06045-1320'] },
+          table(['Detail', 'Your answer'], [
+            ['Name', blank(v.name, 'Your full name')], ['Client ID', blank(v.clientId, 'DSS client ID')], ['Case number', v.caseNumber || ''],
+            ['Phone', v.phone || ''], ['Address', lines(v.address).join(', ')],
+            ['Benefits', (v.programs ?? []).map(id => names[id]).filter(Boolean).join(', ')],
+            ['Reason', reasons[v.reason] ?? ''], ['Total pages', v.pages || ''],
+          ]),
+          h('Papers enclosed'),
+          lines(v.documents).length ? checks(lines(v.documents)) : p('[List each paper]'),
+        ],
+      };
+    },
+    tips: ['DSS says uploading through MyDSS gets papers processed sooner than mail.', 'Write your client ID on every page in case the pages get separated.', 'Keep a copy of everything, and note the day you sent it.'],
+    sources: [SOURCES.dssApply, SOURCES.mydss],
+  },
+  {
+    id: 'change-report', topic: 'benefits', kind: 'Letter', title: 'Report a change to DSS',
+    summary: 'Tell DSS about a new job, lost income, a move, or a change in who lives with you.',
+    suggest: facts => ((facts.receiving ?? []).some(id => ['snap', 'husky'].includes(id)) ? 'You already receive SNAP or HUSKY' : ''),
+    fields: [
+      NAME, CLIENT, ADDRESS, PHONE, DATE,
+      {
+        id: 'changes', label: 'What changed?', type: 'checks', wide: true,
+        options: { income: 'Income or job', address: 'Address', people: 'Who lives with me', housing: 'Rent or utility costs', other: 'Something else' },
+      },
+      { id: 'when', label: 'When did it change?', placeholder: 'For example, December 1, 2026' },
+      { id: 'details', label: 'What was it before, and what is it now?', type: 'textarea', rows: 4, wide: true },
+      { id: 'proof', label: 'Papers you are enclosing', optional: true, wide: true },
+    ],
+    build(v) {
+      const names = { income: 'my income or job', address: 'my address', people: 'who lives with me', housing: 'my rent or utility costs', other: 'my situation' };
+      const changed = (v.changes ?? []).map(id => names[id]).filter(Boolean);
+      const joined = changed.length > 1 ? `${changed.slice(0, -1).join(', ')} and ${changed.at(-1)}` : changed[0];
+      return letter(v, {
+        to: ['Connecticut Department of Social Services', 'DSS Scanning Center', 'PO Box 1320', 'Manchester, CT 06045-1320'],
+        subject: `Reporting a change, client ID ${blank(v.clientId, 'DSS client ID')}`,
+        body: [
+          p('To the Department of Social Services:'),
+          p(`I am reporting a change in ${blank(joined, 'what changed')}. It happened on ${blank(v.when, 'date of the change')}.`),
+          p(sentence(blank(v.details, 'Describe what it was before and what it is now'))),
+          p('Please update my case and send me written notice of any change to my benefits. If you need more information, please contact me at the address or phone number above.'),
+        ],
+        enclosures: v.proof,
+      });
+    },
+    tips: [
+      'SNAP requires some changes to be reported by the 10th day of the month after the change. The DSS page lists which ones. Other programs have their own rules.',
+      'You can also report changes in MyDSS or by calling 1-855-626-6632.',
+    ],
+    sources: [SOURCES.dssChanges, SOURCES.mydss],
+  },
+  {
+    id: 'call-planner', topic: 'benefits', kind: 'Script', title: 'Phone call planner',
+    summary: 'What to say, what to have ready, and space to write down what they told you.',
+    suggest: () => '',
+    fields: [
+      { id: 'agency', label: 'Who are you calling?', type: 'select', options: Object.fromEntries(Object.entries(AGENCIES).map(([id, { label }]) => [id, label])), from: facts => (facts.shutoffNotice ? 'utility' : 'dss') },
+      { id: 'number', label: 'Their number', type: 'tel', optional: true, hint: 'We fill this in for the offices we know.' },
+      NAME, CLIENT,
+      { id: 'reason', label: 'Why are you calling?', type: 'textarea', rows: 3, wide: true },
+      { id: 'questions', label: 'Questions to ask', type: 'textarea', rows: 4, wide: true, hint: 'One per line.', from: () => 'What do you need from me, and how should I send it?\nWhat happens next, and when should I hear back?\nCan you send me that in writing?' },
+      { id: 'language', fact: 'language', label: 'Interpreter needed in', optional: true, placeholder: 'For example, Spanish' },
+    ],
+    build(v) {
+      const agency = AGENCIES[v.agency] ?? AGENCIES.other;
+      const number = v.number || agency.phone;
+      return {
+        kind: 'worksheet',
+        blocks: [
+          { type: 'lines', lines: [`Calling: ${agency.label}`, `Number: ${blank(number, 'Phone number')}`] },
+          h('What to say'),
+          p(`Hello, my name is ${blank(v.name, 'your name')}.${agency.id ? ` My client ID is ${blank(v.clientId, 'your client ID')}.` : ''}${v.language ? ` I need a ${v.language} interpreter, please.` : ''}`),
+          p(`I am calling because ${blank(v.reason, agency.ask ? `your reason, such as a question about ${agency.ask}` : 'your reason')}`),
+          h('Questions to ask'),
+          checks(lines(v.questions).length ? lines(v.questions) : ['[Your questions]']),
+          h('Notes from the call'),
+          { type: 'lines', lines: ['Date and time: ______________________________', 'Name of the person I spoke with: ______________________________', 'Confirmation or reference number: ______________________________', 'What they said:', '____________________________________________________________', '____________________________________________________________', '____________________________________________________________', 'What I need to do next, and by when:', '____________________________________________________________'] },
+        ],
+      };
+    },
+    tips: ['Have your latest notice or bill in front of you when you call.'],
+    sources: [SOURCES.dssApply, SOURCES.husky, SOURCES.repairs],
+  },
+  {
+    id: 'monthly-budget', topic: 'money', kind: 'Worksheet', title: 'Monthly budget',
+    summary: 'See what comes in, what goes out, and what\u2019s left. Totals update as you type.',
+    suggest: facts => (facts.incomes?.length && Object.keys(facts.expenses ?? {}).length ? 'Your income and costs are already filled in' : ''),
+    fields: [
+      INCOMES,
+      { id: 'withheld', label: 'Taxes and deductions taken from pay, per month', type: 'money', optional: true, hint: 'Your pay stub shows this.' },
+      { id: 'benefits', label: 'Benefits you receive, per month', type: 'money', optional: true, hint: 'For example, SNAP. Skip any you listed as income.' },
+      COSTS,
+    ],
+    build(v) {
+      const income = incomeSummary(v.incomes);
+      const costs = costSummary(v.expenses);
+      const withheld = toAmount(v.withheld) ?? 0;
+      const benefits = toAmount(v.benefits) ?? 0;
+      const left = Math.round((income.total - withheld + benefits - costs.total) * 100) / 100;
+      return {
+        kind: 'worksheet',
+        blocks: [
+          table(['Summary', 'Per month'], [
+            ['Income before taxes', dollars.format(income.total)],
+            ['Taxes and deductions', withheld ? `-${dollars.format(withheld)}` : dollars.format(0)],
+            ['Benefits', dollars.format(benefits)],
+            ['Costs', costs.total ? `-${dollars.format(costs.total)}` : dollars.format(0)],
+          ], [left < 0 ? 'Short by' : 'Left over', dollars.format(Math.abs(left))]),
+          h('Money coming in'),
+          ...(income.rows.length ? [incomeTable(income), uncountedNote(income)] : [p('No income added yet.')]),
+          h('Money going out'),
+          costs.rows.length ? table(['Cost', 'Per month'], costs.rows, ['Total', dollars.format(costs.total)]) : p('No costs added yet.'),
+        ].filter(Boolean),
+      };
+    },
+    tips: ['If you\u2019re short most months, 2-1-1 can point you to local help with food, rent, and heat.'],
+    sources: [['211 Connecticut', 'https://www.211ct.org/']],
+  },
+  {
+    id: 'utility-plan', topic: 'utilities', kind: 'Letter', title: 'Ask for a utility payment plan',
+    summary: 'Ask your electric or gas company for a plan you can afford, and whether you qualify for hardship protection.',
+    urgent: facts => facts.shutoffNotice,
+    suggest: facts => (facts.shutoffNotice ? 'You mentioned a shutoff' : facts.behindUtility ? 'You\u2019re behind on a utility bill' : ''),
+    fields: [
+      NAME, ADDRESS, PHONE, DATE,
+      { id: 'utilityCompany', fact: 'utilityCompany', label: 'Utility company' },
+      { id: 'account', label: 'Account number', optional: true },
+      { id: 'owed', fact: 'utilityOwed', label: 'Amount you owe', type: 'money', optional: true },
+      { id: 'offer', label: 'What you can pay each month', type: 'money', optional: true },
+      { id: 'reason', label: 'What made it hard to pay?', type: 'textarea', rows: 3, optional: true, wide: true, hint: 'Share only what you\u2019re comfortable sharing.' },
+      { id: 'notice', label: 'Shutoff date on your notice', optional: true, placeholder: 'Copy it exactly as printed' },
+      {
+        id: 'medical', label: 'Mention a medical need', type: 'check', wide: true,
+        hint: 'Check this only if you want the company to know that losing service would put someone\u2019s health at risk.',
+      },
+    ],
+    build(v) {
+      const asks = [
+        v.offer && money(v.offer) ? `Set up a payment arrangement of ${money(v.offer)} per month on top of my current bill.` : 'Set up a payment arrangement I can afford.',
+        'Tell me whether my account qualifies for financial hardship status and winter protection, and what proof you need.',
+        'Tell me about any program that matches my payments or lowers what I owe.',
+        v.medical && 'Send me the medical protection form for my doctor\u2019s office to complete. Losing service would put the health of someone in my home at risk.',
+        v.notice && 'Hold any shutoff while you review this request.',
+      ].filter(Boolean);
+      return letter(v, {
+        to: [blank(v.utilityCompany, 'Utility company'), 'Customer Service'],
+        subject: `Request for a payment arrangement, account ${blank(v.account, 'account number')}`,
+        body: [
+          p('To Customer Service:'),
+          p(`I am having trouble paying my utility bill${money(v.owed) ? ` and owe about ${money(v.owed)}` : ''}. I want to keep my service on and pay what I can.${v.notice ? ` I received a notice with a shutoff date of ${v.notice}.` : ''}`),
+          v.reason && p(sentence(v.reason)),
+          p('Please:'), list(asks),
+          p('Please confirm any arrangement in writing.'),
+        ],
+      });
+    },
+    tips: [
+      'If you have a shutoff notice, call the company today. Don\u2019t rely on a letter alone.',
+      'Connecticut\u2019s Winter Protection Program covers gas and electric customers with a hardship or medical designation from November 1 to May 1. You have to ask for the designation.',
+      'You may also qualify for energy assistance through your local Community Action Agency.',
+    ],
+    sources: [SOURCES.winter, SOURCES.pura, SOURCES.ceap],
+  },
+  {
+    id: 'repair-request', topic: 'housing', kind: 'Letter', title: 'Ask your landlord for repairs',
+    summary: 'A dated, written repair request that lists each problem and when it started.',
+    suggest: facts => (facts.unsafeHome ? 'You mentioned a problem in your home' : ''),
+    fields: [
+      NAME, ADDRESS, PHONE, DATE, LANDLORD, LANDLORD_ADDRESS,
+      { id: 'problems', label: 'What needs to be fixed?', type: 'textarea', rows: 4, wide: true, hint: 'One problem per line. Say which room.', from: facts => (facts.homeProblems ?? []).join('\n') },
+      { id: 'since', label: 'When did it start?', optional: true },
+      { id: 'told', label: 'When you told them before, and how', optional: true, placeholder: 'For example, by text on December 3' },
+      { id: 'access', label: 'Good times for someone to come', optional: true, wide: true },
+    ],
+    build(v) {
+      const problems = lines(v.problems);
+      return letter(v, {
+        to: [blank(v.landlord, 'Landlord or property manager'), ...lines(v.landlordAddress)],
+        subject: 'Request for repairs',
+        body: [
+          p(`Dear ${blank(v.landlord, 'Landlord or property manager')}:`),
+          p('I rent the home at the address above. These things need to be repaired:'),
+          list(problems.length ? problems : ['[Describe each problem and which room it is in]']),
+          (v.since || v.told) && p([v.since && `The problem started ${v.since}.`, v.told && `I told you about it before: ${sentence(v.told)}`].filter(Boolean).join(' ')),
+          p(`Please tell me in writing when the repairs will be done.${v.access ? ` Good times for someone to come are: ${sentence(v.access)}` : ' Please contact me to set up a time.'}`),
+          p('I am keeping a copy of this letter.'),
+        ],
+      });
+    },
+    tips: [
+      'For an urgent problem such as flooding, call right away as well.',
+      'CTLawHelp says to keep paying rent, even if repairs are slow, unless a judge says you can stop.',
+      'If repairs don\u2019t happen, 2-1-1 can tell you which office inspects housing in your town.',
+      'Take photos and keep a copy of this letter.',
+    ],
+    sources: [SOURCES.repairs],
+  },
+  {
+    id: 'rent-plan', topic: 'housing', kind: 'Letter', title: 'Ask for a rent payment plan',
+    summary: 'Offer your landlord a plan to catch up on rent, and ask for the agreement in writing.',
+    suggest: facts => (facts.behindRent && !facts.evictionPapers ? 'You\u2019re behind on rent' : ''),
+    warning: 'This letter says in writing that you owe rent. If you have a notice to quit or court papers, talk to a lawyer before you send it. Statewide Legal Services gives free advice to people with low incomes at 1-800-453-3320.',
+    fields: [
+      NAME, ADDRESS, PHONE, DATE, LANDLORD, LANDLORD_ADDRESS,
+      { id: 'owed', fact: 'rentOwed', label: 'Rent you owe', type: 'money' },
+      { id: 'extra', label: 'Extra you can pay each month', type: 'money', hint: 'On top of your regular rent.' },
+      { id: 'start', label: 'First payment date', optional: true },
+      { id: 'reason', label: 'What happened?', type: 'textarea', rows: 3, optional: true, wide: true },
+      { id: 'help', label: 'Help you have applied for', optional: true, wide: true },
+    ],
+    build(v) {
+      const owed = toAmount(v.owed);
+      const extra = toAmount(v.extra);
+      const months = owed && extra ? Math.ceil(owed / extra) : null;
+      return letter(v, {
+        to: [blank(v.landlord, 'Landlord or property manager'), ...lines(v.landlordAddress)],
+        subject: 'Request for a rent payment plan',
+        body: [
+          p(`Dear ${blank(v.landlord, 'Landlord or property manager')}:`),
+          p(`I am behind on rent by about ${blank(money(v.owed), 'amount')}. I want to stay in my home and catch up.`),
+          v.reason && p(sentence(v.reason)),
+          p(`I can pay my regular rent plus ${blank(money(v.extra), 'amount')} each month${v.start ? `, starting ${v.start}` : ''}.${months ? ` That would cover the amount above in about ${months} ${months === 1 ? 'month' : 'months'}.` : ''}`),
+          v.help && p(`I have also applied for help: ${sentence(v.help)}`),
+          p('If you agree, please confirm the plan in writing, including that you will not start an eviction for this balance while I keep to it. Please also send me a record of what you show as owed.'),
+        ],
+      });
+    },
+    tips: ['Offer only what you\u2019re sure you can pay.', 'Get a receipt for every payment, and keep a copy of this letter.'],
+    sources: [SOURCES.eviction, SOURCES.legal],
+  },
+  {
+    id: 'accommodation-request', topic: 'housing', kind: 'Letter', title: 'Ask for a disability accommodation at home',
+    summary: 'Ask your landlord for a change to a rule or to the home because of a disability.',
+    suggest: facts => (facts.needsAccommodation ? 'You mentioned needing a change or accommodation' : ''),
+    fields: [
+      NAME, ADDRESS, PHONE, DATE, LANDLORD, LANDLORD_ADDRESS,
+      { id: 'who', label: 'Who is it for?', type: 'select', options: { me: 'Me', household: 'Someone in my household' }, from: () => 'me' },
+      { id: 'change', label: 'What change do you need?', type: 'textarea', rows: 3, wide: true, placeholder: 'For example, an assigned parking space near the entrance, or permission to put in grab bars' },
+      { id: 'why', label: 'How will it help?', type: 'textarea', rows: 3, wide: true, hint: 'Describe what the change makes possible. You don\u2019t need to name a diagnosis here.' },
+      { id: 'by', label: 'When you\u2019d like an answer', optional: true },
+    ],
+    build(v) {
+      return letter(v, {
+        to: [blank(v.landlord, 'Landlord or property manager'), ...lines(v.landlordAddress)],
+        subject: 'Request for a reasonable accommodation or modification',
+        body: [
+          p(`Dear ${blank(v.landlord, 'Landlord or property manager')}:`),
+          p(`I live at the address above. ${v.who === 'household' ? 'Someone in my household has' : 'I have'} a disability, and I am asking for this change:`),
+          p(sentence(blank(v.change, 'Describe the change'))),
+          p(`This change is needed because: ${sentence(blank(v.why, 'Describe how the change will help'))}`),
+          p(`Please answer in writing${v.by ? ` by ${v.by}` : ''}. If you can\u2019t agree to this exact change, please contact me so we can talk about another one that would work.`),
+        ],
+      });
+    },
+    tips: [
+      'CHRO says landlords must make reasonable exceptions to rules, and must allow physical changes you need. The landlord may not have to pay for physical changes.',
+      'Keep a copy. If you\u2019re refused, CHRO takes fair housing complaints.',
+    ],
+    sources: [SOURCES.chro],
+  },
+  {
+    id: 'hospital-aid', topic: 'health', kind: 'Letter', title: 'Ask a hospital for financial assistance',
+    summary: 'Ask for the hospital\u2019s assistance application and for time while they review it.',
+    suggest: facts => (facts.hospitalBill ? 'You mentioned an unpaid hospital bill' : ''),
+    fields: [
+      NAME, ADDRESS, PHONE, DATE,
+      { id: 'hospital', label: 'Hospital' },
+      { id: 'account', label: 'Account or bill number', optional: true },
+      { id: 'service', label: 'Date of care', optional: true },
+      { id: 'owed', label: 'Amount billed', type: 'money', optional: true },
+      {
+        id: 'share', label: 'Include my household size and income', type: 'check', wide: true,
+        hint: 'Hospitals use these to decide. You can leave them out now and give them on the application.',
+      },
+      { id: 'householdSize', fact: 'householdSize', label: 'People in your home, including you', inputmode: 'numeric', when: v => v.share },
+      { ...INCOMES, when: v => v.share },
+    ],
+    build(v) {
+      const income = incomeSummary(v.incomes);
+      return letter(v, {
+        to: [blank(v.hospital, 'Hospital'), 'Financial Assistance Office'],
+        subject: `Request for financial assistance, account ${blank(v.account, 'account number')}`,
+        body: [
+          p('To the Financial Assistance Office:'),
+          p(`I received a bill${money(v.owed) ? ` for ${money(v.owed)}` : ''}${v.service ? ` for care on ${v.service}` : ''} that I can\u2019t afford to pay. I would like to apply for financial assistance, including free or discounted care.`),
+          v.share && (v.householdSize || income.total > 0) && p([
+            v.householdSize && `There ${v.householdSize === '1' ? 'is 1 person' : `are ${v.householdSize} people`} in my household.`,
+            income.total > 0 && `Our income before taxes is about ${dollars.format(income.total)} per month.`,
+          ].filter(Boolean).join(' ')),
+          p('Please:'),
+          list([
+            'Send me your financial assistance application and a list of the papers you need.',
+            'Pause billing and collection on this account while you review my request.',
+            'Send me an itemized bill.',
+            'Send me your decision in writing.',
+          ]),
+        ],
+      });
+    },
+    tips: [
+      'Each hospital has its own application. The Office of the Healthcare Advocate page links to every one of them.',
+      'Don\u2019t ignore the bill while you wait. Call the hospital if you haven\u2019t heard back.',
+    ],
+    sources: [SOURCES.hospital, ['Hospital assistance screener', 'https://hfa-screener.ct.gov/']],
+  },
+];
+
+/** Older forms on index.html that prefill-forms.mjs also fills in. */
+export const EXISTING_FORMS = [
+  { id: 'dss-hearing', topic: 'benefits', kind: 'Letter', title: 'Ask DSS for a fair hearing', summary: 'A hearing request letter for a DSS decision you disagree with.', href: 'index.html?form=dss-hearing#prepare-response' },
+  { id: 'housing-prep', topic: 'housing', kind: 'Packet', title: 'Housing preparation packet', summary: 'Organize papers, dates, and questions before you meet a lawyer or advocate.', href: 'index.html?form=housing-prep#prepare-response' },
+  { id: 'eviction-answer', topic: 'housing', kind: 'Court form', title: 'Eviction answer (JD-HM-5)', summary: 'Fill in a copy of the court form. You choose every answer.', href: 'index.html?form=eviction-answer#prepare-response', urgent: facts => facts.evictionPapers, suggest: facts => (facts.evictionPapers ? 'You mentioned eviction papers' : '') },
+];
+
+export const findTool = id => TOOLS.find(tool => tool.id === id);
+
+/** The value a field shows now: what the person typed, or else a starting value from the shared details. */
+export function fieldValue(tool, field, toolkit) {
+  if (field.fact) return toolkit.facts[field.fact];
+  const saved = toolkit.tools[tool.id];
+  if (saved && Object.hasOwn(saved, field.id)) return saved[field.id];
+  return field.from?.(toolkit.facts);
+}
+
+export function toolValues(tool, toolkit) {
+  return Object.fromEntries(tool.fields.map(field => [field.id, fieldValue(tool, field, toolkit)]));
+}
+
+export function buildDocument(tool, toolkit) {
+  return { title: tool.title, id: tool.id, ...tool.build(toolValues(tool, toolkit), toolkit.facts) };
+}

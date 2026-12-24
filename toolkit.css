@@ -1,0 +1,118 @@
+.toolkit-page main { padding-block: clamp(1.25rem, 3vw, 2.25rem) 4rem; }
+.toolkit-page h1 { color: var(--navy-deep); font: 600 clamp(2rem, 4.5vw, 3rem)/1.08 var(--display-font); letter-spacing: -.035em; }
+.toolkit-page h1:focus { outline: none; }
+.toolkit-intro { display: grid; gap: 8px; margin-bottom: 20px; }
+.toolkit-intro p, .tool-heading > p:last-child { max-width: 65ch; color: var(--ink-soft); }
+
+.prefill-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--sage);
+}
+.prefill-panel h2 { margin-bottom: 6px; font-size: 1.3rem; letter-spacing: -.015em; }
+.prefill-panel p { max-width: 68ch; }
+.prefill-panel .prefill-privacy { margin-top: 6px; color: var(--ink-soft); font-size: .875rem; }
+.prefill-actions { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+
+.toolkit-filter { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; margin-block: 22px 14px; }
+.toolkit-filter p { flex: none; color: var(--ink-soft); font-size: .875rem; }
+.tool-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  height: 100%;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  text-decoration: none;
+  transition: border-color .16s, box-shadow .16s;
+}
+.tool-card:hover { border-color: var(--navy); color: var(--ink); box-shadow: var(--shadow); }
+.tool-card strong { color: var(--navy-deep); font-size: 1.0625rem; line-height: 1.3; }
+.tool-card-summary { color: var(--ink-soft); font-size: .9rem; line-height: 1.45; }
+.tool-reason { margin-top: auto; padding: 3px 10px; border-radius: 7px; color: var(--navy-deep); background: var(--sage); font-size: .8125rem; font-weight: 700; }
+
+.tool-heading { display: grid; gap: 6px; margin-block: 6px 20px; }
+.tool-warning { margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--rust); border-radius: 12px; color: var(--ink); background: var(--paper); }
+.tool-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 32px; }
+.tool-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px 14px; }
+.tool-form fieldset { margin: 0; padding: 0; border: 0; }
+.tool-form legend { padding: 0; margin-bottom: 5px; color: var(--ink); font-size: .9375rem; font-weight: 700; }
+.tool-form :is(.tool-row, .tool-costs) label { margin: 0; font-size: .8125rem; font-weight: 600; }
+.tool-form .field :is(.evidence-grid label, .check-label) { display: flex; align-items: flex-start; gap: 9px; margin: 0; padding-block: 8px; font-size: .9375rem; font-weight: 500; }
+.tool-form .field input[type="checkbox"] { flex: none; width: 20px; min-height: 0; height: 20px; margin: 1px 0 0; accent-color: var(--navy); }
+.tool-form .evidence-grid { gap: 0 14px; }
+.tool-hint, .tool-origin { margin-top: 5px; color: var(--ink-soft); font-size: .8125rem; }
+fieldset > :is(.tool-hint, .tool-origin) { margin-block: 0 7px; }
+.tool-origin { color: var(--navy); font-weight: 600; }
+.tool-origin:empty { display: none; }
+.tool-rows { display: grid; gap: 12px; margin-bottom: 10px; }
+.tool-rows:empty { display: none; }
+.tool-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.tool-row .text-button { justify-self: start; }
+.tool-costs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: end; gap: 10px 12px; }
+
+.tool-output { position: sticky; top: 96px; min-width: 0; }
+.tool-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tool-status { min-height: 1.6em; margin-block: 6px; color: var(--ink-soft); font-size: .875rem; }
+.tool-preview {
+  max-height: min(66vh, 720px);
+  padding: clamp(18px, 3vw, 34px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #1d2b33;
+  background: #fff;
+  box-shadow: var(--shadow);
+  font-size: .925rem;
+}
+.tool-preview > * + * { margin-top: 14px; }
+.tool-preview h2 { font-size: 1.45rem; }
+.tool-preview h3 { margin-top: 22px; font-size: 1rem; }
+.tool-preview .doc-lines { white-space: pre-line; }
+.tool-preview .doc-strong { font-weight: 700; }
+.tool-preview table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.tool-preview :is(th, td) { padding: 6px 10px 6px 0; border-bottom: 1px solid #d5dde1; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.tool-preview :is(th, tfoot td) { font-weight: 700; }
+.tool-preview ul { padding-left: 20px; margin-bottom: 0; }
+.tool-preview li + li { margin-top: 6px; }
+.tool-preview .doc-checks { padding: 0; list-style: none; }
+.doc-checks li { position: relative; padding-left: 26px; }
+.doc-checks li::before { content: ""; position: absolute; top: 4px; left: 0; width: 13px; height: 13px; border: 1.5px solid currentcolor; border-radius: 2px; }
+.tool-notes { margin-top: 20px; color: var(--ink-soft); font-size: .9rem; }
+.tool-notes h2 { margin-top: 16px; font: 700 .9375rem/1.4 var(--body-font); letter-spacing: 0; }
+.tool-notes ul { margin: 6px 0 0; padding-left: 20px; }
+.tool-notes li + li { margin-top: 5px; }
+.tool-notes > p { margin-top: 16px; }
+
+@media (max-width: 900px) {
+  .tool-layout { grid-template-columns: minmax(0, 1fr); }
+  .tool-output { position: static; }
+  .tool-preview { max-height: none; }
+}
+@media (max-width: 620px) {
+  .prefill-panel { align-items: flex-start; flex-direction: column; }
+  .toolkit-filter { align-items: flex-start; flex-direction: column; }
+  .toolkit-filter .topic-chips { max-width: 100%; }
+  .tool-form { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  .toolkit-page > :not(main), .toolkit-page main > :not(#toolkit-tool),
+  #toolkit-tool > :not(.tool-layout), .tool-form, .tool-output > :not(.tool-preview) { display: none !important; }
+  .toolkit-page main, .tool-layout { display: block; width: 100%; padding: 0; }
+  .tool-output { position: static; }
+  .tool-preview { max-height: none; padding: 0; overflow: visible; border: 0; box-shadow: none; font-size: 11pt; }
+  .tool-preview :is(tr, li, .doc-lines) { break-inside: avoid; }
+  .tool-preview h3 { break-after: avoid; }
+}

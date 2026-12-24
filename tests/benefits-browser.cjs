@@ -80,6 +80,15 @@ async function quickPath(browser) {
   await page.emulateMedia({ media: 'print' });
   assert.ok(await heading('Your results').isVisible());
   assert.ok(!await wizard.getByRole('button', { name: 'Print results' }).isVisible());
+
+  // The letters page opens with the answers filled in, and nothing outlives the tab.
+  await page.emulateMedia({ media: 'screen' });
+  await press('Fill in my letters and worksheets');
+  await page.waitForURL(/toolkit\.html/);
+  await page.waitForFunction(() => sessionStorage.getItem('liberty_ascent_toolkit_v1'));
+  const { facts } = JSON.parse(await page.evaluate(() => sessionStorage.getItem('liberty_ascent_toolkit_v1')));
+  assert.equal(facts.town, 'Hartford');
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
   assert.deepEqual(t.errors, []);
 }
 

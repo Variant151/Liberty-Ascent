@@ -24,6 +24,7 @@ import {
   renderAgencyPacketWidget,
   triggerAgencyPdfDownload,
 } from './agency-packet.mjs';
+import { PREFILL_KEY, calculatorPrefill } from '../toolkit/facts.mjs';
 
 const PRESETS = {
   hartford_single_parent: {
@@ -66,6 +67,22 @@ const fmtSigned = (n) => {
 
 let activeScenarioLabel = PRESETS.hartford_single_parent.label;
 let lastComparison = null;
+
+// Fields the person set themselves. Example-household numbers never count as theirs.
+const ownFields = new Set();
+const OWN_INPUTS = {
+  'in-current-income': 'annual_gross_income', 'in-current-income-num': 'annual_gross_income',
+  'in-town': 'town', 'in-rent': 'monthly_rent_mortgage', 'in-childcare': 'uses_childcare',
+};
+
+function openToolkit() {
+  try {
+    sessionStorage.setItem(PREFILL_KEY, JSON.stringify(calculatorPrefill(readInputs().profile, ownFields)));
+  } catch {
+    // The toolkit still opens, just without prefilled details.
+  }
+  window.location.href = 'toolkit.html?from=calculator';
+}
 
 function readInputs() {
   const profile = normalizeProfile({
@@ -282,6 +299,13 @@ function init() {
     document.querySelectorAll('.preset-chip').forEach((b) => b.classList.remove('active'));
   }
 
+  // A screener handoff can hold stand-in rent and income figures, so only the town counts here.
+  if (handoff?.town) ownFields.add('town');
+  for (const [id, field] of Object.entries(OWN_INPUTS)) {
+    $(id).addEventListener('input', () => ownFields.add(field));
+  }
+  $('btn-toolkit').addEventListener('click', openToolkit);
+
   // Sync range <-> number inputs
   $('in-current-income').addEventListener('input', (e) => { $('in-current-income-num').value = e.target.value; onVisitorInput(); });
   $('in-current-income-num').addEventListener('input', (e) => { $('in-current-income').value = Math.min(130000, Number(e.target.value) || 0); onVisitorInput(); });
@@ -298,6 +322,7 @@ function init() {
       const preset = PRESETS[btn.dataset.preset];
       if (!preset) return;
       activeScenarioLabel = preset.label;
+      ownFields.clear();
       resetAnalyticsRun();
       recordAnalyticsEvent({ source: 'calculator', eventType: 'calculator_preset_used', assessmentMode: 'calculator', ctRegion: preset.region });
       document.querySelectorAll('.preset-chip').forEach((b) => b.classList.toggle('active', b === btn));
