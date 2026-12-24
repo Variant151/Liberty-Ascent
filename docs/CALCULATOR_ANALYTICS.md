@@ -1,6 +1,9 @@
 # Calculator and screener analytics
 
-Database: `liberty-ascent-calculator-analytics`, bound as `CALC_ANALYTICS_DB`.
+Main site database: `liberty-ascent-calculator-analytics`, bound as `CALC_ANALYTICS_DB`.
+Beta database: `liberty-ascent-beta-calculator-analytics`, bound as `BETA_CALC_ANALYTICS_DB`.
+
+`functions/_shared/site-databases.js` picks one by address. Only the hostnames in `MAIN_SITE_HOSTNAME` (`wrangler.toml`) use the main database. `libertyascent.dev`, preview addresses and localhost use the beta one, and so do the web reports opened there. The site's anonymous counts work the same way with `DB` and `BETA_COUNTS_DB`. A new migration has to be applied to both: `npm run db:migrate:beta`, then `npm run db:migrate`.
 
 ## What is shared, and when
 
@@ -17,7 +20,7 @@ The API refuses unexpected fields, unrounded amounts, unknown codes, oversized b
 
 ## Reading the data
 
-Use the `npm run analytics:summary` and `npm run analytics:programs` commands, or the web reports:
+Use the `npm run analytics:summary` (or `analytics:summary:beta`) and `npm run analytics:programs` commands, or the web reports:
 
 - `GET /api/calculator/analytics`
 - `GET /api/calculator/export?format=csv`
