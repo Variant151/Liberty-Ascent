@@ -218,7 +218,7 @@
   accent-color: var(--rust);
 }
 
-.calc-consent { max-width: 720px; margin-top: 1.5rem; }
+.calc-consent { max-width: 720px; margin: 1.5rem 0; }
 
 .calc-check {
   display: flex;
