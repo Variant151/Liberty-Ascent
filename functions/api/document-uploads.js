@@ -1,3 +1,5 @@
+import { siteDatabases } from '../_shared/site-databases.js';
+
 const METHODS = ['upload', 'camera'];
 const FILE_TYPES = ['pdf', 'image', 'unsupported'];
 const OUTCOMES = ['accepted', 'rejected'];
@@ -17,7 +19,8 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'POST') {
     return new Response(null, { status: 405, headers: { Allow: 'POST' } });
   }
-  if (!env.DB) return json({ error: 'Document analytics storage is not configured.' }, 503);
+  const db = siteDatabases(request, env).counts;
+  if (!db) return json({ error: 'Document analytics storage is not configured.' }, 503);
 
   const origin = request.headers.get('Origin');
   if (!origin || origin !== new URL(request.url).origin) {
@@ -48,7 +51,7 @@ export async function onRequest({ request, env }) {
   }
 
   const month = new Date().toISOString().slice(0, 7);
-  await env.DB.prepare(
+  await db.prepare(
     `INSERT INTO document_upload_counts (month_utc, method, file_type, outcome, selections)
      VALUES (?, ?, ?, ?, 1)
      ON CONFLICT (month_utc, method, file_type, outcome)

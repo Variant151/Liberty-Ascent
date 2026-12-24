@@ -5,6 +5,7 @@
  */
 import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
 import { MODES, REGIONS, hasExactKeys, json, readAnalyticsBody } from '../../_shared/analytics-request.js';
+import { siteDatabases } from '../../_shared/site-databases.js';
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
 const SOURCES = ['calculator', 'questionnaire'];
@@ -69,7 +70,7 @@ export async function onRequest({ request, env }) {
   if (request.method === 'GET' && !(await isAnalyticsAdmin(request, env))) {
     return json({ error: 'Access denied.' }, 403);
   }
-  const db = env.CALC_ANALYTICS_DB || env.DB;
+  const db = siteDatabases(request, env).calculator;
   if (!db) return json({ error: 'Calculator analytics database is not configured.' }, 503);
   if (request.method === 'GET') return list(request, db);
 

@@ -28,6 +28,7 @@ function database(t) {
   return {
     db,
     env: {
+      MAIN_SITE_HOSTNAME: 'liberty.example',
       CALC_ANALYTICS_DB: {
         prepare,
         async batch(statements) {
