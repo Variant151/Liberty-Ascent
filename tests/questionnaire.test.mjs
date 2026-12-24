@@ -10,7 +10,7 @@ import { monthlyIncome } from '../benefits/household.mjs';
 import { urgentReferrals } from '../benefits/urgent.mjs';
 import { skipped, unknown, valid } from '../benefits/validation.mjs';
 import { firstPage, locate, nextPage, pageEntries, units } from '../benefits/flow.mjs';
-import { headline, summarize } from '../benefits/summary.mjs';
+import { headline, householdNotes, summarize } from '../benefits/summary.mjs';
 import { restore, serialize } from '../benefits/progress.mjs';
 import { maxAdults } from '../benefits/ct-rules-engine.mjs';
 import { evaluateQuestionnaireState, questionnaireStateToProfile } from '../benefits/profile-bridge.mjs';
@@ -272,4 +272,64 @@ test('every adult counts toward household size and limits', () => {
   assert.equal(profile.adults, maxAdults);
   const calculator = readFileSync(new URL('../calculator.html', import.meta.url), 'utf8');
   assert.match(calculator, new RegExp(`<option value="${maxAdults}">${maxAdults} or more Adults</option></select>`));
+});
+
+const roommate = { age: 'adult', relationship: 'unrelated', meals: 'no', tax: 'no', ownIncome: { amount: 2500, frequency: 'monthly' } };
+const shared = { region: 'hartford', incomeAmount: { amount: 48000, frequency: 'yearly' }, housingCost: 900 };
+const values = ({ calculation }) => Object.fromEntries(calculation.programs.map(program => [program.key, program.annual_value]));
+
+test('a roommate who buys food and files taxes separately is left out with their income', () => {
+  // Same household and amounts as test_roommate_counts_separately in tests/test_ct_rules.py.
+  const result = evaluateQuestionnaireState({ answers: shared, people: [{ age: 'adult' }, roommate] });
+  const alone = evaluateQuestionnaireState({
+    answers: { ...shared, incomeAmount: { amount: 18000, frequency: 'yearly' } }, people: [{ age: 'adult' }],
+  });
+  for (const key of ['husky_health', 'snap', 'eitc']) assert.equal(values(result)[key], values(alone)[key], key);
+  assert.deepEqual(values(result), {
+    husky_health: 5400, snap: 2892, care4kids: 0, ceap: 355, wic: 0, eitc: 164.93,
+  });
+  assert.equal(result.calculation.household_size, 2);
+  assert.equal(result.meta.housemates_unsettled, false);
+  assert.match(householdNotes(result)[0], /SNAP leaves out 1 adult who buys food separately/);
+});
+
+test('people the rules keep together, or whose income is unknown, stay in the estimate', () => {
+  const apart = (...people) => {
+    const { profile } = questionnaireStateToProfile({ answers: shared, people });
+    return [profile.food_apart_adults, profile.tax_apart_adults];
+  };
+  const self = { age: 'adult' };
+  assert.deepEqual(apart(self, roommate), [1, 1]);
+  assert.deepEqual(apart(self, { ...roommate, relationship: 'spouse' }), [0, 0]);
+  assert.deepEqual(apart(self, { ...roommate, relationship: 'child', P005: 20 }), [0, 1]);
+  assert.deepEqual(apart(self, { ...roommate, relationship: 'child', P005: 25 }), [1, 1]);
+  assert.deepEqual(apart({ age: 'teen' }, { ...roommate, relationship: 'parent' }), [0, 0]);
+  assert.deepEqual(apart(self, { ...roommate, relationship: 'partner' }, { age: 'child', relationship: 'child' }), [0, 0]);
+  assert.deepEqual(apart(self, { ...roommate, ownIncome: 'unknown' }), [0, 0]);
+  const unsure = evaluateQuestionnaireState({ answers: shared, people: [self, { ...roommate, meals: 'unknown' }] });
+  assert.equal(householdNotes(unsure).length, 2);
+});
+
+test('a roommate’s age, disability or pregnancy does not change the applicant’s own amounts', () => {
+  const evaluate = extra => values(evaluateQuestionnaireState({ answers: shared, people: [{ age: 'adult' }, { ...roommate, ...extra }] }));
+  const plain = evaluate({});
+  for (const extra of [{ age: '65plus' }, { disability: 'yes' }, { pregnancy: 'pregnant' }]) {
+    assert.equal(evaluate(extra).snap, plain.snap);
+    assert.equal(evaluate(extra).husky_health, plain.husky_health);
+  }
+});
+
+test('a roommate’s income alone is not treated as the household’s answer', () => {
+  const { incomeAmount, ...noTotal } = shared;
+  assert.equal(evaluateQuestionnaireState({ answers: noTotal, people: [{ age: 'adult' }, roommate] }).calculation, null);
+});
+
+test('Quick asks how grown housemates count on the household page, and nobody else', () => {
+  const state = { ...fixture('quick'), people: [{ age: 'adult' }, { ...roommate }, { age: 'child', relationship: 'child' }, { age: 'adult', relationship: 'spouse' }] };
+  const ids = index => locate(state, 'members').unit.entries.filter(entry => entry.index === index).map(({ question }) => question.id);
+  assert.deepEqual(ids(1), ['age', 'relationship', 'pregnancy', 'meals', 'tax', 'ownIncome']);
+  for (const index of [0, 2, 3]) assert.ok(!ids(index).some(id => ['meals', 'tax', 'ownIncome'].includes(id)));
+  Object.assign(state.people[1], { meals: 'yes', tax: 'yes' });
+  assert.ok(!ids(1).includes('ownIncome'));
+  assert.equal(activeState(state).people[1].ownIncome, undefined);
 });
