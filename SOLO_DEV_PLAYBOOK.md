@@ -15,9 +15,9 @@ Everything is set up so you can edit one file, verify everything in seconds, and
    npm run db:migrate
    ```
 
-3. **Connect GitHub Auto-Deploy** (once):
+3. **Let GitHub apply database migrations** (optional, once):
    In your GitHub repo go to **Settings > Secrets and variables > Actions** and add two secrets:
-   - `CLOUDFLARE_API_TOKEN` (Cloudflare API token with Pages Edit + D1 Edit)
+   - `CLOUDFLARE_API_TOKEN` (Cloudflare API token with D1 Edit)
    - `CLOUDFLARE_ACCOUNT_ID` (from your Cloudflare dashboard sidebar)
 
 Cloudflare Pages also builds straight from GitHub: the `liberty-ascent-beta` project from `beta`, and `liberty-ascent-pages` from `main`. For the main site to follow `main`, the `libertyascent.org` domain must be attached to `liberty-ascent-pages`.
