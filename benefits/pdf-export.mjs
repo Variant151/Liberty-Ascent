@@ -584,7 +584,7 @@ function drawPortalsAndFooter(doc, fonts, colors) {
       { x: MARGIN, y: 29, size: 6.7, font: fonts.body, color: colors.muted },
     );
     pg.drawText(
-      'Liberty Ascent Connecticut Platform (refreshed Dec 3, 2026). Planning estimate only; official agencies determine final eligibility.',
+      'Liberty Ascent Connecticut Platform (refreshed Dec 24, 2026). Planning estimate only; official agencies determine final eligibility.',
       { x: MARGIN, y: 19, size: 6.7, font: fonts.body, color: colors.muted },
     );
     drawRightText(pg, `Page ${idx + 1} of ${total}`, PAGE_W - MARGIN, 24, 7.6, fonts.bold, colors.forestDeep);

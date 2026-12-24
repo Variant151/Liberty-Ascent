@@ -26,7 +26,7 @@ const SOURCES = {
   husky: ['HUSKY Health application checklist', 'https://portal.ct.gov/-/media/hh/pdf/husky-health-application-checklist_final_41023.pdf'],
   ceap: ['CT DSS: How to apply for energy assistance', 'https://portal.ct.gov/dss/economic-security/winter-heating-assistance/energy-assistance---winter-heating/how-to-apply'],
   care4kids: ['Care 4 Kids: Apply', 'https://www.ctcare4kids.com/apply/'],
-  care4kidsForm: ['Care 4 Kids application', 'https://www.ctcare4kids.com/wp-content/uploads/2023/07/APP-ENGLISH-NEW-6.2023.pdf'],
+  care4kidsOnline: ['Care 4 Kids: Going paperless', 'https://www.ctcare4kids.com/care-4-kids-is-going-paperless/'],
   wic: ['CT WIC: How to apply', 'https://portal.ct.gov/DPH/WIC/How-To-Apply'],
   wicFaq: ['CT WIC: Common questions', 'https://portal.ct.gov/dph/wic/wic-program-faqs'],
   winter: ['CT Heating Help: Winter Protection Program', 'https://portal.ct.gov/heatinghelp/winter-protection-program'],
@@ -166,7 +166,8 @@ const DOCUMENTS = {
       facts.selfEmployed && 'Signed IRS Form 1040 with Schedule 1 and Schedule C, or the Self-Employment Business Form, plus business records',
       'Proof of enrollment and a class schedule, if you are in school or training',
     ],
-    sources: [SOURCES.care4kids, SOURCES.care4kidsForm],
+    note: 'Starting January 1, 2027, Care 4 Kids accepts applications, renewals, and changes only through its online Parent Portal.',
+    sources: [SOURCES.care4kids, SOURCES.care4kidsOnline],
   },
   wic: {
     label: 'WIC',

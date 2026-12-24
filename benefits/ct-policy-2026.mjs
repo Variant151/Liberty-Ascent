@@ -1,7 +1,7 @@
-// Auto-synced from backend/ct_policy_2026.json (Policy Year 2026-2027, Refreshed 2026-12-03)
+// Auto-synced from backend/ct_policy_2026.json (Policy Year 2026-2027, Refreshed 2026-12-24)
 export const CT_POLICY_2026 = {
   "policy_year": "2026-2027",
-  "refreshed_on": "2026-12-03",
+  "refreshed_on": "2026-12-24",
   "fpl_2026_base": {
     "1": 15960,
     "2": 21640,
@@ -136,6 +136,24 @@ export const CT_POLICY_2026 = {
       "max_agi_single": 62974,
       "max_agi_mfj": 70244
     }
+  },
+  "federal_tax_2026": {
+    "single": {
+      "standard_deduction": 16100,
+      "top_of_10_pct": 12400,
+      "top_of_12_pct": 50400
+    },
+    "head_of_household": {
+      "standard_deduction": 24150,
+      "top_of_10_pct": 17700,
+      "top_of_12_pct": 67450
+    },
+    "married_joint": {
+      "standard_deduction": 32200,
+      "top_of_10_pct": 24800,
+      "top_of_12_pct": 100800
+    },
+    "child_tax_credit": 2200
   },
   "est_adult_health_value_annual": 5400,
   "est_child_health_value_annual": 2900,

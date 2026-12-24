@@ -137,6 +137,8 @@ function statusWithNearCliff(eligible, income, limit, pctBand = 0.08) {
   return 'eligible';
 }
 
+const HUSKY_D_WORK_RULES_NOTE = 'Starting January 1, 2027, many HUSKY D members must show 80 hours a month of work, school, or volunteering, or $580 a month in income, unless exempt, and renew every six months.';
+
 export function calcHuskyAndCoveredCt(raw) {
   const p = taxUnit(raw);
   const size = huskyWicHouseholdSize(p);
@@ -211,6 +213,8 @@ export function calcHuskyAndCoveredCt(raw) {
   let notes = `Adult HUSKY limit is 138% FPL ($${fmtInt(adultLimitHusky)}/yr); Covered CT bridges 138%–175% FPL ($${fmtInt(adultLimitCovered)}/yr). `;
   if (kids > 0) {
     notes += `Children qualify for HUSKY A up to 201% FPL ($${fmtInt(childLimitA)}) and HUSKY B up to 323% FPL ($${fmtInt(childLimitB2)}).`;
+  } else if (otherAdults > 0 && p.annual_gross_income <= adultLimitHusky) {
+    notes += HUSKY_D_WORK_RULES_NOTE;
   }
 
   return {
@@ -567,15 +571,16 @@ export function estimatePayrollAndIncomeTaxes(raw) {
   const kids = totalChildren(p);
   const fica = inc * 0.0765;
 
-  const fedStd = p.married_filing_jointly ? 30000 : (kids > 0 ? 22500 : 15000);
-  const fedTaxable = Math.max(0, inc - fedStd);
-  const b1 = p.married_filing_jointly ? 23850 : (kids > 0 ? 17000 : 11925);
-  const b2 = p.married_filing_jointly ? 96950 : (kids > 0 ? 64850 : 48475);
+  const status = p.married_filing_jointly ? 'married_joint' : (kids > 0 ? 'head_of_household' : 'single');
+  const fed = P.federal_tax_2026[status];
+  const fedTaxable = Math.max(0, inc - fed.standard_deduction);
+  const b1 = fed.top_of_10_pct;
+  const b2 = fed.top_of_12_pct;
   let fedTax;
   if (fedTaxable <= b1) fedTax = fedTaxable * 0.1;
   else if (fedTaxable <= b2) fedTax = b1 * 0.1 + (fedTaxable - b1) * 0.12;
   else fedTax = b1 * 0.1 + (b2 - b1) * 0.12 + (fedTaxable - b2) * 0.22;
-  fedTax = Math.max(0, fedTax - kids * 2000);
+  fedTax = Math.max(0, fedTax - kids * P.federal_tax_2026.child_tax_credit);
 
   const ctExemption = p.married_filing_jointly ? 24000 : (kids > 0 ? 19000 : 15000);
   const ctTaxable = Math.max(0, inc - ctExemption);

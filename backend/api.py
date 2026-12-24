@@ -110,7 +110,7 @@ def health_check():
     return {
         "status": "ok",
         "policy_year": "2026-2027",
-        "refreshed_on": "2026-12-03",
+        "refreshed_on": "2026-12-24",
     }
 
 
