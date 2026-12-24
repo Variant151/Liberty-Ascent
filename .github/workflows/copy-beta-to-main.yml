@@ -56,4 +56,7 @@ jobs:
       - name: Copy the tested beta commit to main
         env:
           BETA_SHA: ${{ needs.plan.outputs.sha }}
-        run: bash scripts/copy-beta-to-main.sh "$BETA_SHA"
+        # Take the script from the beta commit, because main may not have it yet.
+        run: |
+          git show "$BETA_SHA:scripts/copy-beta-to-main.sh" > "$RUNNER_TEMP/copy-beta-to-main.sh"
+          bash "$RUNNER_TEMP/copy-beta-to-main.sh" "$BETA_SHA"
