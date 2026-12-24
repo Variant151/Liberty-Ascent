@@ -6,6 +6,7 @@
   "scripts": {
     "sync:policy": "node scripts/sync-policy.mjs",
     "build": "node scripts/sync-policy.mjs && node scripts/build.mjs",
+    "build:main": "node scripts/sync-policy.mjs && CF_PAGES_BRANCH=main node scripts/build.mjs",
     "build:beta-site": "node scripts/sync-policy.mjs && BUILD_BETA_GATE_HOME=true node scripts/build.mjs",
     "deploy:beta": "npm run build && npx wrangler pages deploy dist --project-name=liberty-ascent --branch=beta",
     "deploy:beta-site": "npm run build:beta-site && npx wrangler pages deploy dist --project-name=liberty-ascent --branch=main",
@@ -14,7 +15,7 @@
     "doctor": "node scripts/check-env.mjs",
     "dev": "npm run build && npx wrangler pages dev dist",
     "dev:api": "uvicorn backend.api:app --reload --port 8000",
-    "test:js": "node --test tests/benefits.test.mjs tests/eligibility-routing.test.mjs tests/questionnaire.test.mjs tests/questionnaire-calculator-sync.test.mjs tests/pdf-export.test.mjs tests/toolkit.test.mjs",
+    "test:js": "node --test tests/benefits.test.mjs tests/eligibility-routing.test.mjs tests/questionnaire.test.mjs tests/questionnaire-calculator-sync.test.mjs tests/pdf-export.test.mjs tests/toolkit.test.mjs tests/private-beta-build.test.mjs tests/site-release.test.mjs",
     "test:py": "python3 -m unittest discover -s tests -v",
     "test": "npm run test:js && npm run test:py",
     "ship:check": "node scripts/release.mjs --dry-run",
@@ -23,7 +24,7 @@
     "analytics:summary": "npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_analytics_summary.sql",
     "test:analytics": "node --test tests/calculator-analytics.test.mjs tests/beta-api.test.mjs",
     "analytics:programs": "npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_program_demand.sql",
-    "deploy:manual": "npm run build && npx wrangler pages deploy dist --project-name=liberty-ascent"
+    "deploy:manual": "npm run build:main && npx wrangler pages deploy dist --project-name=liberty-ascent --branch=main"
   },
   "engines": {
     "node": ">=18.0.0"
