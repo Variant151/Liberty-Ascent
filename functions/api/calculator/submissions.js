@@ -51,11 +51,11 @@ async function list(request, db) {
     }
   }
   const { results } = await db.prepare(
-    `SELECT id, day_utc, source, assessment_mode, policy_year, scenario_label,
+    `SELECT id, day_utc, source, assessment_mode, policy_year,
             ct_region, household_size, current_income, proposed_income, fpl_pct, smi_pct,
             total_benefits_annual, current_net_resources, proposed_net_resources,
             delta_net_annual, emtr_pct, is_benefits_cliff
-     FROM calculator_submissions
+     FROM shared_summaries
      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
      ORDER BY day_utc DESC LIMIT ?`,
   ).bind(...values, limit).all();
@@ -80,40 +80,32 @@ export async function onRequest({ request, env }) {
   }
 
   const day = new Date().toISOString().slice(0, 10);
-  const label = body.source === 'questionnaire' ? 'Screener' : 'Calculator';
   // One transaction. A later summary from the same run replaces the earlier one instead of adding a row.
   await db.batch([
     db.prepare(
-      `INSERT INTO daily_analytics_rollups (day_utc, source, event_type, dimension_key, event_count)
+      `INSERT INTO shared_daily_counts (day_utc, source, event_type, dimension_key, event_count)
        SELECT ?, ?, 'calculator_evaluated', ?, 1
-       WHERE NOT EXISTS (SELECT 1 FROM calculator_submissions WHERE id = ?)
+       WHERE NOT EXISTS (SELECT 1 FROM shared_summaries WHERE id = ?)
        ON CONFLICT(day_utc, source, event_type, dimension_key)
        DO UPDATE SET event_count = event_count + 1`,
     ).bind(day, body.source, body.assessment_mode, body.id),
-    db.prepare('DELETE FROM program_eligibility_events WHERE submission_id = ?').bind(body.id),
-    db.prepare('DELETE FROM calculator_submissions WHERE id = ?').bind(body.id),
+    db.prepare('DELETE FROM shared_program_results WHERE submission_id = ?').bind(body.id),
+    db.prepare('DELETE FROM shared_summaries WHERE id = ?').bind(body.id),
     db.prepare(
-      `INSERT INTO calculator_submissions (
-        id, created_at, day_utc, source, assessment_mode, policy_year, scenario_label,
-        ct_region, household_size, current_income, proposed_income, fpl_pct, smi_pct,
-        total_benefits_annual, current_net_resources, proposed_net_resources, delta_net_annual,
-        emtr_pct, is_benefits_cliff, input_json, result_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', '{}')`,
+      `INSERT INTO shared_summaries (
+        id, day_utc, source, assessment_mode, policy_year, ct_region, household_size,
+        current_income, proposed_income, fpl_pct, smi_pct, total_benefits_annual,
+        current_net_resources, proposed_net_resources, delta_net_annual, emtr_pct, is_benefits_cliff
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
-      body.id, day, day, body.source, body.assessment_mode, body.policy_year, label,
-      body.ct_region, body.household_size, body.current_income, body.proposed_income, body.fpl_pct, body.smi_pct,
-      body.total_benefits_annual, body.current_net_resources, body.proposed_net_resources, body.delta_net_annual,
-      body.emtr_pct, body.is_benefits_cliff ? 1 : 0,
+      body.id, day, body.source, body.assessment_mode, body.policy_year, body.ct_region, body.household_size,
+      body.current_income, body.proposed_income, body.fpl_pct, body.smi_pct, body.total_benefits_annual,
+      body.current_net_resources, body.proposed_net_resources, body.delta_net_annual, body.emtr_pct,
+      body.is_benefits_cliff ? 1 : 0,
     ),
     ...body.programs.map((program) => db.prepare(
-      `INSERT INTO program_eligibility_events (
-        submission_id, created_at, day_utc, source, assessment_mode, ct_region,
-        program_key, status, monthly_value, annual_value
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(
-      body.id, day, day, body.source, body.assessment_mode, body.ct_region,
-      program.key, program.status, program.annual_value / 12, program.annual_value,
-    )),
+      'INSERT INTO shared_program_results (submission_id, program_key, status, annual_value) VALUES (?, ?, ?, ?)',
+    ).bind(body.id, program.key, program.status, program.annual_value)),
   ]);
   return json({ ok: true }, 201);
 }

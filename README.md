@@ -25,6 +25,14 @@ The scanner and response tools are intentionally modest. They do not use AI, ide
 
 The optional interest poll sends one fixed category only after a visitor chooses it. Separate use-case analytics is off unless the visitor checks the optional consent box. When enabled, the app sends only fixed path, program, issue, and resource-category codes. For notice documents, it counts only the picker method, broad file type, and whether local type/size checks pass. Documents and filenames stay in the browser; the document-selection API never receives file content. APIs store monthly aggregate counts and no individual event history. They never accept names, case details, notice text, free text, or search terms. Counts are selections/actions, not unique people; repeated use can add counts. The hosting provider may still process standard connection information. The endpoints require `use_case_counts` (migration `0002`) and `document_upload_counts` (migration `0004`) in D1.
 
+## Letters and worksheets
+
+`toolkit.html` offers prefillable letters, checklists, and worksheets. A person enters a detail once and every tool reuses it, along with the older hearing, housing, and eviction forms.
+
+- `toolkit/facts.mjs` is the prefill layer. The screener writes `{ version: 1, snapshot, programs }` to `sessionStorage` under `liberty_ascent_prefill_v1`, where `snapshot` is the output of `activeState()`. The calculator writes only the fields the person changed. The toolkit reads that once and keeps its own copy in the same tab.
+- `toolkit/tools.mjs` is the catalog. To add a letter or worksheet, add one entry there. The rules for new entries are at the top of the file.
+- Nothing in `toolkit/` sends details anywhere, and there are no analytics on the page.
+
 ## Level 1 benefits discovery
 
 The questionnaire is the main action on the homepage. Every length starts with the same five steps: urgent needs, town, what would help, household members, and income and housing costs. Quick stops there and shows results. Full and Deep continue into the topics someone chooses, up to five questions per page, and results stay available throughout. A running summary beside the questions updates with each answer. See the [questionnaire and eligibility mapping](docs/ELIGIBILITY_MAPPING.md) for coverage and policy sources.

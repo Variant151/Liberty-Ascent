@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Connecticut letters, checklists, and worksheets that fill in from your screener answers.">
+  <title>Letters and worksheets | Liberty Ascent</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="toolkit.css">
+  <link rel="stylesheet" href="holiday-theme.css">
+  <script type="module" src="toolkit/app.mjs"></script>
+</head>
+<body class="toolkit-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Liberty Ascent home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
+        <strong>Liberty Ascent</strong>
+      </a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="index.html#top" data-nav="home">Home</a>
+        <a href="benefits.html" data-nav="questionnaire">Screener</a>
+        <a href="calculator.html" data-nav="calculator">Calculator</a>
+        <a href="toolkit.html" data-nav="toolkit" aria-current="page">Letters</a>
+        <a href="resources.html" data-nav="library">Library</a>
+      </nav>
+      <a class="header-help" href="index.html#find-help">Get help</a>
+    </div>
+  </header>
+    <nav class="mobile-nav" aria-label="Main navigation">
+      <a href="index.html#top" data-nav="home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+      <a href="index.html#start-here" data-nav="tools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2 5.4-5.4 2 2-5.4z"/></svg><span>Tools</span></a>
+          <a href="resources.html" data-nav="library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
+      <a href="index.html#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg><span>Get help</span></a>
+    </nav>
+  <main id="main" class="section-wrap" tabindex="-1">
+    <noscript><p>Turn on JavaScript to use these tools, or open the <a href="resources.html">resource library</a>.</p></noscript>
+    <p id="storage-warning" class="tool-warning" hidden>Your browser is blocking storage for this site, so your details won’t carry over between tools.</p>
+
+    <section id="toolkit-list" aria-labelledby="toolkit-title">
+      <header class="toolkit-intro">
+        <h1 id="toolkit-title" tabindex="-1">Letters and worksheets</h1>
+        <p>Pick what you need, check the details, and download, print, or copy it.</p>
+      </header>
+      <div class="prefill-panel">
+        <div>
+          <h2 id="prefill-title"></h2>
+          <p id="prefill-text"></p>
+          <p class="prefill-privacy">Your details stay in this browser tab and clear when you close it. We don’t send them anywhere.</p>
+        </div>
+        <div class="prefill-actions">
+          <a class="button button-dark" id="prefill-screener" href="benefits.html">Take the screener</a>
+          <button class="button button-outline" id="prefill-clear" type="button" hidden>Clear my details</button>
+          <button class="button button-outline" id="prefill-undo" type="button" hidden>Undo</button>
+        </div>
+        <p id="prefill-status" class="sr-only" role="status"></p>
+      </div>
+      <div class="toolkit-filter">
+        <div class="topic-chips" id="toolkit-topics" role="group" aria-label="Filter by topic"></div>
+        <p id="tool-count" aria-live="polite"></p>
+      </div>
+      <ul id="tool-cards" class="tool-cards"></ul>
+    </section>
+
+    <section id="toolkit-tool" aria-labelledby="tool-title" hidden>
+      <a class="back-link" href="#">All letters and worksheets</a>
+      <header class="tool-heading">
+        <p class="record-category" id="tool-kind"></p>
+        <h1 id="tool-title" tabindex="-1"></h1>
+        <p id="tool-summary"></p>
+      </header>
+      <p id="tool-warning" class="tool-warning" hidden></p>
+      <div class="tool-layout">
+        <form id="tool-form" class="tool-form" autocomplete="on" aria-label="Your details"></form>
+        <div class="tool-output">
+          <div class="tool-actions">
+            <button class="button button-dark" id="tool-pdf" type="button">Download PDF</button>
+            <button class="button button-outline" id="tool-print" type="button">Print</button>
+            <button class="button button-outline" id="tool-copy" type="button">Copy text</button>
+          </div>
+          <p id="tool-status" class="tool-status" role="status"></p>
+          <div id="tool-preview" class="tool-preview" tabindex="0" role="region" aria-label="Preview"></div>
+          <div class="tool-notes">
+            <h2>Before you send it</h2>
+            <ul id="tool-tips"></ul>
+            <h2>Sources</h2>
+            <ul id="tool-sources"></ul>
+            <p>This is general information, not legal advice, and it isn’t an official form.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
