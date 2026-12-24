@@ -47,7 +47,7 @@ WIC rule `ct-wic-partial-v1` has a December 24, 2026 to March 24, 2027 review wi
 
 ## Additional referrals
 
-Each destination below provides a place to ask for assistance. The assessment does not determine availability, eligibility, legal rights, benefit amounts, or appeal deadlines for these services. Referral routing uses a user-selected topic or a relevant response. It does not classify a person based on an optional protected-status answer.
+Each destination below provides a place to ask for assistance. Most were checked on December 24, 2026. The `education`, `debt-help` and `immigration` links were last checked on December 3, 2026. The assessment does not determine availability, eligibility, legal rights, benefit amounts, or appeal deadlines for these services. Referral routing uses a user-selected topic or a relevant response. It does not classify a person based on an optional protected-status answer.
 
 | Registry ID | Destination |
 | --- | --- |

@@ -104,6 +104,7 @@ const referralRegistry = [
   },
   {
     id: 'education', name: 'Federal Student Aid',
+    reviewedOn: '2026-12-03',
     source: 'https://studentaid.gov/',
     documents: 'Ask your school about financial aid. For federal loan questions, review the options in your Federal Student Aid account.',
     topics: ['education'],
@@ -125,6 +126,7 @@ const referralRegistry = [
   },
   {
     id: 'debt-help', name: 'Consumer debt and collection resources',
+    reviewedOn: '2026-12-03',
     source: 'https://www.consumerfinance.gov/consumer-tools/debt-collection/',
     documents: 'Keep any notices or court papers and ask a qualified adviser about the dates and options that apply.',
     topics: ['debt'],
@@ -161,6 +163,7 @@ const referralRegistry = [
   },
   {
     id: 'immigration', name: 'Connecticut immigration and family resources', resource: 'ciri',
+    reviewedOn: '2026-12-03',
     source: 'https://portal.ct.gov/dcf/knowledge-base/articles/supports-for-children-and-families/immigration/immigration-resources',
     documents: 'Ask a qualified legal service about any program-specific residency or immigration questions. Federal changes ended HUSKY on October 1, 2026, and SNAP earlier, for some people with lawful status, including refugees and people granted asylum.',
     topics: [],
