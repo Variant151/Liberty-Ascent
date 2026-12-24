@@ -34,7 +34,7 @@ export async function onRequest({ request, env }) {
   if (request.method === 'GET') {
     const { results } = await db.prepare(
       `SELECT day_utc, source, event_type, dimension_key, event_count
-       FROM daily_analytics_rollups
+       FROM shared_daily_counts
        ORDER BY day_utc DESC, event_count DESC LIMIT 200`,
     ).all();
     return json({ count: results.length, rollups: results });
@@ -51,11 +51,11 @@ export async function onRequest({ request, env }) {
   const day = new Date().toISOString().slice(0, 10);
   await db.batch([
     db.prepare(
-      `INSERT INTO analytics_events (created_at, day_utc, source, event_type, assessment_mode, ct_region)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).bind(day, day, body.source, body.event_type, body.assessment_mode, body.ct_region),
+      `INSERT INTO shared_events (day_utc, source, event_type, assessment_mode, ct_region)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).bind(day, body.source, body.event_type, body.assessment_mode, body.ct_region),
     db.prepare(
-      `INSERT INTO daily_analytics_rollups (day_utc, source, event_type, dimension_key, event_count)
+      `INSERT INTO shared_daily_counts (day_utc, source, event_type, dimension_key, event_count)
        VALUES (?, ?, ?, ?, 1)
        ON CONFLICT(day_utc, source, event_type, dimension_key)
        DO UPDATE SET event_count = event_count + 1`,

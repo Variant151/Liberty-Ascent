@@ -22,7 +22,7 @@ export async function onRequest({ request, env }) {
       ROUND(COALESCE(AVG(current_income), 0), 0) AS avg_current_income,
       ROUND(COALESCE(AVG(total_benefits_annual), 0), 0) AS avg_total_benefits,
       ROUND(COALESCE(AVG(emtr_pct), 0), 1) AS avg_emtr_pct
-    FROM calculator_submissions`,
+    FROM shared_summaries`,
   ).first();
 
   const [byRegion, byProgram, bySource, modeFunnel, incomeBrackets, dailyActivity] = await Promise.all([

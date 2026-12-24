@@ -15,8 +15,6 @@ Names, towns, rent, exact amounts, topics, and answers about pregnancy, disabili
 
 The API refuses unexpected fields, unrounded amounts, unknown codes, oversized bodies and other origins. It stores the day, not the time. The origin check guards browsers; it does not stop a script from posting made-up numbers, so add a Cloudflare rate limiting rule for `/api/calculator/*` before launch.
 
-The columns `input_json`, `result_json`, `topics_json`, `session_id` and `tier_label` remain from the first schema. New rows leave them at empty defaults.
-
 ## Reading the data
 
 Use the `npm run analytics:summary` and `npm run analytics:programs` commands, or the web reports:
@@ -32,6 +30,6 @@ The web reports return 403 to everyone until both of these Pages variables are s
 
 Use a separate Access application from the private beta, so beta testers cannot open the reports.
 
-## Clearing records from before consent
+## Old deployments
 
-After every older deployment is closed, run `npm run analytics:clear-old` once. It deletes only rows in the old format, which hold full household details. Older deployments keep writing such rows until they are closed.
+Copies of the site deployed before this change have no sign-in check on their reports, and Cloudflare keeps those copies online. `migrations-calculator/0002_opt_in_analytics.sql` deletes the tables they use, with the details collected before consent existed, and creates new `shared_*` tables. Old copies then answer with an error and cannot store anything. Never recreate the old table names.

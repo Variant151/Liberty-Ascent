@@ -10,13 +10,15 @@ import { onRequest as exportRows } from '../functions/api/calculator/export.js';
 import { onRequest as submissions } from '../functions/api/calculator/submissions.js';
 
 const origin = 'https://liberty.example';
-const schema = readFileSync(new URL('../migrations-calculator/0001_calculator_analytics.sql', import.meta.url), 'utf8');
+const migration = (name) => readFileSync(new URL(`../migrations-calculator/${name}`, import.meta.url), 'utf8');
+const original = migration('0001_calculator_analytics.sql');
+const optIn = migration('0002_opt_in_analytics.sql');
 const event = { source: 'questionnaire', event_type: 'assessment_started', assessment_mode: 'quick', ct_region: 'unknown' };
 
 function database(t) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  db.exec(schema);
+  db.exec(original + optIn);
   const prepare = (sql, args = []) => ({
     bind: (...values) => prepare(sql, values),
     all: async () => ({ results: db.prepare(sql).all(...args) }),
@@ -68,15 +70,13 @@ test('a rounded summary is stored once per run, with no raw answers', async (t) 
   assert.equal((await post(submissions, env, summary())).status, 201);
   assert.equal((await post(submissions, env, summary(70000))).status, 201);
 
-  const rows = db.prepare('SELECT * FROM calculator_submissions').all();
+  const rows = db.prepare('SELECT * FROM shared_summaries').all();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].current_income, 38000);
   assert.equal(rows[0].proposed_income, 70000);
-  assert.equal(rows[0].input_json, '{}');
-  assert.equal(rows[0].result_json, '{}');
-  assert.match(rows[0].created_at, /^\d{4}-\d\d-\d\d$/);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM program_eligibility_events').get().n, 6);
-  assert.equal(db.prepare('SELECT event_count FROM daily_analytics_rollups').get().event_count, 1);
+  assert.match(rows[0].day_utc, /^\d{4}-\d\d-\d\d$/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM shared_program_results').get().n, 6);
+  assert.equal(db.prepare('SELECT event_count FROM shared_daily_counts').get().event_count, 1);
 });
 
 test('summaries from varied households pass the same limits the browser rounds to', async (t) => {
@@ -114,7 +114,7 @@ test('unrounded, unexpected, oversized and cross-site data is refused', async (t
   for (const body of [{ ...event, metadata: { note: 'text' } }, { ...event, event_type: 'other' }, { ...event, ct_region: 'free text' }]) {
     assert.equal((await post(events, env, body)).status, 400);
   }
-  for (const table of ['calculator_submissions', 'analytics_events', 'daily_analytics_rollups']) {
+  for (const table of ['shared_summaries', 'shared_events', 'shared_daily_counts']) {
     assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
   }
 });
@@ -206,18 +206,18 @@ test('the browser sends nothing without consent, and stops when it is withdrawn'
   assert.equal(sent.length, 2, 'a cleared run is not shared');
 });
 
-test('the one-time cleanup removes only rows stored before consent existed', async (t) => {
+test('the opt-in migration removes the tables that old deployments read and write, and keeps shared data', async (t) => {
   const { db, env } = database(t);
   await post(submissions, env, summary());
-  await post(events, env, event);
+  db.exec(original);
   db.exec(`INSERT INTO calculator_submissions (id, created_at, ct_region, household_size, current_income, current_net_resources, input_json, result_json)
-    VALUES ('old', '2026-12-04T08:00:00.000Z', 'eastern', 3, 38123, 80000, '{"pregnant":true}', '{"current":{}}');
+    VALUES ('old', '2026-12-04T08:00:00.000Z', 'eastern', 3, 38123, 80000, '{"pregnant":true}', '{}');
     INSERT INTO program_eligibility_events (submission_id, created_at, ct_region, program_key, status) VALUES ('old', '2026-12-04T08:00:00.000Z', 'eastern', 'wic', 'eligible');
-    INSERT INTO analytics_events (created_at, day_utc, source, event_type) VALUES ('2026-12-04T08:00:00.000Z', '2026-12-04', 'site', 'resource_clicked');`);
-  const cleanup = readFileSync(new URL('../queries/clear_preconsent_details.sql', import.meta.url), 'utf8');
-  db.exec(cleanup);
-  db.exec(cleanup);
-  assert.deepEqual(db.prepare('SELECT id FROM calculator_submissions').all().map(({ id }) => id), [summary().id]);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM program_eligibility_events').get().n, 6);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM analytics_events').get().n, 1);
+    INSERT INTO daily_analytics_rollups (day_utc, source, event_type, dimension_key, event_count) VALUES ('2026-12-04', 'calculator', 'calculator_evaluated', 'calculator', 7);`);
+  db.exec(optIn);
+  db.exec(optIn);
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
+  assert.deepEqual(tables.map(({ name }) => name), ['shared_daily_counts', 'shared_events', 'shared_program_results', 'shared_summaries']);
+  assert.equal(db.prepare("SELECT event_count FROM shared_daily_counts WHERE day_utc = '2026-12-04'").get().event_count, 7);
+  assert.equal(db.prepare('SELECT total_runs FROM v_region_cliff_summary').get().total_runs, 1);
 });
