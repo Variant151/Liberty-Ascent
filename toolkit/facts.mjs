@@ -177,6 +177,11 @@ export function factsFromScreener(snapshot, programs = []) {
     }));
   }
   const incomes = incomeRows(people, records);
+  // The household total stands in only when no one listed separate sources.
+  const total = answers.incomeAmount;
+  if (!incomes.length && isObject(total) && toAmount(total.amount) && Object.hasOwn(FREQUENCIES, total.frequency)) {
+    incomes.push({ who: 'Household', source: 'Total income before taxes', amount: plain(toAmount(total.amount)), frequency: total.frequency });
+  }
   if (incomes.length) facts.incomes = incomes;
 
   const expenses = {};
@@ -185,6 +190,8 @@ export function factsFromScreener(snapshot, programs = []) {
       ? monthly(answers[id].amount, answers[id].frequency) : toAmount(answers[id]))).filter(amount => amount != null);
     if (amounts.length) expenses[key] = plain(amounts.reduce((sum, amount) => sum + amount, 0));
   }
+  const housing = toAmount(answers.housingCost);
+  if (housing && !expenses.rent) expenses.rent = plain(housing);
   if (Object.keys(expenses).length) facts.expenses = expenses;
 
   const problems = (Array.isArray(answers.HO013) ? answers.HO013 : []).map(id => PROBLEMS[id]).filter(Boolean);

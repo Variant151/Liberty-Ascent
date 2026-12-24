@@ -70,6 +70,18 @@ test('an income bracket or an empty screener never becomes an exact figure', () 
   assert.deepEqual(factsFromScreener(undefined), {});
 });
 
+test('household totals fill in only when there is no detail', () => {
+  const answers = { region: 'ct', housingCost: 1200, incomeAmount: { amount: 3000, frequency: 'monthly' } };
+  const facts = factsFromScreener({ answers, people: [{}], records: {} });
+  assert.deepEqual(facts, {
+    incomes: [{ who: 'Household', source: 'Total income before taxes', amount: '3000', frequency: 'monthly' }],
+    expenses: { rent: '1200' },
+  });
+  const detailed = factsFromScreener({ ...snapshot, answers: { ...snapshot.answers, ...answers } });
+  assert.equal(detailed.expenses.rent, '1450');
+  assert.equal(detailed.incomes.length, 2);
+});
+
 test('every screener question the prefill layer reads still exists', async () => {
   const source = await readFile(new URL('toolkit/facts.mjs', root), 'utf8');
   const used = new Set(source.match(/\b(?:HO\d{3}|IS\d{3}|[A-Z]\d{3})\b/g));
