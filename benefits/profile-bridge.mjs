@@ -1,5 +1,6 @@
 import { CT_TOWNS, isConnecticutLocation, townToRegion } from './ct-towns.mjs';
 const QUICK_INCOME_MIDPOINTS = {
+  none: 0,
   under15k: 12000,
   '15k_25k': 20000,
   '25k_38k': 32000,
@@ -55,6 +56,15 @@ function moneyPeriodToAnnual(val) {
   const mult = PERIOD_TO_ANNUAL[val.frequency ?? val.period];
   if (!Number.isFinite(amt) || amt < 0 || !mult) return 0;
   return amt * mult;
+}
+
+function householdAnnualIncome(answers) {
+  if (answers.quickIncome === 'none') return 0;
+  const { amount, frequency } = answers.incomeAmount ?? {};
+  if (Number.isFinite(amount) && amount >= 0 && Object.hasOwn(PERIOD_TO_ANNUAL, frequency)) {
+    return amount * PERIOD_TO_ANNUAL[frequency];
+  }
+  return Object.hasOwn(QUICK_INCOME_MIDPOINTS, answers.quickIncome) ? QUICK_INCOME_MIDPOINTS[answers.quickIncome] : null;
 }
 
 function extractPersonAnnualIncome(person, personIndex, records) {
@@ -154,10 +164,13 @@ export function questionnaireStateToProfile(state) {
     }
   });
 
-  // Fallback to quick-mode bracket or household-level tax/earned income if person-level wasn't entered
-  if (incomeKnownCount === 0 && Object.hasOwn(QUICK_INCOME_MIDPOINTS, answers.quickIncome)) {
-    totalAnnualIncome = QUICK_INCOME_MIDPOINTS[answers.quickIncome];
-    incomeKnownCount = 1;
+  // The household total someone gave stands in for person-level income. It also
+  // sets a floor while only some adults' income has been itemized, so a partial
+  // list can't make a household look poorer than it said it was.
+  const household = householdAnnualIncome(answers);
+  if (household !== null && incomeKnownCount < Math.max(1, adults)) {
+    totalAnnualIncome = Math.max(totalAnnualIncome, household);
+    incomeKnownCount = Math.max(1, incomeKnownCount);
   }
   if (incomeKnownCount === 0) {
     if (Number.isFinite(Number(answers.T007)) && Number(answers.T007) >= 0) {
@@ -176,6 +189,12 @@ export function questionnaireStateToProfile(state) {
   let housingReported = false;
   if (Number.isFinite(rent) && rent > 0) { monthlyRentMortgage += rent; housingReported = true; }
   if (Number.isFinite(mortgage) && mortgage > 0) { monthlyRentMortgage += mortgage; housingReported = true; }
+  // The core housing question covers rent and mortgage together. The itemized
+  // Expenses answers replace it when present.
+  if (!housingReported && Number.isFinite(answers.housingCost) && answers.housingCost >= 0) {
+    monthlyRentMortgage = answers.housingCost;
+    housingReported = true;
+  }
   if (!housingReported && (answers.residence === 'rent' || answers.residence === 'own' || answers.expenses === 'yes')) {
     monthlyRentMortgage = 1400; // Reasonable CT median fallback when housing expense is indicated without dollar figure
   }
