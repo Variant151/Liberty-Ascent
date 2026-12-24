@@ -44,9 +44,12 @@ npm run deploy:manual   # main site, honoring site-release.json
 pip install -r requirements.txt
 uvicorn backend.api:app --host 0.0.0.0 --port 8000
 ```
-Set `CF_ACCOUNT_ID`, `CF_D1_DATABASE_ID`, and `CF_API_TOKEN` to sync FastAPI directly to Cloudflare D1 (falls back to `local_calculator_analytics.db` SQLite automatically).
+The Python backend calculates and makes PDFs only. Analytics are written and read through the Cloudflare Pages Functions.
 
 ## 6. Query Analytics in Cloudflare D1
+
+The commands below use your Wrangler sign-in. The web reports (`/api/calculator/analytics`, `/api/calculator/export`, and GET on `submissions` and `events`) answer 403 until Cloudflare Access is set up as described in [docs/CALCULATOR_ANALYTICS.md](docs/CALCULATOR_ANALYTICS.md).
+
 ```bash
 npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_analytics_summary.sql
 npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_program_demand.sql

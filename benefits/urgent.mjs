@@ -1,3 +1,4 @@
+import { isConnecticutLocation } from './ct-towns.mjs';
 import { activeState } from './state.mjs';
 
 const national = { label: 'Find local help through 211', url: 'https://www.211.org/' };
@@ -26,7 +27,7 @@ export function urgentReferrals(state, entry, draft) {
 
   return [...new Set([...kinds].map(kind => {
     if (kind === 'danger') return danger;
-    if (answers.region === 'ct') return connecticut[kind];
+    if (isConnecticutLocation(answers.region)) return connecticut[kind];
     // These telephone referrals are available before a state is selected.
     if (answers.region == null && ['housing', 'utilities'].includes(kind)) return connecticut[kind];
     return kind === 'safety' ? safety : national;

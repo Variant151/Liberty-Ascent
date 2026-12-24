@@ -30,9 +30,7 @@ async function accessKeys(issuer) {
   return keys;
 }
 
-export async function isInvitedBetaUser(request, env) {
-  const issuer = env.BETA_ACCESS_TEAM_DOMAIN;
-  const audience = env.BETA_ACCESS_AUD;
+async function hasValidAccessToken(request, issuer, audience) {
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!TEAM_DOMAIN.test(issuer) || !APP_AUDIENCE.test(audience) || !token || token.length > 16_384) {
     return false;
@@ -70,4 +68,13 @@ export async function isInvitedBetaUser(request, env) {
   } catch {
     return false;
   }
+}
+
+export function isInvitedBetaUser(request, env) {
+  return hasValidAccessToken(request, env.BETA_ACCESS_TEAM_DOMAIN, env.BETA_ACCESS_AUD);
+}
+
+// Analytics reads need their own Access application, so a beta invitation never opens the reports.
+export function isAnalyticsAdmin(request, env) {
+  return hasValidAccessToken(request, env.ANALYTICS_ACCESS_TEAM_DOMAIN, env.ANALYTICS_ACCESS_AUD);
 }

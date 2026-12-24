@@ -1,9 +1,13 @@
 /**
  * Cloudflare Pages Function: /api/calculator/export?format=csv|json
  * Exports anonymized calculator & questionnaire submission rows from D1 for BI / spreadsheet analysis.
+ * Requires a verified Cloudflare Access sign-in.
  */
+import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
+import { json } from '../../_shared/analytics-request.js';
 
 function csvEscape(v) {
+  if (typeof v === 'number') return String(v);
   let s = v == null ? '' : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
@@ -13,12 +17,9 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'GET') {
     return new Response(null, { status: 405, headers: { Allow: 'GET' } });
   }
+  if (!(await isAnalyticsAdmin(request, env))) return json({ error: 'Access denied.' }, 403);
   const db = env.CALC_ANALYTICS_DB || env.DB;
-  if (!db) {
-    return new Response(JSON.stringify({ error: 'Calculator analytics database is not configured.' }), {
-      status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    });
-  }
+  if (!db) return json({ error: 'Calculator analytics database is not configured.' }, 503);
 
   const url = new URL(request.url);
   const format = (url.searchParams.get('format') || 'csv').toLowerCase();

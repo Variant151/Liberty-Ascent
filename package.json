@@ -22,6 +22,8 @@
     "ship": "node scripts/release.mjs",
     "db:migrate": "npx wrangler d1 migrations apply liberty-ascent-analytics --remote && npx wrangler d1 migrations apply liberty-ascent-calculator-analytics --remote",
     "analytics:summary": "npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_analytics_summary.sql",
+    "analytics:clear-old": "npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/clear_preconsent_details.sql",
+    "test:analytics": "node --test tests/calculator-analytics.test.mjs tests/beta-api.test.mjs",
     "analytics:programs": "npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_program_demand.sql",
     "deploy:manual": "npm run build:main && npx wrangler pages deploy dist --project-name=liberty-ascent --branch=main"
   },
