@@ -6,7 +6,7 @@ import { activeState, entries, initialState } from '../benefits/state.mjs';
 import { valid } from '../benefits/validation.mjs';
 import { reportRows, reportText } from '../benefits/reporting.mjs';
 
-const today = '2026-11-27';
+const today = '2026-12-24';
 
 test('quick mode and conditional questions omit unused sensitive answers', () => {
   const state = initialState();
@@ -66,7 +66,7 @@ test('WIC age boundary and benefit interaction apply only to the individual and 
     .find(result => result.id === 'wic');
   assert.deepEqual(wic(today).matches, [{ index: 1, ageMatch: true, incomeMatch: true, monthly: null }]);
   assert.equal(wic(today).statusText, 'Further review');
-  for (const date of ['2026-11-25', '2027-02-27']) assert.deepEqual(wic(date).matches, []);
+  for (const date of ['2026-12-23', '2027-03-25']) assert.deepEqual(wic(date).matches, []);
   assert.equal(wic(today, 'ma').statusText, 'Not evaluated');
   assert.deepEqual(wic(today, 'ma').matches, []);
   assert.ok(assess(state, today).filter(result => result.id !== 'wic').every(result => result.matches.length === 0));

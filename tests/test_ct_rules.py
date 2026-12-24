@@ -1,8 +1,11 @@
 """Unit test suite for the 2026-2027 CT Income & Benefits Eligibility Engine."""
 
+import json
 import os
 import unittest
+from pathlib import Path
 
+from backend import ct_rules
 from backend.ct_rules import (
     MAX_ADULTS,
     HouseholdProfile,
@@ -49,10 +52,31 @@ class TestCTRules2026(unittest.TestCase):
         self.assertEqual({pr.key: pr.annual_value for pr in result.programs}, {
             "husky_health": 5400, "snap": 2892, "care4kids": 0, "ceap": 355, "wic": 0, "eitc": 164.93,
         })
-        self.assertEqual(result.estimated_taxes_annual, 6018.5)
+        self.assertEqual(result.estimated_taxes_annual, 5767)
         young = map_screener_to_profile({"answers": answers, "people": [
             {"age": "adult"}, {**roommate, "relationship": "child", "P005": 20}]})
         self.assertEqual((young.food_apart_adults, young.tax_apart_adults), (0, 1))
+
+    def test_policy_file_matches_python_tables(self):
+        policy = json.loads((Path(__file__).parents[1] / "backend" / "ct_policy_2026.json").read_text())
+        by_size = lambda table: {int(size): value for size, value in table.items()}
+        self.assertEqual(policy["federal_tax_2026"], ct_rules.FEDERAL_TAX_2026)
+        self.assertEqual(policy["ct_utility_allowance"], ct_rules.CT_UTILITY_ALLOWANCE)
+        self.assertEqual(policy["care4kids_weekly_rates"], ct_rules.CARE4KIDS_WEEKLY_RATES)
+        self.assertEqual(by_size(policy["eitc_2026"]), ct_rules.EITC_2026)
+        self.assertEqual(by_size(policy["fpl_2026_base"]), ct_rules.FPL_2026_BASE)
+        self.assertEqual(by_size(policy["ct_smi_2026_60"]), ct_rules.CT_SMI_2026_60)
+        self.assertEqual(by_size(policy["snap_max_allotment_fy27"]), ct_rules.SNAP_MAX_ALLOTMENT_FY27)
+
+    def test_talking_points_use_current_utility_allowance(self):
+        profile = HouseholdProfile(annual_gross_income=38000)
+        points = build_agency_talking_points(profile, compare_scenarios(profile, 38000), "dss")
+        self.assertIn(f"${ct_rules.CT_UTILITY_ALLOWANCE['heat_cool']:,}/mo", str(points["sections"]))
+
+    def test_husky_d_work_rules_note(self):
+        note = lambda **kw: evaluate_household(HouseholdProfile(annual_gross_income=15000, children_infant_toddler=0, **kw)).programs[0].notes
+        self.assertIn("January 1, 2027", note(children_school_age=0))
+        self.assertNotIn("January 1, 2027", note(children_school_age=1))
 
     def test_ct_smi_2026_table(self):
         self.assertEqual(get_ct_smi(1, 60), 48714)

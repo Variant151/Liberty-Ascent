@@ -112,6 +112,19 @@ EITC_2026 = {
     3: {"max_credit": 8231, "phase_in_rate": 0.45, "phase_out_rate": 0.2106, "max_agi_single": 62974, "max_agi_mfj": 70244},
 }
 
+# Tax Year 2026 federal income tax parameters (Rev. Proc. 2025-32)
+FEDERAL_TAX_2026 = {
+    "single": {"standard_deduction": 16100, "top_of_10_pct": 12400, "top_of_12_pct": 50400},
+    "head_of_household": {"standard_deduction": 24150, "top_of_10_pct": 17700, "top_of_12_pct": 67450},
+    "married_joint": {"standard_deduction": 32200, "top_of_10_pct": 24800, "top_of_12_pct": 100800},
+    "child_tax_credit": 2200,
+}
+
+HUSKY_D_WORK_RULES_NOTE = (
+    "Starting January 1, 2027, many HUSKY D members must show 80 hours a month of work, school, or volunteering, "
+    "or $580 a month in income, unless exempt, and renew every six months."
+)
+
 # Estimated annual healthcare value benchmarks (used to illustrate net-resource impact of coverage loss)
 # Based on standard CT Medicaid / Silver QHP actuarial value benchmarks for cliff visualization
 EST_ADULT_HEALTH_VALUE_ANNUAL = 5400.0
@@ -376,6 +389,8 @@ def calc_husky_and_covered_ct(p: HouseholdProfile) -> ProgramResult:
     )
     if p.total_children > 0:
         notes += f"Children qualify for HUSKY A up to 201% FPL (${child_limit_a:,.0f}) and HUSKY B up to 323% FPL (${child_limit_b2:,.0f})."
+    elif other_adults > 0 and p.annual_gross_income <= adult_limit_husky:
+        notes += HUSKY_D_WORK_RULES_NOTE
 
     return ProgramResult(
         key="husky_health",
@@ -751,18 +766,12 @@ def estimate_payroll_and_income_taxes(p: HouseholdProfile) -> float:
     inc = max(0.0, p.annual_gross_income)
     fica = inc * 0.0765
 
-    # Federal standard deduction (2026 est. aligned with inflation indexing)
-    if p.married_filing_jointly:
-        fed_std = 30000.0
-    elif p.total_children > 0:
-        fed_std = 22500.0  # Head of Household
-    else:
-        fed_std = 15000.0
-
-    fed_taxable = max(0.0, inc - fed_std)
+    status = "married_joint" if p.married_filing_jointly else ("head_of_household" if p.total_children > 0 else "single")
+    fed = FEDERAL_TAX_2026[status]
+    fed_taxable = max(0.0, inc - fed["standard_deduction"])
     # Simplified progressive federal brackets (10% / 12% / 22%)
-    b1 = 23850.0 if p.married_filing_jointly else (17000.0 if p.total_children > 0 else 11925.0)
-    b2 = 96950.0 if p.married_filing_jointly else (64850.0 if p.total_children > 0 else 48475.0)
+    b1 = float(fed["top_of_10_pct"])
+    b2 = float(fed["top_of_12_pct"])
     if fed_taxable <= b1:
         fed_tax = fed_taxable * 0.10
     elif fed_taxable <= b2:
@@ -770,8 +779,8 @@ def estimate_payroll_and_income_taxes(p: HouseholdProfile) -> float:
     else:
         fed_tax = b1 * 0.10 + (b2 - b1) * 0.12 + (fed_taxable - b2) * 0.22
 
-    # Subtract simplified Child Tax Credit ($2,000 per child up to tax liability)
-    fed_tax = max(0.0, fed_tax - p.total_children * 2000.0)
+    # Subtract simplified Child Tax Credit ($2,200 per child up to tax liability)
+    fed_tax = max(0.0, fed_tax - p.total_children * FEDERAL_TAX_2026["child_tax_credit"])
 
     # Connecticut state income tax (simplified 2% on first $10k/$20k, 4.5% next tier, 5.5% above, with CT personal exemption)
     ct_exemption = 24000.0 if p.married_filing_jointly else (19000.0 if p.total_children > 0 else 15000.0)
@@ -1004,7 +1013,7 @@ def build_agency_talking_points(
             )
 
         if snap_cur["annual_value"] > 0 or snap_prop["annual_value"] > 0 or cur["pct_fpl"] <= 215.0:
-            util_note = "the $976/mo CT Standard Utility Allowance (SUA)" if profile.utility_type == "heat_cool" else "our applicable CT utility allowance"
+            util_note = f"the ${CT_UTILITY_ALLOWANCE['heat_cool']:,}/mo CT Standard Utility Allowance (SUA)" if profile.utility_type == "heat_cool" else "our applicable CT utility allowance"
             q_dss.append(
                 f"Are my full ${profile.monthly_rent_mortgage:,.0f}/mo housing cost, {util_note}, and any out-of-pocket childcare costs applied to my SNAP net income?"
             )

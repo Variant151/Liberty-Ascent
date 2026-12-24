@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { assess, current, programs, referrals } from '../benefits/eligibility.mjs';
 
-const date = '2026-12-03';
+const date = '2026-12-24';
 function assessFixture(answers = {}, people = [{}], extra = {}, day = date) {
   return assess({ answers: { region: 'ct', ...answers }, people, ...extra }, day);
 }
@@ -73,7 +73,7 @@ test('WIC checks only unambiguous age evidence and individual participation', ()
 test('WIC review dates fail closed without suppressing referrals', () => {
   const { rule } = programs.find(program => program.id === 'wic');
   for (const day of [rule.reviewedOn, rule.reviewBy]) assert.equal(current(rule, day), true);
-  for (const day of ['2026-11-25', '2027-02-27', '2026-11-31', '2026-12-3', 'n/a', null]) {
+  for (const day of ['2026-12-23', '2027-03-25', '2026-11-31', '2026-12-3', 'n/a', null]) {
     assert.equal(current(rule, day), false);
     const result = wic(assessFixture({}, [{ P005: 4 }], {}, day));
     assert.equal(result.statusText, 'Further review');

@@ -4,7 +4,7 @@
 
 `resources.html` separates the public directory into **Services** and **Forms & applications** tabs. `forms-data.js` is the structured catalog of official forms, application portals, and instructions. Each record stores an ID, title, provider, topic, record type, purpose, official URL, search terms, optional preparation path, and an explicit `autofillStatus`.
 
-The catalog links to official issuing sources. The JD-HM-5 route also includes a source copy supplied for this project and marked Rev. 1-26; the linked Judicial Branch page lets visitors check for a newer version. The search runs in the visitor's browser and does not send search text to the server.
+The catalog links to official issuing sources. The JD-HM-5 route also includes a source copy supplied for this project and marked Rev. 1-26; the linked copy on the Judicial Branch site lets visitors check for a newer version. The two matched on December 24, 2026 (both Rev. 1-26). The search runs in the visitor's browser and does not send search text to the server.
 
 ## Current preparation support
 
@@ -27,7 +27,7 @@ Form answers stay in the browser unless the user separately opts in. For JD-HM-5
 
 For each form, complete and review these steps before describing a feature as autofill:
 
-1. Verify the issuing agency, exact form identifier, current PDF or web form, revision date, instructions, supported language, and accepted completion/submission methods from the official source. HM-5's uploaded revision still needs current-version confirmation.
+1. Verify the issuing agency, exact form identifier, current PDF or web form, revision date, instructions, supported language, and accepted completion/submission methods from the official source. HM-5 was last confirmed as Rev. 1-26 on December 24, 2026, against https://www.jud.ct.gov/webforms/forms/hm005.pdf.
 2. Build a field map from the actual form fields to the person's explicit answers. Keep exact quotes from their papers separate from the person's own narrative. Never infer legal claims, eligibility, dates, missing facts, or a response to an allegation.
 3. Ask only for fields required by that form. Reuse answers the person has supplied in the current browser session. Keep them local by default; any saved case record must have its own separate opt-in.
 4. Show every populated field in a reviewable preview. Mark any blank, uncertain, or conflicting information. Let the person correct, leave blank, or remove each value.
