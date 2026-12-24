@@ -276,21 +276,34 @@ export function loadCalculatorHandoff() {
   return null;
 }
 
+const roundTo = (value, step) => Math.round((Number(value) || 0) / step) * step || 0;
+
 /**
- * Build a PII-free analytics payload for the dedicated Calculator Analytics D1 DB.
+ * Build the rounded summary a visitor can choose to share. The household profile stays in the
+ * browser: no name, town, rent, exact amounts, or pregnancy, disability and marital answers.
  */
-export function buildAnalyticsPayload({ profile, comparison, source = 'calculator', scenarioLabel = 'Scenario' }) {
-  const safeProfile = normalizeProfile(profile);
-  // Strip any free-text PII before analytics storage
-  const anonymizedInput = {
-    ...safeProfile,
-    applicant_name: '',
-    town: '',
-  };
+export function buildAnalyticsPayload({ profile, comparison, source = 'calculator' }) {
+  const { current, proposed } = comparison;
   return {
-    source,
-    scenario_label: scenarioLabel,
-    input: anonymizedInput,
-    comparison,
+    summary: {
+      source,
+      policy_year: current.policy_year,
+      ct_region: profile.region,
+      household_size: current.household_size,
+      current_income: roundTo(current.annual_gross_income, 1000),
+      proposed_income: roundTo(proposed.annual_gross_income, 1000),
+      fpl_pct: roundTo(current.pct_fpl, 5),
+      smi_pct: roundTo(current.pct_smi, 5),
+      total_benefits_annual: roundTo(current.total_benefits_annual, 500),
+      current_net_resources: roundTo(current.net_resources_annual, 500),
+      proposed_net_resources: roundTo(proposed.net_resources_annual, 500),
+      delta_net_annual: roundTo(comparison.delta_net_annual, 500),
+      // A tiny pay change can give a rate in the millions, which would swamp the averages.
+      emtr_pct: Math.max(-500, Math.min(500, roundTo(comparison.effective_marginal_tax_rate_pct, 5))),
+      is_benefits_cliff: comparison.is_benefits_cliff,
+      programs: current.programs.map(({ key, status, annual_value: value }) => ({
+        key, status, annual_value: roundTo(value, 500),
+      })),
+    },
   };
 }

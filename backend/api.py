@@ -25,13 +25,12 @@ from backend.ct_rules import (
     map_screener_to_profile,
     sweep_cliff_curve,
 )
-from backend.d1_client import CloudflareD1Client
 from backend.pdf_report import generate_pdf_bytes
 
 app = FastAPI(
     title="Liberty Ascent — Connecticut Benefits & Cliff Calculator API",
     version="2026.12.03",
-    description="Unified 2026-2027 CT benefits engine, 1-page agency PDF generator, and Cloudflare D1 analytics.",
+    description="Unified 2026-2027 CT benefits engine and 1-page agency PDF generator.",
 )
 
 app.add_middleware(
@@ -41,8 +40,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-d1_client = CloudflareD1Client()
 
 
 class HouseholdInputSchema(BaseModel):
@@ -144,73 +141,6 @@ def api_report_pdf(payload: dict):
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": "attachment; filename=CT-Agency-Benefits-Packet-2026.pdf"},
-    )
-
-
-@app.post("/api/calculator/submissions")
-@app.post("/api/submissions")
-def api_save_submission(payload: dict):
-    inp = payload.get("input", payload)
-    cmp = payload.get("comparison")
-    if cmp is None:
-        schema = HouseholdInputSchema(**inp)
-        proposed = schema.proposed_income if schema.proposed_income is not None else schema.annual_gross_income + 10000
-        cmp = compare_scenarios(_to_profile(schema), proposed)
-    saved = d1_client.save_submission(
-        inp,
-        cmp,
-        scenario_label=str(payload.get("scenario_label", "Saved Scenario")),
-        session_id=payload.get("session_id"),
-        source=str(payload.get("source", "calculator")),
-    )
-    return {"ok": True, **saved}
-
-
-@app.get("/api/calculator/submissions")
-@app.get("/api/submissions")
-def api_list_submissions(limit: int = 25, region: Optional[str] = None, source: Optional[str] = None):
-    rows = d1_client.list_submissions(limit=limit, region=region, source=source)
-    return {"count": len(rows), "submissions": rows}
-
-
-@app.get("/api/calculator/analytics")
-@app.get("/api/analytics/summary")
-def api_analytics_summary():
-    return d1_client.get_analytics_summary()
-
-
-
-@app.post("/api/calculator/events")
-def api_record_event(payload: dict):
-    return d1_client.record_event(
-        event_type=str(payload.get("event_type", "calculator_evaluated")),
-        source=str(payload.get("source", "calculator")),
-        assessment_mode=str(payload.get("assessment_mode", "none")),
-        ct_region=str(payload.get("ct_region", "unknown")),
-        metadata=payload.get("metadata") if isinstance(payload.get("metadata"), dict) else {},
-    )
-
-
-@app.get("/api/calculator/export")
-def api_export_analytics(format: str = "csv", limit: int = 1000):
-    rows = d1_client.list_submissions(limit=limit)
-    if format.lower() == "json":
-        return {"count": len(rows), "rows": rows}
-    import csv, io
-    cols = [
-        "id", "created_at", "source", "policy_year", "scenario_label", "ct_region",
-        "household_size", "current_income", "proposed_income", "fpl_pct", "smi_pct",
-        "total_benefits_annual", "current_net_resources", "proposed_net_resources",
-        "delta_net_annual", "emtr_pct", "is_benefits_cliff",
-    ]
-    buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
-    w.writeheader()
-    w.writerows(rows)
-    return Response(
-        content=buf.getvalue(),
-        media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=liberty-ascent-analytics.csv"},
     )
 
 
