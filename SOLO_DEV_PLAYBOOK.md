@@ -20,7 +20,7 @@ Everything is set up so you can edit one file, verify everything in seconds, and
    - `CLOUDFLARE_API_TOKEN` (Cloudflare API token with Pages Edit + D1 Edit)
    - `CLOUDFLARE_ACCOUNT_ID` (from your Cloudflare dashboard sidebar)
 
-Cloudflare Pages also builds straight from GitHub: the beta site from `beta`, the main site from `main`.
+Cloudflare Pages also builds straight from GitHub: the `liberty-ascent-beta` project from `beta`, and `liberty-ascent-pages` from `main`. For the main site to follow `main`, the `libertyascent.org` domain must be attached to `liberty-ascent-pages`.
 
 ## 2. Everyday Update Workflow (30 Seconds)
 
