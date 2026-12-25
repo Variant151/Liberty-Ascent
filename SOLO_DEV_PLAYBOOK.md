@@ -29,6 +29,7 @@ Open **https://libertyascent.dev/admin** and sign in with the code emailed to yo
 - **Previews:** a button for every open pull request that opens that change's own private copy of the site.
 - **Site status:** the version running, whether the tests passed, what the main site is showing, and whether every database table is in place.
 - **Reports:** screener, calculator, program, region and topic counts for the beta or main site over 7, 30 or 90 days, with a CSV download.
+- **Advanced analytics** (a menu beside the reports): the same data in more depth. Filter by period, tool and region, compare with the period before, and see where people stop, how much of a raise they keep, income, household size, programs and regions.
 
 To let someone else in, open Cloudflare **Zero Trust > Access > Applications > Liberty Ascent Admin** and add their email to its policy. Beta testers cannot open the admin page.
 
