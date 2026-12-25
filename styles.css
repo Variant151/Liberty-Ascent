@@ -185,6 +185,23 @@ h3 { color: var(--navy); }
 .footer-links ul { margin: 0; padding: 0; list-style: none; }
 .footer-links a { display: inline-block; padding-block: 6px; color: var(--ink-soft); font-size: .875rem; text-decoration: none; }
 .footer-links a:hover { color: var(--rust); text-decoration: underline; }
+.footer-studio { border-top: 1px solid var(--line); }
+.footer-studio a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 14px;
+  color: var(--ink-soft);
+  font-size: .875rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.footer-studio strong { color: var(--navy-deep); }
+.footer-studio a:hover strong { color: var(--rust); text-decoration: underline; }
+.footer-studio small { display: block; font-size: .8125rem; }
 .brand-footer { font-size: 1.1rem; }
 .brand-footer .brand-mark { width: 34px; height: 34px; }
 .brand-footer .brand-mark svg { width: 24px; }
