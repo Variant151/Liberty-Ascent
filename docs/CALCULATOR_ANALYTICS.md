@@ -25,6 +25,7 @@ Open https://libertyascent.dev/admin for reports on either site, or use the `npm
 How the admin page is protected:
 
 - The Cloudflare Access application **Liberty Ascent Admin** covers `libertyascent.dev/admin` and everything under it. It is separate from the private beta's, so beta testers cannot open the reports.
+- The admin sign-in covers only `/admin`, so its pages must not load files from anywhere else on the site. Styles are sent inside the page and fonts come from `/admin/fonts/`.
 - `functions/admin/_middleware.js` checks the signed Access token again, using `ANALYTICS_ACCESS_TEAM_DOMAIN` and `ANALYTICS_ACCESS_AUD` in `wrangler.toml`. Any other address, including previews and the main site, answers 403. If a setting is missing, everyone gets 403.
 - Reports show totals only. The CSV has daily totals, never a single run.
 

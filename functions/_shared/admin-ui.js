@@ -49,16 +49,14 @@ export function columnChart(points, { subject, first, peak }) {
   </figure>`;
 }
 
-export function adminPage({ title, nav, main }) {
+export function adminPage({ title, nav, main, style }) {
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} | Liberty Ascent</title>
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/holiday-theme.css">
-  <link rel="stylesheet" href="/admin.css">
+  <style nonce="${style.nonce}">${style.css}</style>
 </head>
 <body class="admin">
   <a class="skip-link" href="#main">Skip to main content</a>
