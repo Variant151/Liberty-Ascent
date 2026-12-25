@@ -99,6 +99,12 @@ ${links([['More places to call', 'index.html#find-help']])}
         </div>
       </nav>
     </div>
+    <div class="footer-studio">
+      <a href="https://nightpeakstudio.com/" target="_blank" rel="noopener noreferrer">
+        <img src="${base}assets/nightpeak-studio.webp" width="54" height="54" alt="" loading="lazy">
+        <span>Designed and built by <strong>Nightpeak Studio</strong> <small>Websites, video editing and writing</small></span>
+      </a>
+    </div>
   </footer>
   `,
   };
