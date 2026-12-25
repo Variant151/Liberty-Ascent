@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { onRequest as gate } from '../functions/admin/_middleware.js';
+import { onRequest as exportCsv } from '../functions/admin/export.js';
+import { onRequest as page } from '../functions/admin/index.js';
+import { previewUrl } from '../functions/_shared/admin-status.js';
+
+const root = new URL('../', import.meta.url);
+const issuer = 'https://admin-fixture.cloudflareaccess.com';
+const admin = 'a'.repeat(64);
+const today = new Date().toISOString().slice(0, 10);
+
+// One key for the whole file, because the sign-in check remembers keys for a minute.
+const { privateKey, publicKey } = await crypto.subtle.generateKey({
+  name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256',
+}, true, ['sign', 'verify']);
+const jwk = { ...await crypto.subtle.exportKey('jwk', publicKey), kid: 'fixture' };
+
+function database(t, folder, seed = '') {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  for (const file of readdirSync(new URL(folder, root)).sort()) db.exec(readFileSync(new URL(`${folder}/${file}`, root), 'utf8'));
+  db.exec(seed);
+  const prepare = (sql, args = []) => ({
+    bind: (...values) => prepare(sql, values),
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+  });
+  return { prepare };
+}
+
+function environment(t, build = { branch: 'beta', commit: 'abcdef1234567890', release: 'notice', builtAt: '2026-12-25T15:00:00Z' }) {
+  return {
+    ANALYTICS_ACCESS_TEAM_DOMAIN: issuer,
+    ANALYTICS_ACCESS_AUD: admin,
+    ASSETS: { fetch: async () => Response.json(build) },
+    BETA_COUNTS_DB: database(t, 'migrations', "INSERT INTO interest_counts VALUES (strftime('%Y-%m', 'now'), 'find_benefits', 4)"),
+    BETA_CALC_ANALYTICS_DB: database(t, 'migrations-calculator', `INSERT INTO shared_daily_counts VALUES
+      ('${today}', 'questionnaire', 'assessment_started', 'quick', 8), ('${today}', 'questionnaire', 'assessment_completed', 'quick', 6),
+      ('2020-01-01', 'questionnaire', 'assessment_started', 'quick', 999)`),
+    DB: database(t, 'migrations', 'DROP TABLE document_upload_counts'),
+    CALC_ANALYTICS_DB: database(t, 'migrations-calculator', `INSERT INTO shared_daily_counts VALUES ('${today}', 'questionnaire', 'assessment_started', '=1+1', 3)`),
+  };
+}
+
+async function signer(t, pulls = []) {
+  t.mock.method(globalThis, 'fetch', async (address) => {
+    const url = String(address);
+    if (url.startsWith(issuer)) return Response.json({ keys: [jwk] });
+    if (url.includes('/pulls')) return pulls ? Response.json(pulls) : new Response('', { status: 403 });
+    if (url.includes('/runs')) return Response.json({ workflow_runs: [{ head_sha: 'abcdef1234567890', conclusion: 'success' }] });
+    return new Response('<title>Liberty Ascent | Connecticut Private Beta</title>');
+  });
+  return async (claims = {}) => {
+    const now = Math.floor(Date.now() / 1000);
+    const unsigned = [{ alg: 'RS256', kid: jwk.kid }, {
+      iss: issuer, aud: [admin], type: 'app', exp: now + 600, nbf: now - 10, sub: 'owner', email: 'owner@example.test', ...claims,
+    }].map((part) => Buffer.from(JSON.stringify(part)).toString('base64url')).join('.');
+    const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, new TextEncoder().encode(unsigned));
+    return `${unsigned}.${Buffer.from(signature).toString('base64url')}`;
+  };
+}
+
+const visit = (env, path, token, handler = page) => {
+  const request = new Request(`https://libertyascent.dev${path}`, { headers: token ? { 'Cf-Access-Jwt-Assertion': token } : {} });
+  return gate({ request, env, next: () => handler({ request, env }) });
+};
+
+test('admin pages open only for a valid admin sign-in', async (t) => {
+  const env = environment(t);
+  const sign = await signer(t);
+  const past = Math.floor(Date.now() / 1000) - 60;
+  for (const token of [undefined, 'x.y.z', await sign({ aud: ['b'.repeat(64)] }), await sign({ exp: past }), await sign({ iss: 'https://other.cloudflareaccess.com' })]) {
+    for (const handler of [page, exportCsv]) {
+      const response = await visit(env, '/admin', token, handler);
+      assert.equal(response.status, 403);
+      assert.doesNotMatch(await response.text(), /Screeners|day_utc/);
+    }
+  }
+  assert.equal((await visit({ ...env, ANALYTICS_ACCESS_AUD: undefined }, '/admin', await sign())).status, 403);
+  const response = await visit(env, '/admin', await sign());
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('Cache-Control'), /no-store/);
+  assert.match(response.headers.get('Content-Security-Policy'), /default-src 'none'/);
+});
+
+test('the wrangler settings name the admin sign-in', () => {
+  const config = readFileSync(new URL('wrangler.toml', root), 'utf8');
+  assert.match(config, /^ANALYTICS_ACCESS_TEAM_DOMAIN = "https:\/\/[a-z\d-]+\.cloudflareaccess\.com"$/m);
+  assert.match(config, /^ANALYTICS_ACCESS_AUD = "[a-f\d]{64}"$/m);
+});
+
+test('reports use the chosen site and period', async (t) => {
+  const env = environment(t);
+  const token = await (await signer(t))();
+  const beta = await (await visit(env, '/admin?days=7', token)).text();
+  assert.match(beta, /Screeners started<\/span><strong>8</);
+  assert.match(beta, /75% of starts/);
+  assert.match(beta, /Find benefits/);
+  const main = await (await visit(env, '/admin?site=main&days=7', token)).text();
+  assert.match(main, /Screeners started<\/span><strong>3</);
+  // A missing table is named, and leaves the rest of the page working.
+  assert.match(main, /Missing document_upload_counts\. Run <code>npm run db:migrate</);
+  assert.match(main, /This report could not be read/);
+
+  const csv = await (await visit(env, '/admin/export?site=beta&days=30', token, exportCsv)).text();
+  assert.equal(csv, `day_utc,source,event_type,dimension_key,event_count\n${today},questionnaire,assessment_completed,quick,6\n${today},questionnaire,assessment_started,quick,8\n`);
+  assert.match(await (await visit(env, '/admin/export?site=main', token, exportCsv)).text(), /,'=1\+1,3\n/);
+});
+
+test('open pull requests link to their previews, and their text is escaped', async (t) => {
+  const pull = (number, title, name = 'Variant151/Liberty-Ascent') => ({ number, title, draft: false, head: { ref: 'claude/project-thread-w5vf9r', repo: { full_name: name } } });
+  const token = await (await signer(t, [pull(7, '<script>alert(1)</script>'), pull(8, 'From a fork', 'someone/Liberty-Ascent')]))();
+  const html = await (await visit(environment(t), '/admin', token)).text();
+  assert.match(html, /https:\/\/claude-project-thread-w5vf9r\.liberty-ascent-pages\.pages\.dev\//);
+  assert.doesNotMatch(html, /<script|From a fork/);
+  assert.equal(previewUrl('Fix/Big_Thing--now'), 'https://fix-big-thing-now.liberty-ascent-pages.pages.dev/');
+});
+
+test('the page still loads when GitHub and the build details are unavailable', async (t) => {
+  const token = await (await signer(t, null))();
+  const env = environment(t);
+  env.ASSETS.fetch = async () => new Response('', { status: 404 });
+  const html = await (await visit(env, '/admin', token)).text();
+  assert.match(html, /GitHub did not answer/);
+  assert.match(html, /Running an unknown commit/);
+});

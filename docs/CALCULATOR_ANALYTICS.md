@@ -20,18 +20,17 @@ The API refuses unexpected fields, unrounded amounts, unknown codes, oversized b
 
 ## Reading the data
 
-Use the `npm run analytics:summary` (or `analytics:summary:beta`) and `npm run analytics:programs` commands, or the web reports:
+Open https://libertyascent.dev/admin for reports on either site, or use the `npm run analytics:summary` (or `analytics:summary:beta`) and `npm run analytics:programs` commands.
 
-- `GET /api/calculator/analytics`
-- `GET /api/calculator/export?format=csv`
-- `GET /api/calculator/submissions` and `GET /api/calculator/events`
+How the admin page is protected:
 
-The web reports return 403 to everyone until both of these Pages variables are set:
+- The Cloudflare Access application **Liberty Ascent Admin** covers `libertyascent.dev/admin` and everything under it. It is separate from the private beta's, so beta testers cannot open the reports.
+- `functions/admin/_middleware.js` checks the signed Access token again, using `ANALYTICS_ACCESS_TEAM_DOMAIN` and `ANALYTICS_ACCESS_AUD` in `wrangler.toml`. Any other address, including previews and the main site, answers 403. If a setting is missing, everyone gets 403.
+- Reports show totals only. The CSV has daily totals, never a single run.
 
-1. In Cloudflare Zero Trust, create a self-hosted Access application covering those report paths, with a policy that allows only your email. Submissions and events also receive visitor posts at the same address, so protect only `analytics` and `export` with Access and leave the other two paths out.
-2. Set `ANALYTICS_ACCESS_TEAM_DOMAIN` (for example `https://your-team.cloudflareaccess.com`) and `ANALYTICS_ACCESS_AUD` (the application's audience tag).
+The older report addresses (`/api/calculator/analytics`, `/api/calculator/export`, and GET on `submissions` and `events`) use the same check. No sign-in page covers them, so they answer 403 to everyone. Don't put Access on `submissions` or `events`, which also receive visitor posts.
 
-Use a separate Access application from the private beta, so beta testers cannot open the reports.
+To add a report, add a query to `functions/_shared/admin-reports.js` and a card to `functions/_shared/admin-page.js`.
 
 ## Old deployments
 
