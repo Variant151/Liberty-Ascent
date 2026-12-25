@@ -1,4 +1,6 @@
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +18,7 @@ const siteFiles = [
 ];
 const fullAppExtras = [
   '404.html', 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
-  'embed-widget.js', 'benefits', 'toolkit.html', 'toolkit.css', 'toolkit', 'specs/questionnaire.json',
+  'embed-widget.js', 'admin.css', 'benefits', 'toolkit.html', 'toolkit.css', 'toolkit', 'specs/questionnaire.json',
 ];
 
 async function copySite(source, destination, files) {
@@ -28,7 +30,7 @@ async function copySite(source, destination, files) {
 
 // main carries the same code as beta. site-release.json decides whether the
 // public gets the full site ("live") or only the private beta notice ("notice").
-async function mainShowsNotice() {
+async function releaseMode() {
   let mode;
   try {
     mode = JSON.parse(await readFile(join(root, 'site-release.json'), 'utf8')).main;
@@ -38,11 +40,36 @@ async function mainShowsNotice() {
   if (mode !== 'notice' && mode !== 'live') {
     throw new Error('site-release.json: "main" must be "notice" or "live"');
   }
-  return mode === 'notice';
+  return mode;
+}
+
+function currentCommit() {
+  if (process.env.CF_PAGES_COMMIT_SHA) return process.env.CF_PAGES_COMMIT_SHA;
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+}
+
+// Marks every page of a preview, so it can't be mistaken for the beta or main site.
+async function addPreviewBar(commit) {
+  const escape = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const bar = `<div class="preview-bar">Preview of <b>${escape(branch)}</b> (${escape(commit.slice(0, 7))}). Test entries here stay out of the main site's reports.</div>`;
+  for (const file of await readdir(output)) {
+    if (!file.endsWith('.html')) continue;
+    const html = await readFile(join(output, file), 'utf8');
+    await writeFile(join(output, file), html
+      .replace(/<\/head>/i, () => '<link rel="stylesheet" href="/preview-bar.css"></head>')
+      .replace(/<body[^>]*>/i, (tag) => `${tag}${bar}`));
+  }
+  await writeFile(join(output, 'preview-bar.css'), `.preview-bar { padding: 8px 16px; color: #fff; background: #4c1d95; font: 500 14px/1.4 system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; }
+@media print { .preview-bar { display: none; } }
+`);
 }
 
 await rm(output, { recursive: true, force: true });
-const noticeOnly = branch === 'main' && !betaGateHome && !betaOnly && await mainShowsNotice();
+const noticeOnly = branch === 'main' && !betaGateHome && !betaOnly && await releaseMode() === 'notice';
 try {
   if (noticeOnly) {
     await mkdir(output, { recursive: true });
@@ -76,6 +103,12 @@ try {
         const headers = await readFile(join(output, '_headers'), 'utf8');
         await writeFile(join(output, '_headers'), headers.replace(/^\/\*\r?\n[ \t]+X-Robots-Tag:.*\r?\n/m, ''));
       }
+      // The admin page reads this to show which version is running.
+      const commit = currentCommit();
+      const release = existsSync(join(root, 'site-release.json')) ? await releaseMode() : '';
+      await writeFile(join(output, 'build-info.json'), `${JSON.stringify({ branch, commit, release, builtAt: new Date().toISOString() })}\n`);
+      const previewBranch = process.env.CF_PAGES_BRANCH;
+      if (previewBranch && previewBranch !== 'main' && previewBranch !== 'beta') await addPreviewBar(commit);
     }
     if (includeBeta) {
       await copySite(join(root, 'beta'), join(output, 'beta'), [...siteFiles, '404.html']);
@@ -88,7 +121,7 @@ try {
     // spellings can't bypass the access check and reach a static beta file.
     // The notice has no use for the APIs, so they stay unrouted until launch.
     include: noticeOnly ? ['/beta', '/beta/*']
-      : includeBeta || betaOnly || betaGateHome ? ['/*'] : ['/api/*', '/beta', '/beta/*'],
+      : includeBeta || betaOnly || betaGateHome ? ['/*'] : ['/api/*', '/admin', '/admin/*', '/beta', '/beta/*'],
     exclude: [],
   };
   await mkdir(output, { recursive: true });

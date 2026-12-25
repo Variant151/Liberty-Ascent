@@ -7,6 +7,9 @@ BETA_ENABLED = "true"
 BETA_HOSTNAME = "libertyascent.org,www.libertyascent.org,libertyascent.dev,www.libertyascent.dev"
 # Only these addresses use the main databases. Everything else uses the beta ones.
 MAIN_SITE_HOSTNAME = "libertyascent.org,www.libertyascent.org"
+# The "Liberty Ascent Admin" sign-in that opens /admin. These identify it and are not secret.
+ANALYTICS_ACCESS_TEAM_DOMAIN = "https://libertyascent.cloudflareaccess.com"
+ANALYTICS_ACCESS_AUD = "cd4e2b20f578f31414869e99d676a768287a83cbf4902bb42bbe4b7421919175"
 
 # Primary Liberty Ascent site analytics & encrypted case vault D1 database
 [[d1_databases]]

@@ -13,7 +13,7 @@ const stableFiles = [
 
 const assessmentFiles = [
   'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
-  'embed-widget.js', 'benefits/wizard.mjs', 'toolkit.html', 'toolkit.css', 'toolkit/app.mjs', '_headers',
+  'embed-widget.js', 'admin.css', 'benefits/wizard.mjs', 'toolkit.html', 'toolkit.css', 'toolkit/app.mjs', '_headers',
 ];
 const schemaPath = 'specs/questionnaire.json';
 const schemaModule = 'specs/questionnaire-data.mjs';

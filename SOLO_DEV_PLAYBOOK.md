@@ -22,6 +22,20 @@ Everything is set up so you can edit one file, verify everything in seconds, and
 
 Cloudflare Pages also builds straight from GitHub: the `liberty-ascent-beta` project from `beta`, and `liberty-ascent-pages` from `main`. For the main site to follow `main`, the `libertyascent.org` domain must be attached to `liberty-ascent-pages`.
 
+### Your admin page
+
+Open **https://libertyascent.dev/admin** and sign in with the code emailed to you. It has three parts:
+
+- **Previews:** a button for every open pull request that opens that change's own private copy of the site.
+- **Site status:** the version running, whether the tests passed, what the main site is showing, and whether every database table is in place.
+- **Reports:** screener, calculator, program, region and topic counts for the beta or main site over 7, 30 or 90 days, with a CSV download.
+
+To let someone else in, open Cloudflare **Zero Trust > Access > Applications > Liberty Ascent Admin** and add their email to its policy. Beta testers cannot open the admin page.
+
+### Previews
+
+Push any branch and open a pull request into `beta`. Cloudflare builds it in a minute or two, comments on the pull request with the link, and lists it on the admin page. Every preview page has a purple bar naming the branch, so it can't be mistaken for the real site. Previews need the same emailed code, and their analytics go to the beta databases.
+
 ## 2. Everyday Update Workflow (30 Seconds)
 
 1. Edit any page, style, or question locally.
@@ -61,8 +75,7 @@ npm run ship -- "Refresh annual CT benefit guidelines"
 
 - View regional & cliff summary: `npm run analytics:summary`
 - View program demand summary: `npm run analytics:programs`
-- Download full CSV or JSON export (protect `/api/calculator/export` behind Cloudflare Access):
-  `GET /api/calculator/export?format=csv` or `GET /api/calculator/export?format=json`
+- See everything in the browser, or download a CSV: https://libertyascent.dev/admin
 
 ## 5. Instant 1-Click Rollback
 

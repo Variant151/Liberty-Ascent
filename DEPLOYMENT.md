@@ -48,7 +48,7 @@ The Python backend calculates and makes PDFs only. Analytics are written and rea
 
 ## 6. Query Analytics in Cloudflare D1
 
-The commands below use your Wrangler sign-in. The web reports (`/api/calculator/analytics`, `/api/calculator/export`, and GET on `submissions` and `events`) answer 403 until Cloudflare Access is set up as described in [docs/CALCULATOR_ANALYTICS.md](docs/CALCULATOR_ANALYTICS.md).
+The reports are at https://libertyascent.dev/admin (see [docs/CALCULATOR_ANALYTICS.md](docs/CALCULATOR_ANALYTICS.md)). The commands below read the same data with your Wrangler sign-in.
 
 ```bash
 npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_analytics_summary.sql
