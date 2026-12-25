@@ -6,6 +6,7 @@ import { onRequest as gate } from '../functions/admin/_middleware.js';
 import { onRequest as analyticsCsv } from '../functions/admin/analytics-export.js';
 import { onRequest as analytics } from '../functions/admin/analytics.js';
 import { onRequest as exportCsv } from '../functions/admin/export.js';
+import { onRequest as font } from '../functions/admin/fonts/[name].js';
 import { onRequest as page } from '../functions/admin/index.js';
 import { previewUrl } from '../functions/_shared/admin-status.js';
 
@@ -36,7 +37,10 @@ function environment(t, build = { branch: 'beta', commit: 'abcdef1234567890', re
   return {
     ANALYTICS_ACCESS_TEAM_DOMAIN: issuer,
     ANALYTICS_ACCESS_AUD: admin,
-    ASSETS: { fetch: async () => Response.json(build) },
+    ASSETS: {
+      fetch: async (url) => (url.pathname === '/build-info.json'
+        ? Response.json(build) : new Response(readFileSync(new URL(`.${url.pathname}`, root)))),
+    },
     BETA_COUNTS_DB: database(t, 'migrations', "INSERT INTO interest_counts VALUES (strftime('%Y-%m', 'now'), 'find_benefits', 4)"),
     BETA_CALC_ANALYTICS_DB: database(t, 'migrations-calculator', `INSERT INTO shared_daily_counts VALUES
       ('${today}', 'questionnaire', 'assessment_started', 'quick', 8), ('${today}', 'questionnaire', 'assessment_completed', 'quick', 6),
@@ -67,7 +71,8 @@ async function signer(t, pulls = [], refs = null) {
 
 const visit = (env, path, token, handler = page) => {
   const request = new Request(`https://libertyascent.dev${path}`, { headers: token ? { 'Cf-Access-Jwt-Assertion': token } : {} });
-  return gate({ request, env, next: () => handler({ request, env }) });
+  const context = { request, env, data: {}, params: { name: path.split('/').at(-1) } };
+  return gate({ ...context, next: () => handler(context) });
 };
 
 test('admin pages open only for a valid admin sign-in', async (t) => {
@@ -217,4 +222,23 @@ test('a missing table leaves the rest of advanced analytics working', async (t) 
   const page = await html();
   assert.match(page, /could not be read/);
   assert.match(page, /Results by region/);
+});
+
+test('admin pages need nothing from outside /admin, which has a different sign-in', async (t) => {
+  const env = environment(t);
+  const token = await (await signer(t))();
+  for (const handler of [page, analytics]) {
+    const response = await visit(env, '/admin', token, handler);
+    const html = await response.text();
+    const [, nonce, css] = /<style nonce="([^"]+)">([^]*?)<\/style>/.exec(html);
+    assert.ok(response.headers.get('Content-Security-Policy').includes(`style-src 'nonce-${nonce}'`));
+    assert.match(css, /\.site-header[^]*\.admin-tiles/);
+    assert.doesNotMatch(html.replace(css, ''), /<link|<img|<script/);
+    for (const [, url] of css.matchAll(/@font-face[^}]*url\("([^"]+)"\)/g)) {
+      assert.match(url, /^\/admin\/fonts\//);
+      assert.equal((await visit(env, url, token, font)).status, 200);
+    }
+  }
+  assert.equal((await visit(env, '/admin/fonts/DMSans.woff2', undefined, font)).status, 403);
+  assert.equal((await visit(env, '/admin/fonts/..%2fx', token, font)).status, 404);
 });

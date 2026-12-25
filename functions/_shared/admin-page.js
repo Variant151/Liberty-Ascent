@@ -109,13 +109,14 @@ function previewList({ previews }) {
   </li>`).join('')}</ul>`;
 }
 
-export function renderAdmin({ options, report, status }) {
+export function renderAdmin({ options, report, status, style }) {
   const { site, days } = options;
   const choice = (query, text, current) => `<a href="?${query}"${current ? ' aria-current="true"' : ''}>${text}</a>`;
   const card = (title, body, note = '') => `<section class="admin-card"><h3>${title}</h3>${note ? `<p>${note}</p>` : ''}${body}</section>`;
   const monthly = `By calendar month, from ${new Date(`${options.since}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}.`;
   return adminPage({
     title: 'Admin',
+    style,
     nav: '<a href="#previews">Previews</a><a href="#status">Status</a><a href="#reports">Reports</a><a href="/admin/analytics">Analytics</a>',
     main: `<h1>Site admin</h1>
     <div class="admin-columns">

@@ -53,7 +53,7 @@ function tableCard(table) {
   return `<section class="admin-card"><h3>${e(table.title)}</h3>${table.note ? `<p>${e(table.note)}</p>` : ''}${body}</section>`;
 }
 
-export function renderAnalytics(options, data) {
+export function renderAnalytics(options, data, style) {
   const { site, days, report, tool, region } = options;
   const headlines = buildHeadlines(data, options);
   const trends = report === 'all' || report === 'trends' ? buildTrends(data, options) : [];
@@ -72,6 +72,7 @@ export function renderAnalytics(options, data) {
 
   return adminPage({
     title: 'Advanced analytics',
+    style,
     nav: '<a href="/admin">Admin home</a>',
     main: `<h1>Advanced analytics</h1>
     <p class="admin-intro">These numbers come only from visitors who agreed to share, and they count visits, not people. Averages and rates stay hidden for groups with fewer than ${SMALLEST_GROUP} results.</p>
