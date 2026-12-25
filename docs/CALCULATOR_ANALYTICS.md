@@ -30,7 +30,9 @@ How the admin page is protected:
 
 The older report addresses (`/api/calculator/analytics`, `/api/calculator/export`, and GET on `submissions` and `events`) use the same check. No sign-in page covers them, so they answer 403 to everyone. Don't put Access on `submissions` or `events`, which also receive visitor posts.
 
-To add a report, add a query to `functions/_shared/admin-reports.js` and a card to `functions/_shared/admin-page.js`.
+`/admin/analytics` adds filters, comparisons with the period before, and income, household, raise, program and region detail. Averages and rates stay hidden for groups with fewer than 5 results, and a filter that leaves fewer than 5 results shows no breakdown. Keep both rules in anything you add there.
+
+To add a simple report, add a query to `functions/_shared/admin-reports.js` and a card to `functions/_shared/admin-page.js`. To add an advanced one, add a query and a table to `functions/_shared/admin-analytics.js`; the page and its CSV both pick it up.
 
 ## Old deployments
 

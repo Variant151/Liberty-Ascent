@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { onRequest as gate } from '../functions/admin/_middleware.js';
+import { onRequest as analyticsCsv } from '../functions/admin/analytics-export.js';
+import { onRequest as analytics } from '../functions/admin/analytics.js';
 import { onRequest as exportCsv } from '../functions/admin/export.js';
 import { onRequest as page } from '../functions/admin/index.js';
 import { previewUrl } from '../functions/_shared/admin-status.js';
@@ -73,10 +75,10 @@ test('admin pages open only for a valid admin sign-in', async (t) => {
   const sign = await signer(t);
   const past = Math.floor(Date.now() / 1000) - 60;
   for (const token of [undefined, 'x.y.z', await sign({ aud: ['b'.repeat(64)] }), await sign({ exp: past }), await sign({ iss: 'https://other.cloudflareaccess.com' })]) {
-    for (const handler of [page, exportCsv]) {
+    for (const handler of [page, exportCsv, analytics, analyticsCsv]) {
       const response = await visit(env, '/admin', token, handler);
       assert.equal(response.status, 403);
-      assert.doesNotMatch(await response.text(), /Screeners|day_utc/);
+      assert.doesNotMatch(await response.text(), /Screeners|day_utc|measure/);
     }
   }
   assert.equal((await visit({ ...env, ANALYTICS_ACCESS_AUD: undefined }, '/admin', await sign())).status, 403);
@@ -135,4 +137,84 @@ test('previews still list when GitHub limits its API', async (t) => {
   const html = await (await visit(environment(t), '/admin', token)).text();
   assert.match(html, /finished ones included/);
   assert.match(html, /fix-new\.liberty-ascent-pages[^]*fix-old\.liberty-ascent-pages/);
+});
+
+const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+// Six results this month (four of them cliffs, five in Eastern) and ten in the month before.
+function analyticsSeed() {
+  const result = (id, day, { source = 'calculator', mode = 'calculator', region = 'eastern', raise = 8000, cliff = 0, status = 'eligible' } = {}) => `
+    INSERT INTO shared_summaries VALUES ('${id}', '${day}', '${source}', '${mode}', '2026-2027', '${region}', 3, 38000, ${38000 + raise}, 140, 40, 12000, 50000, 51000, 1000, ${cliff ? 120 : 40}, ${cliff});
+    INSERT INTO shared_program_results VALUES ('${id}', 'snap', '${status}', 3000);`;
+  const event = (day, type, mode = 'quick') => `INSERT INTO shared_events (day_utc, source, event_type, assessment_mode, ct_region) VALUES ('${day}', 'questionnaire', '${type}', '${mode}', 'unknown');`;
+  return [
+    ...[1, 1, 1, 1, 0].map((cliff, i) => result(`now${i}`, daysAgo(i), { cliff, status: i ? 'eligible' : 'near_cliff' })),
+    result('now5', daysAgo(2), { source: 'questionnaire', mode: 'quick', region: 'southwest', raise: 10000, status: 'ineligible' }),
+    ...Array.from({ length: 10 }, (_, i) => result(`old${i}`, daysAgo(35))),
+    ...Array.from({ length: 8 }, () => event(today, 'assessment_started')),
+    ...Array.from({ length: 6 }, () => event(today, 'assessment_completed')),
+    ...Array.from({ length: 4 }, () => event(daysAgo(40), 'assessment_started')),
+  ].join('');
+}
+
+async function advanced(t) {
+  const env = environment(t);
+  env.BETA_CALC_ANALYTICS_DB = database(t, 'migrations-calculator', analyticsSeed());
+  const token = await (await signer(t))();
+  return {
+    env,
+    html: async (query = '') => (await visit(env, `/admin/analytics${query}`, token, analytics)).text(),
+    csv: async (query = '') => (await visit(env, `/admin/analytics-export${query}`, token, analyticsCsv)).text(),
+  };
+}
+
+test('advanced analytics compares periods and reports the right totals', async (t) => {
+  const { html, csv } = await advanced(t);
+  const lines = await csv('?days=30');
+  for (const line of [
+    'Summary,This period,Screeners started,Value,8,count', 'Summary,Period before,Screeners started,Value,4,count',
+    'Summary,This period,Finish rate,Value,75,percent', 'Summary,This period,Results shared,Value,6,count',
+    'Summary,Period before,Results shared,Value,10,count', 'Summary,This period,Showed a benefits cliff,Value,66.7,percent',
+    'Raises and benefits cliffs,Size of the raise people try,"$5,001 to $10,000",Results,5,count',
+    'Raises and benefits cliffs,Size of the raise people try,"$5,001 to $10,000",Benefits cliff,80,percent',
+    'Raises and benefits cliffs,How much of a raise people keep,"Keep nothing, or lose money",Results,4,count',
+    'Income and household size,Household size,3 people,Results,6,count',
+    'Programs,Program results,SNAP,Likely,5,count', 'Programs,Program results,SNAP,Close to the limit,1,count',
+    'Regions,Likely programs by region,SNAP,Eastern,100,percent',
+  ]) assert.ok(lines.split('\n').includes(line), `${line}\nmissing from\n${lines}`);
+
+  const page = await html('?days=30');
+  assert.match(page, /Screeners started<\/span><strong>8<\/strong><small>Up 100% from 4 in the 30 days before/);
+  assert.doesNotMatch(page, /could not be read|NaN|undefined|Infinity/);
+  for (const days of ['7', '90', '365', 'all']) assert.doesNotMatch(await html(`?days=${days}`), /could not be read|NaN|undefined|Infinity/);
+});
+
+test('advanced analytics never describes a group of fewer than five', async (t) => {
+  const { html, csv } = await advanced(t);
+  // One result in Southwest: its region row has no rate, and choosing the region hides the detail.
+  assert.match(await csv('?days=30'), /Regions,Results by region,Southwest,Avg\. income,too few,/);
+  const lines = await csv('?days=30&region=southwest');
+  assert.doesNotMatch(lines, /Household size|Yearly income|Program results/);
+  assert.match(lines, /Showed a benefits cliff,Value,too few/);
+  assert.match(await html('?days=30&region=southwest'), /This choice has 1\./);
+});
+
+test('advanced analytics filters by report and tool, and ignores unknown choices', async (t) => {
+  const { html, csv } = await advanced(t);
+  assert.match(await csv('?tool=calculator'), /This period,Results shared,Value,5,count/);
+  assert.match(await csv('?tool=quick'), /This period,Results shared,Value,1,count/);
+  const funnel = await html('?report=funnel');
+  assert.match(funnel, /Screener steps/);
+  assert.doesNotMatch(funnel, /Results by region|Household size<\/h3>/);
+  const odd = await html(`?region=${encodeURIComponent("eastern' OR 1=1 --")}&tool=x&days=9999&report=<script>`);
+  assert.match(odd, /<option value="30" selected>/);
+  assert.doesNotMatch(odd, /<script|OR 1=1/);
+});
+
+test('a missing table leaves the rest of advanced analytics working', async (t) => {
+  const { env, html } = await advanced(t);
+  env.BETA_COUNTS_DB = undefined;
+  const page = await html();
+  assert.match(page, /could not be read/);
+  assert.match(page, /Results by region/);
 });

@@ -1,36 +1,20 @@
 /** Builds the /admin page. It is plain HTML with no scripts. */
+import { REPORTS, SMALLEST_GROUP } from './admin-analytics.js';
 import { RANGES } from './admin-reports.js';
 import { REPOSITORY, previewUrl } from './admin-status.js';
+import {
+  NOTHING, adminPage, columnChart, dayLabel, escapeHtml, link, nameOf, number, percent, tile,
+} from './admin-ui.js';
 
-const NAMES = {
-  husky_health: 'HUSKY Health', snap: 'SNAP', care4kids: 'Care 4 Kids', ceap: 'Energy assistance', wic: 'WIC', eitc: 'Tax credits (EITC)',
-  eastern: 'Eastern', north_central: 'North Central', northwest: 'Northwest', south_central: 'South Central', southwest: 'Southwest',
-  quick: 'Quick', full: 'Full', detailed: 'Detailed', deep: 'Deep',
-  understand_notice: 'Understand a notice', find_benefits: 'Find benefits', prepare_response: 'Prepare a response', find_help: 'Find help', explore: 'Just looking',
-  husky: 'HUSKY', legal_help: 'Legal help', housing_utilities: 'Housing and utilities', income_work: 'Income and work',
-  family_safety: 'Family and safety', basic_needs: 'Basic needs',
-  upload_accepted: 'File chosen, accepted', upload_rejected: 'File chosen, refused', camera_accepted: 'Photo taken, accepted', camera_rejected: 'Photo taken, refused',
-};
 const REPORT_EVENTS = ['report_downloaded', 'report_printed', 'pdf_exported'];
 const GITHUB = `https://github.com/${REPOSITORY}`;
 
-export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const e = escapeHtml;
-const number = (value) => Number(value).toLocaleString('en-US');
-const percent = (part, whole) => (whole ? `${Math.round((100 * part) / whole)}%` : 'n/a');
-const nameOf = (key) => NAMES[key] ?? String(key).replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
-const dayLabel = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const link = (href, text) => `<a href="${e(href)}">${text}</a>`;
 
 const UNAVAILABLE = '<p class="admin-empty">This report could not be read. See the databases under Site status.</p>';
-const NOTHING = '<p class="admin-empty">Nothing recorded in this period.</p>';
 
 function sum(rows, test) {
   return rows.filter(test).reduce((total, row) => total + row.event_count, 0);
-}
-
-function tile(label, value, note) {
-  return `<li><span>${label}</span><strong>${value}</strong><small>${note}</small></li>`;
 }
 
 function tiles({ daily, summary }) {
@@ -43,7 +27,7 @@ function tiles({ daily, summary }) {
     ${tile('Screeners started', number(started), 'By visitors who opted in')}
     ${tile('Screeners finished', number(finished), `${percent(finished, started)} of starts`)}
     ${tile('Reports saved', number(sum(daily.rows, (row) => REPORT_EVENTS.includes(row.event_type))), 'Downloaded or printed')}
-    ${tile('Results shared', number(total), `${percent(cliffs, total)} showed a benefits cliff`)}
+    ${tile('Results shared', number(total), total < SMALLEST_GROUP ? 'By visitors who opted in' : `${percent(cliffs, total)} showed a benefits cliff`)}
   </ul>`;
 }
 
@@ -54,25 +38,10 @@ function trend({ daily }, { since, days }) {
     const day = new Date(Date.parse(since) + i * 86_400_000).toISOString().slice(0, 10);
     return { day, total: sum(daily.rows, (row) => row.day_utc === day) };
   });
-  const top = Math.max(...totals.map(({ total }) => total));
-  const step = 720 / days;
-  const width = Math.min(24, step - 2);
-  const bars = totals.map(({ day, total }, i) => {
-    const height = total ? Math.max(3, (total / top) * 140) : 0;
-    const x = i * step;
-    const label = `${dayLabel(day)}: ${number(total)}`;
-    // The clear rectangle makes the whole column answer to the pointer.
-    return `<g><title>${label}</title><rect class="hit" x="${x.toFixed(1)}" y="0" width="${step.toFixed(1)}" height="160"/>${
-      height ? `<path d="M${(x + (step - width) / 2).toFixed(1)} 160v-${(height - 2).toFixed(1)}q0-2 2-2h${(width - 4).toFixed(1)}q2 0 2 2v${(height - 2).toFixed(1)}z"/>` : ''}</g>`;
-  }).join('');
-  const table = totals.filter(({ total }) => total)
-    .map(({ day, total }) => `<tr><th scope="row">${dayLabel(day)}</th><td>${number(total)}</td></tr>`).join('');
-  return `<figure class="admin-trend">
-    <p class="admin-scale">Busiest day: ${number(top)}</p>
-    <svg viewBox="0 0 720 160" role="img" aria-label="Recorded actions per day. The table below lists each day." preserveAspectRatio="none">${bars}</svg>
-    <figcaption><span>${dayLabel(totals[0].day)}</span><span>${dayLabel(totals.at(-1).day)}</span></figcaption>
-    <details class="disclosure"><summary>Show as a table</summary><table class="admin-table"><thead><tr><th scope="col">Day (UTC)</th><th scope="col">Actions</th></tr></thead><tbody>${table}</tbody></table></details>
-  </figure>`;
+  return columnChart(
+    totals.map(({ day, total }) => ({ label: dayLabel(day), total })),
+    { subject: 'Recorded actions per day', first: 'Day (UTC)', peak: 'Busiest day' },
+  );
 }
 
 function bars(section, caption, note) {
@@ -145,24 +114,10 @@ export function renderAdmin({ options, report, status }) {
   const choice = (query, text, current) => `<a href="?${query}"${current ? ' aria-current="true"' : ''}>${text}</a>`;
   const card = (title, body, note = '') => `<section class="admin-card"><h3>${title}</h3>${note ? `<p>${note}</p>` : ''}${body}</section>`;
   const monthly = `By calendar month, from ${new Date(`${options.since}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}.`;
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin | Liberty Ascent</title>
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/holiday-theme.css">
-  <link rel="stylesheet" href="/admin.css">
-</head>
-<body class="admin">
-  <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="site-header"><div class="header-inner">
-    <a class="brand" href="/admin"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><strong>Liberty Ascent admin</strong></a>
-    <nav class="admin-nav" aria-label="Admin"><a href="#previews">Previews</a><a href="#status">Status</a><a href="#reports">Reports</a><a href="/">View site</a></nav>
-  </div></header>
-  <main id="main" class="section-wrap" tabindex="-1">
-    <h1>Site admin</h1>
+  return adminPage({
+    title: 'Admin',
+    nav: '<a href="#previews">Previews</a><a href="#status">Status</a><a href="#reports">Reports</a><a href="/admin/analytics">Analytics</a>',
+    main: `<h1>Site admin</h1>
     <div class="admin-columns">
       <section id="previews" aria-labelledby="previews-title">
         <h2 id="previews-title">Previews</h2>
@@ -182,6 +137,7 @@ export function renderAdmin({ options, report, status }) {
       <div class="admin-filters">
         <nav aria-label="Which site">${choice(`site=beta&amp;days=${days}#reports`, 'Beta', site === 'beta')}${choice(`site=main&amp;days=${days}#reports`, 'Main site', site === 'main')}</nav>
         <nav aria-label="Period">${RANGES.map((range) => choice(`site=${site}&amp;days=${range}#reports`, `${range} days`, range === days)).join('')}</nav>
+        <details class="admin-menu"><summary>Advanced analytics</summary><ul>${Object.entries(REPORTS).map(([key, name]) => `<li>${link(`/admin/analytics?site=${site}&days=${days}&report=${key}`, name)}</li>`).join('')}</ul></details>
         <a class="button button-outline" href="/admin/export?site=${site}&amp;days=${days}">Download CSV</a>
       </div>
       ${tiles(report)}
@@ -189,14 +145,11 @@ export function renderAdmin({ options, report, status }) {
       <div class="admin-grid">
         ${card('Screener by length', lengths(report))}
         ${card('Programs people may qualify for', bars(report.programs, 'Results showing each program'), 'How many shared results showed each one.')}
-        ${card('Regions', bars(report.regions, 'Shared results by region', (row) => `${percent(row.cliffs, row.total)} cliff`), 'Shared results by Care 4 Kids region.')}
+        ${card('Regions', bars(report.regions, 'Shared results by region', (row) => (row.total < SMALLEST_GROUP ? '' : `${percent(row.cliffs, row.total)} cliff`)), 'Shared results by Care 4 Kids region.')}
         ${card('Reasons for visiting', bars(report.interest, 'Reasons visitors chose'), monthly)}
         ${card('Topics', bars(report.topics, 'Topics visitors chose'), monthly)}
         ${card('Document photos and files', bars(report.uploads, 'Files checked in the notice helper'), monthly)}
       </div>
-    </section>
-  </main>
-</body>
-</html>
-`;
+    </section>`,
+  });
 }

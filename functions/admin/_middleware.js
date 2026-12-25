@@ -19,7 +19,7 @@ export async function onRequest({ request, env, next }) {
   result.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   result.headers.set(
     'Content-Security-Policy',
-    "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   );
   return result;
 }
