@@ -286,6 +286,7 @@ function openTool(tool) {
   $('#tool-warning').hidden = !tool.warning;
   $('#tool-warning').textContent = tool.warning ?? '';
   form.replaceChildren(...tool.fields.map(fieldNode));
+  $('#tool-tips-title').textContent = ['Letter', 'Cover sheet'].includes(tool.kind) ? 'Before you send it' : 'Good to know';
   $('#tool-tips').replaceChildren(...tool.tips.map(tip => element('li', tip)));
   document.title = `${tool.title} | Liberty Ascent`;
   refresh();

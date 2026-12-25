@@ -864,10 +864,14 @@ function renderResults() {
   const tools = element('section', null, 'next-tools');
   tools.append(element('h3', 'Use your answers'));
   const toolRow = element('div', null, 'assessment-actions');
-  if (toolkitPage) toolRow.append(button('Fill in my letters and worksheets', () => {
+  const openToolkit = (hash = '') => {
     savePrefill(state, [...groups.matches, ...groups.explore].map(({ id }) => id));
-    window.location.href = `${toolkitPage}?from=questionnaire`;
-  }, 'dark'));
+    window.location.href = `${toolkitPage}?from=questionnaire${hash}`;
+  };
+  if (toolkitPage) {
+    toolRow.append(button('Fill in my letters and worksheets', () => openToolkit(), 'dark'),
+      button('Plan and track my applications', () => openToolkit('#tool=application-tracker')));
+  }
   toolRow.append(button('See what a raise would change', () => {
     recordAnalyticsEvent({ source: 'questionnaire', eventType: 'questionnaire_to_calculator_handoff', assessmentMode: state.mode, ctRegion: profile.region });
     saveCalculatorHandoff(profile);

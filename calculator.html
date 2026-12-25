@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Connecticut Benefits Cliff Calculator (2026–2027) | Liberty Ascent</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+  <meta name="description" content="See how a raise, a new job or different hours could change your Connecticut benefits, and what you would have left.">
+  <meta name="theme-color" content="#0c3b52">
+  <title>What would a raise change? Benefits calculator | Liberty Ascent</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="calculator.css">
   <script type="module" src="benefits/calculator-app.mjs"></script>
@@ -16,69 +17,77 @@
 </head>
 <body class="calc-page">
   <a class="skip-link" href="#main">Skip to main content</a>
+  <!-- shared header: edit scripts/sync-chrome.mjs -->
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="index.html#top" aria-label="Liberty Ascent home">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
-        <strong>Liberty Ascent</strong>
-      </a>
+      <a class="brand" href="index.html#top" aria-label="Liberty Ascent home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><strong>Liberty Ascent</strong></a>
       <nav class="desktop-nav" aria-label="Main navigation">
         <a href="index.html#top" data-nav="home">Home</a>
-        <a href="benefits.html" data-nav="questionnaire">Benefits Screener</a>
-        <a href="calculator.html" data-nav="calculator" aria-current="page">Cliff Calculator</a>
+        <a href="benefits.html" data-nav="questionnaire">Screener</a>
+        <a href="calculator.html" data-nav="calculator" aria-current="page">Calculator</a>
         <a href="toolkit.html" data-nav="toolkit">Letters</a>
         <a href="resources.html" data-nav="library">Library</a>
+        <a href="index.html#start-here" data-nav="tools">Tools</a>
       </nav>
-      <a class="header-help" href="index.html#find-help">Get help</a>
+      <a class="header-help" href="index.html#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg> Get help</a>
+      <span class="region-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 10c0 4.8-7 9.7-7 9.7S5 14.8 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg> Connecticut</span>
     </div>
   </header>
+  <nav class="mobile-nav" aria-label="Main navigation">
+    <a href="index.html#top" data-nav="home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+    <a href="benefits.html" data-nav="questionnaire"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5h10M9 12h10M9 19h10M4 5l1 1 1.5-2M4 12l1 1 1.5-2M4 19l1 1 1.5-2"/></svg><span>Screener</span></a>
+    <a href="calculator.html" data-nav="calculator" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V10m7 10V4m7 16v-7"/></svg><span>Calculator</span></a>
+    <a href="toolkit.html" data-nav="toolkit"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg><span>Letters</span></a>
+    <a href="resources.html" data-nav="library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
+    <a href="index.html#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg><span>Get help</span></a>
+  </nav>
+  <!-- /shared header -->
 
   <section class="calc-hero">
     <div class="section-wrap calc-hero-inner">
       <div>
-        <span class="eyebrow">2026–2027 Connecticut Policy Engine · Refreshed Dec 24, 2026</span>
-        <h1>Income &amp; Benefits Cliff Calculator</h1>
-        <p>See how a raise, new job, or change in hours affects HUSKY A/B/D, Covered CT, SNAP (FY 2027), Care 4 Kids, CEAP, WIC, and Federal + CT EITC, using the same rules engine as our Benefits Screener.</p>
+        <span class="eyebrow">Benefits calculator</span>
+        <h1>What would a raise change?</h1>
+        <p>A raise can lower your benefits. Compare your pay now with a new amount to see what your household would have left after taxes, SNAP, HUSKY, child care help, heating help, WIC and tax credits.</p>
       </div>
       <div class="calc-hero-actions">
-        <a class="calc-btn calc-btn-ghost" href="benefits.html">Full Benefits Screener</a>
+        <button type="button" id="btn-export-pdf" class="calc-btn calc-btn-primary">Download a PDF summary</button>
         <button type="button" id="btn-toolkit" class="calc-btn calc-btn-ghost">Fill in letters</button>
-        <button type="button" id="btn-export-pdf" class="calc-btn calc-btn-primary">Export 1-Page Agency PDF</button>
       </div>
     </div>
   </section>
 
   <div class="calc-preset-bar no-print">
     <div class="section-wrap calc-preset-inner">
-      <span class="calc-preset-label">CT Presets:</span>
-      <button type="button" class="preset-chip active" data-preset="hartford_single_parent">Hartford Single Parent + 2 Kids</button>
-      <button type="button" class="preset-chip" data-preset="newhaven_family4">New Haven Family of 4</button>
-      <button type="button" class="preset-chip" data-preset="stamford_single">Stamford Single Adult</button>
-      <button type="button" class="preset-chip" data-preset="bridgeport_senior">Bridgeport Senior / Disabled</button>
+      <span class="calc-preset-label">Try an example</span>
+      <button type="button" class="preset-chip active" data-preset="hartford_single_parent">Hartford, one parent and two children</button>
+      <button type="button" class="preset-chip" data-preset="newhaven_family4">New Haven, family of four</button>
+      <button type="button" class="preset-chip" data-preset="stamford_single">Stamford, one adult</button>
+      <button type="button" class="preset-chip" data-preset="bridgeport_senior">Bridgeport, older or disabled adult</button>
     </div>
   </div>
 
   <main id="main" class="section-wrap" tabindex="-1">
     <div id="handoff-banner" class="calc-handoff-banner" hidden>
-      <span><strong>Profile loaded from your Benefits Screener.</strong> Adjust your proposed income slider below to test raises or job changes. <span id="handoff-apart" hidden>Adults who buy food or file taxes separately are left out where a program allows it. Changing the number of adults, pregnancy or the 60+ or disabled setting counts everyone together again.</span></span>
-      <a class="calc-btn calc-btn-outline" href="benefits.html">Return to Screener</a>
+      <span><strong>We filled in your screener answers.</strong> Move the second slider to test a raise or a new job. <span id="handoff-apart" hidden>Adults who buy food or file taxes separately are left out where a program allows it. Changing the number of adults, pregnancy or the 60+ or disabled setting counts everyone together again.</span></span>
+      <a class="calc-btn calc-btn-outline" href="benefits.html">Back to the screener</a>
     </div>
 
     <div class="calc-workspace">
       <!-- Left Column: Household Inputs -->
       <aside class="calc-card no-print" aria-label="Household inputs">
-        <h2 class="calc-card-title">Household Profile</h2>
+        <h2 class="calc-card-title">Your household</h2>
 
         <div class="calc-field">
-          <label for="in-current-income">Current Annual Gross Income <strong id="lbl-current-income">$38,000</strong></label>
+          <label for="in-current-income">Yearly pay now, before taxes <strong id="lbl-current-income">$38,000</strong></label>
           <input id="in-current-income" type="range" min="0" max="130000" step="500" value="38000">
-          <input id="in-current-income-num" type="number" min="0" max="500000" step="100" value="38000" aria-label="Current annual gross income exact amount">
+          <input id="in-current-income-num" type="number" min="0" max="500000" step="100" value="38000" aria-label="Yearly pay now, exact amount">
         </div>
 
         <div class="calc-field">
-          <label for="in-proposed-income">Proposed ("What-If") Income <strong id="lbl-proposed-income">$54,000</strong></label>
+          <label for="in-proposed-income">New yearly pay to test <strong id="lbl-proposed-income">$54,000</strong></label>
           <input id="in-proposed-income" class="proposed-slider" type="range" min="0" max="130000" step="500" value="54000">
-          <input id="in-proposed-income-num" type="number" min="0" max="500000" step="100" value="54000" aria-label="Proposed annual gross income exact amount">
+          <input id="in-proposed-income-num" type="number" min="0" max="500000" step="100" value="54000" aria-label="New yearly pay, exact amount">
         </div>
 
         <div class="calc-field-row">
@@ -87,7 +96,7 @@
             <select id="in-adults"><option value="1" selected>1 Adult</option><option value="2">2 Adults</option><option value="3">3 Adults</option><option value="4">4 Adults</option><option value="5">5 Adults</option><option value="6">6 Adults</option><option value="7">7 Adults</option><option value="8">8 or more Adults</option></select>
           </div>
           <div class="calc-field">
-            <label for="in-town">Connecticut Town</label>
+            <label for="in-town">Connecticut town</label>
             <select id="in-town">
               <option value="andover">Andover</option>
               <option value="ansonia">Ansonia</option>
@@ -264,97 +273,135 @@
 
         <div class="calc-field-row">
           <div class="calc-field">
-            <label for="in-infant">Infants / Toddlers (0–2)</label>
+            <label for="in-infant">Children 0 to 2</label>
             <input id="in-infant" type="number" min="0" max="6" value="1">
           </div>
           <div class="calc-field">
-            <label for="in-preschool">Preschool (3–4)</label>
+            <label for="in-preschool">Children 3 to 4</label>
             <input id="in-preschool" type="number" min="0" max="6" value="0">
           </div>
         </div>
 
         <div class="calc-field-row">
           <div class="calc-field">
-            <label for="in-school">School-Age (5–12)</label>
+            <label for="in-school">Children 5 to 12</label>
             <input id="in-school" type="number" min="0" max="6" value="1">
           </div>
           <div class="calc-field">
-            <label for="in-teen">Teens (13–17)</label>
+            <label for="in-teen">Teens 13 to 17</label>
             <input id="in-teen" type="number" min="0" max="6" value="0">
           </div>
         </div>
 
-        <div class="calc-field-row">
-          <div class="calc-field">
-            <label for="in-rent">Monthly Rent / Mortgage ($)</label>
-            <input id="in-rent" type="number" min="0" max="10000" step="25" value="1550">
-          </div>
-          <div class="calc-field">
-            <label for="in-utility">Utility Allowance (Oct 2026)</label>
-            <select id="in-utility">
-              <option value="heat_cool" selected>Pays Heat/Cool (SUA $1,010)</option>
-              <option value="non_heat">Non-Heat Utility (LUA $445)</option>
-              <option value="phone_only">Phone Only (TUA $37)</option>
-              <option value="heat_in_rent">Heat Included in Rent ($0)</option>
-            </select>
-          </div>
+        <div class="calc-field">
+          <label for="in-rent">Monthly rent or mortgage</label>
+          <input id="in-rent" type="number" min="0" max="10000" step="25" value="1550">
+        </div>
+        <div class="calc-field">
+          <label for="in-utility">Utilities you pay</label>
+          <select id="in-utility">
+            <option value="heat_cool" selected>Heating or cooling</option>
+            <option value="non_heat">Other utilities, not heat</option>
+            <option value="phone_only">Phone only</option>
+            <option value="heat_in_rent">None, all in rent</option>
+          </select>
         </div>
 
-        <label class="calc-check"><input id="in-mfj" type="checkbox"> Married Filing Jointly</label>
-        <label class="calc-check"><input id="in-pregnant" type="checkbox"> Pregnant household member</label>
-        <label class="calc-check"><input id="in-elderly" type="checkbox"> Member age 60+ or disabled</label>
-        <label class="calc-check"><input id="in-childcare" type="checkbox" checked> Uses child care (Care 4 Kids)</label>
-        <label class="calc-check"><input id="in-c4k-enrolled" type="checkbox"> Already enrolled in Care 4 Kids (85% SMI exit)</label>
-        <label class="calc-check"><input id="in-health-net" type="checkbox" checked> Include estimated HUSKY/Covered CT value in Net Resources</label>
+        <label class="calc-check"><input id="in-mfj" type="checkbox"> Married and filing taxes together</label>
+        <label class="calc-check"><input id="in-pregnant" type="checkbox"> Someone is pregnant</label>
+        <label class="calc-check"><input id="in-elderly" type="checkbox"> Someone is 60 or older, or disabled</label>
+        <label class="calc-check"><input id="in-childcare" type="checkbox" checked> We use child care</label>
+        <label class="calc-check"><input id="in-c4k-enrolled" type="checkbox"> We already get Care 4 Kids</label>
+        <label class="calc-check"><input id="in-health-net" type="checkbox" checked> Count the value of health coverage</label>
       </aside>
 
       <!-- Right Column: KPIs, Cliff Curve, Programs, Talking Points, Analytics -->
       <section aria-label="Calculator results">
+        <div id="raise-advice" class="raise-advice" aria-live="polite"></div>
         <div id="kpi-strip" class="calc-kpi-strip"></div>
 
-        <div class="calc-tabs no-print" role="tablist">
-          <button type="button" class="calc-tab active" data-tab="overview">Programs &amp; Cliff Curve</button>
-          <button type="button" class="calc-tab" data-tab="talking-points">Agency Talking Points</button>
+        <div class="calc-tabs no-print" role="tablist" aria-label="Result details">
+          <button type="button" class="calc-tab active" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Chart and programs</button>
+          <button type="button" class="calc-tab" role="tab" id="tab-talking-points" aria-controls="panel-talking-points" aria-selected="false" tabindex="-1">Prepare for a call</button>
         </div>
 
-        <div id="panel-overview">
-          <div class="calc-card">
-            <h2 class="calc-card-title">
-              <span>Benefits Cliff Curve ($0 – $130,000 Gross Income)</span>
-              <span id="curve-meta" style="font-size:.82rem;font-family:var(--body-font);font-weight:500;color:var(--muted);"></span>
-            </h2>
-            <div id="cliff-svg" class="cliff-svg-wrap"></div>
+        <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <div class="calc-card" id="cliff-chart">
+            <h2 class="calc-card-title">What you would have left at each level of pay</h2>
+            <p id="curve-meta" class="chart-note"></p>
+            <ul class="chart-legend">
+              <li><span class="key key-net"></span>Left after taxes, with benefits</li>
+              <li><span class="key key-pay"></span>Pay alone</li>
+              <li><span class="key key-now"></span>Now</li>
+              <li><span class="key key-new"></span>New pay</li>
+              <li><span class="key key-drop"></span>A benefit drops or ends</li>
+            </ul>
+            <div class="chart-plot"><div data-plot></div><div class="chart-tip" data-tip hidden></div></div>
+            <details class="chart-table">
+              <summary>See these numbers in a table</summary>
+              <div class="chart-table-scroll"><table>
+                <thead><tr><th scope="col">Yearly pay</th><th scope="col">Taxes</th><th scope="col">Benefits</th><th scope="col">Left over</th></tr></thead>
+                <tbody></tbody>
+              </table></div>
+            </details>
           </div>
 
           <div class="calc-card">
-            <h2 class="calc-card-title">2026–2027 Program-by-Program Breakdown</h2>
+            <h2 class="calc-card-title">Program by program, at your pay now</h2>
             <div id="program-grid" class="calc-program-grid"></div>
           </div>
         </div>
 
-        <div id="panel-talking-points" class="calc-card" hidden>
-          <h2 class="calc-card-title">
-            <span>Personalized Agency Talking Points</span>
-            <select id="in-agency-filter" aria-label="Filter talking points by agency" style="font-size:.85rem;padding:.35rem .55rem;border-radius:8px;border:1px solid var(--line);">
-              <option value="all">All CT Agencies</option>
-              <option value="dss">CT DSS (HUSKY &amp; SNAP)</option>
-              <option value="access_health">Access Health CT</option>
-              <option value="care4kids">CT Care 4 Kids</option>
-              <option value="ceap">CT CEAP Energy</option>
-              <option value="wic">CT DPH WIC</option>
-            </select>
-          </h2>
+        <div id="panel-talking-points" role="tabpanel" aria-labelledby="tab-talking-points" hidden>
           <div id="talking-points-body"></div>
         </div>
       </section>
     </div>
+    <details class="disclosure calc-sources">
+      <summary>Where these numbers come from</summary>
+      <p>Estimates only. Each agency makes the final decision. Figures were last checked on December 24, 2026: 2026 federal poverty guidelines, HUSKY limits from March 1, 2026, SNAP amounts and utility allowances from October 1, 2026 ($1,010 heating or cooling, $445 other utilities, $37 phone), 2026–2027 state median income, 2027 season energy assistance, 2026–2027 WIC, and tax year 2026 federal and Connecticut credits.</p>
+    </details>
     <div id="analytics-consent" class="calc-consent no-print"></div>
   </main>
 
-  <footer class="calc-footer">
-    <div class="section-wrap">
-      <p><strong>Liberty Ascent Connecticut Platform.</strong> Policy figures refreshed December 24, 2026 (2026 HHS FPL, CT HUSKY eff. March 1, 2026, CT SNAP FY 2027 COLA &amp; CT SUA $1,010 / LUA $445 / TUA $37 eff. Oct 1, 2026, 2026–2027 CT SMI, FFY 2027 CEAP, 2026–2027 WIC, Tax Year 2026 Federal &amp; CT EITC). Estimates are educational; agencies determine final eligibility.</p>
+  <!-- shared footer: edit scripts/sync-chrome.mjs -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-about">
+        <a class="brand brand-footer" href="index.html#top" aria-label="Liberty Ascent home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><strong>Liberty Ascent</strong></a>
+        <p>Free, plain-language help with Connecticut benefits. We are not a government agency or a law firm, and this is not legal advice.</p>
+      </div>
+      <nav class="footer-links" aria-label="More on this site">
+        <div>
+          <h2>Find help</h2>
+          <ul>
+            <li><a href="benefits.html">Benefits screener</a></li>
+            <li><a href="calculator.html">Raise calculator</a></li>
+            <li><a href="resources.html">Resource library</a></li>
+            <li><a href="resources.html?tab=forms#browse">Forms and applications</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Get it done</h2>
+          <ul>
+            <li><a href="toolkit.html">Letters and worksheets</a></li>
+            <li><a href="index.html#understand">Check a notice</a></li>
+            <li><a href="index.html#housing-route">Prepare for eviction court</a></li>
+            <li><a href="index.html#dss-builder">Ask DSS for a hearing</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Talk to someone</h2>
+          <ul>
+            <li><a href="tel:211">Call 2-1-1 for local help</a></li>
+            <li><a href="tel:18556266632">DSS: 1&#8209;855&#8209;626&#8209;6632</a></li>
+            <li><a href="tel:18004533320">Statewide Legal Services: 1&#8209;800&#8209;453&#8209;3320</a></li>
+            <li><a href="index.html#find-help">More places to call</a></li>
+          </ul>
+        </div>
+      </nav>
     </div>
   </footer>
+  <!-- /shared footer -->
 </body>
 </html>

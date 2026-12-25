@@ -1,3 +1,24 @@
+/* Fonts are served from this site, so no page calls out to a font service. */
+@font-face {
+  font-family: "DM Sans";
+  src: url("vendor/fonts/DMSans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("vendor/fonts/Fraunces.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("vendor/fonts/Fraunces-Italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --ink: #203b35;
@@ -152,14 +173,18 @@ h3 { color: var(--navy); }
 .header-help:hover, .header-help[aria-current] { color: var(--navy); background: var(--sage); }
 .region-label, .mobile-nav { display: none; }
 .site-footer { border-top: 1px solid var(--line); background: var(--paper); }
-.footer-inner { min-height: 88px; }
-.footer-inner > a:last-child {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ink-soft);
-  font-size: .85rem;
+.footer-inner {
+  align-items: flex-start;
+  gap: 32px clamp(32px, 6vw, 88px);
+  padding-block: 36px 40px;
 }
+.footer-about { flex: 1 1 260px; max-width: 340px; }
+.footer-about p { margin-top: 8px; color: var(--ink-soft); font-size: .875rem; }
+.footer-links { display: grid; flex: 2 1 480px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.footer-links h2 { margin-bottom: 6px; color: var(--navy-deep); font: 700 .875rem/1.4 var(--body-font); letter-spacing: 0; }
+.footer-links ul { margin: 0; padding: 0; list-style: none; }
+.footer-links a { display: inline-block; padding-block: 6px; color: var(--ink-soft); font-size: .875rem; text-decoration: none; }
+.footer-links a:hover { color: var(--rust); text-decoration: underline; }
 .brand-footer { font-size: 1.1rem; }
 .brand-footer .brand-mark { width: 34px; height: 34px; }
 .brand-footer .brand-mark svg { width: 24px; }
@@ -431,7 +456,6 @@ h3 { color: var(--navy); }
 .resource-item small, .resource-callout small { color: var(--ink-soft); font-size: .8125rem; }
 .resource-arrow, .resource-callout a { color: var(--rust); }
 .resource-callout { grid-template-columns: 35px minmax(0, 1fr); background: var(--sage); }
-.resource-callout > span:first-child { text-align: center; }
 .resource-callout a { display: inline-flex; align-items: center; min-height: 44px; }
 
 .interest-section {
@@ -939,6 +963,12 @@ body:has(.filter-dialog[open]) { overflow: hidden; }
   .directory-intro { align-items: flex-start; }
 }
 
+@media (max-width: 780px) {
+  .header-inner { gap: 10px; }
+  .desktop-nav { gap: 0; }
+  .desktop-nav a, .header-help { padding-inline: 9px; font-size: .84rem; }
+}
+
 @media (max-width: 680px) {
   :root { --landscape: url("assets/connecticut-river-small.webp"); }
   html { scroll-padding-block-start: 4.5rem; scroll-padding-block-end: 5rem; }
@@ -987,8 +1017,10 @@ body:has(.filter-dialog[open]) { overflow: hidden; }
   }
   .mobile-nav a[aria-current] { color: var(--navy-deep); background: var(--sage); }
   .mobile-nav .icon { width: 21px; height: 21px; }
-  .footer-inner { gap: 8px; min-height: 65px; }
-  .footer-inner > a:last-child { max-width: 135px; text-align: right; }
+  .footer-inner { flex-direction: column; gap: 22px; padding-block: 26px; }
+  .footer-about, .footer-links { flex: none; width: 100%; max-width: none; }
+  .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+  .footer-links a { padding-block: 9px; }
 
   .hero, .library-banner { min-height: 0; margin-top: 12px; padding: 28px 21px 25px; border-radius: 18px; }
   .hero::after {
@@ -1115,14 +1147,52 @@ body:has(.filter-dialog[open]) { overflow: hidden; }
 .hero .hero-start .button { justify-content: center; }
 .hero .hero-start .hero-note { margin: 0; color: var(--ink-soft); }
 .hero .hero-start .hero-note .icon { color: var(--navy); }
-.launch-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.launch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hero-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--navy);
+  border-radius: 12px;
+  color: var(--navy-deep);
+  background: var(--sage);
+  text-decoration: none;
+}
+.hero-resume:hover { color: var(--navy-deep); background: var(--paper); }
+.hero-resume small { display: block; color: var(--ink-soft); font-size: .8125rem; }
+
+.civic { padding-block: 52px 8px; }
+.civic-intro { max-width: 60ch; margin-block: 10px 20px; color: var(--ink-soft); }
+.civic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 15px; }
+.civic-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 18px 19px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.civic-card h3 { font-size: 1.0625rem; }
+.civic-card p { color: var(--ink-soft); font-size: .9rem; }
+.civic-card .text-button { margin-top: auto; }
+
+.not-found { min-height: 56vh; padding-block: clamp(48px, 10vw, 110px); }
+.not-found h1 { color: var(--navy-deep); font: 600 clamp(2.2rem, 5vw, 3.4rem)/1.08 var(--display-font); letter-spacing: -.04em; }
+.not-found h1 + p { max-width: 52ch; margin-block: 14px 24px; color: var(--ink-soft); }
+.not-found-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 @media (max-width: 840px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
-  .launch-grid { grid-template-columns: minmax(0, 1fr); }
+  .launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
   .hero { gap: 18px; padding: 24px 18px 18px; }
   .hero h1 { margin-bottom: 10px; font-size: 2.35rem; }
   .hero-lede { margin-bottom: 0; }
+  .launch-grid { grid-template-columns: minmax(0, 1fr); }
+  .civic { padding-block: 34px 4px; }
 }

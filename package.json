@@ -5,6 +5,7 @@
   "description": "Liberty Ascent Connecticut Benefits Platform: Unified Screener, 2026-2027 Cliff Calculator, Agency PDF Packet, Resource Library, and Cloudflare D1 Analytics.",
   "scripts": {
     "sync:policy": "node scripts/sync-policy.mjs",
+    "sync:chrome": "node scripts/sync-chrome.mjs",
     "build": "node scripts/sync-policy.mjs && node scripts/build.mjs",
     "build:main": "node scripts/sync-policy.mjs && CF_PAGES_BRANCH=main node scripts/build.mjs",
     "build:beta-site": "node scripts/sync-policy.mjs && BUILD_BETA_GATE_HOME=true node scripts/build.mjs",
@@ -15,7 +16,7 @@
     "doctor": "node scripts/check-env.mjs",
     "dev": "npm run build && npx wrangler pages dev dist",
     "dev:api": "uvicorn backend.api:app --reload --port 8000",
-    "test:js": "node --test tests/benefits.test.mjs tests/eligibility-routing.test.mjs tests/questionnaire.test.mjs tests/questionnaire-calculator-sync.test.mjs tests/pdf-export.test.mjs tests/toolkit.test.mjs tests/private-beta-build.test.mjs tests/site-release.test.mjs",
+    "test:js": "node --test tests/benefits.test.mjs tests/eligibility-routing.test.mjs tests/questionnaire.test.mjs tests/questionnaire-calculator-sync.test.mjs tests/pdf-export.test.mjs tests/toolkit.test.mjs tests/private-beta-build.test.mjs tests/site-release.test.mjs tests/site-pages.test.mjs",
     "test:py": "python3 -m unittest discover -s tests -v",
     "test": "npm run test:js && npm run test:py",
     "ship:check": "node scripts/release.mjs --dry-run",

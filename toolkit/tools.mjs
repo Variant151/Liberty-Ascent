@@ -10,7 +10,8 @@
  * Rules for new entries: never state a legal conclusion, a deadline, or an
  * eligibility decision. Link the source for every claim in `tips`. Health and
  * disability details go in a letter only when the person adds them there.
- * Sources below were checked on 2026-12-24.
+ * Sources below were checked on 2026-12-24, and those for the application tracker,
+ * hours log and security deposit letter on 2026-12-25.
  */
 import { EXPENSES, FREQUENCIES, PROGRAMS, monthly, toAmount } from './facts.mjs';
 
@@ -35,6 +36,12 @@ const SOURCES = {
   repairs: ['CTLawHelp: Getting repairs', 'https://ctlawhelp.org/files/pamphlets/housing/repairs-EN-ltr.pdf'],
   eviction: ['CTLawHelp: Evictions', 'https://ctlawhelp.org/files/pamphlets/housing/evictions-EN-tfold.pdf'],
   chro: ['CHRO: Fair housing if you have a disability', 'https://portal.ct.gov/CHRO/Complaint-Process/Fair-Housing/If-you-have-a-disability'],
+  accessHealth: ['Access Health CT', 'https://www.accesshealthct.com/'],
+  care4kidsStatus: ['Care 4 Kids: Program status', 'https://www.ctcare4kids.com/provider-information/status/'],
+  snapHours: ['CT DSS: SNAP work rules', 'https://portal.ct.gov/dss/knowledge-base/articles/snap/abawd-work-rules'],
+  workRules: ['CT DSS: SNAP and HUSKY D work rule changes', 'https://portal.ct.gov/dss/all-programs/dss-benefits-and-hr1/hr1-for-members/hr1-work-rule-changes'],
+  huskyHours: ['Access Health CT: New HUSKY D work rules', 'https://help.accesshealthct.com/work-rules'],
+  deposit: ['CT Department of Banking: Rental security deposits', 'https://portal.ct.gov/dob/rental-security-deposits/rental-security-deposits/rental-security-deposits'],
   legal: ['Connecticut Legal Services: Get help', 'https://ctlegal.org/get-help/'],
 };
 
@@ -201,6 +208,49 @@ function documentItems(id, facts) {
 }
 
 const chosenPrograms = facts => facts.programs ?? [];
+
+/** Where each application goes and what to do while it is pending. */
+const APPLYING = {
+  snap: {
+    where: 'MyDSS online, by mail, or at a DSS Resource Center', phone: '1-855-626-6632',
+    steps: [
+      'Apply online if you can. DSS says those applications are processed sooner.',
+      'Answer the phone if DSS calls to interview you.',
+      'Call DSS if you haven\u2019t heard from them two weeks after you applied.',
+      'Watch for a letter. DSS says you\u2019ll get one within 30 days, or benefits within 7 days in an emergency.',
+    ],
+    sources: [SOURCES.dssApply, SOURCES.mydss],
+  },
+  husky: {
+    where: 'Access Health CT, online or by phone', phone: '1-855-805-4325',
+    steps: ['Write down your application ID.', 'Send any proof they ask for, and keep a copy.', 'Ask when you should expect a decision.'],
+    sources: [SOURCES.accessHealth, SOURCES.husky],
+  },
+  ceap: {
+    where: 'Your local Community Action Agency', phone: '2-1-1 can tell you which one',
+    steps: ['Ask for an appointment or how to apply online.', 'If you\u2019re nearly out of fuel or have a shutoff notice, say so first.', 'Ask which vendor or company the payment will go to.'],
+    sources: [SOURCES.ceap],
+  },
+  care4kids: {
+    where: 'The Care 4 Kids Parent Portal, online', phone: '1-888-214-5437',
+    steps: ['Ask your child care provider to sign the agreement form.', 'Ask whether there is a wait list and how you\u2019ll hear when your turn comes.', 'Keep your contact details up to date in the portal.'],
+    sources: [SOURCES.care4kids, SOURCES.care4kidsStatus],
+  },
+  wic: {
+    where: 'Your local WIC office', phone: '1-800-741-2142',
+    steps: ['Ask for an appointment and what to bring.', 'Ask whether part of the visit can be by phone.'],
+    sources: [SOURCES.wic, SOURCES.wicFaq],
+  },
+};
+const APPLICATION_STATUS = { todo: 'Not started', sent: 'Sent', proof: 'They asked for papers', approved: 'Approved', denied: 'Denied' };
+
+const WORK_ACTIVITIES = { work: 'Work', training: 'Job training', volunteer: 'Volunteering', school: 'School' };
+/** The monthly target in the SNAP and HUSKY D work rules. */
+export const HOURS_TARGET = 80;
+export function hoursTotal(rows = []) {
+  return Math.round(rows.reduce((sum, row) => sum + (toAmount(row.hours) ?? 0), 0) * 100) / 100;
+}
+const hasYoungChild = facts => (facts.people ?? []).some(({ age }) => /^(under 5|5 to 12)$/i.test(age) || (/^\d+$/.test(age) && Number(age) < 14));
 const AGENCIES = {
   dss: { label: 'DSS Benefits Center', phone: '1-855-626-6632', ask: 'SNAP, cash assistance, or HUSKY', id: true },
   ahct: { label: 'Access Health CT', phone: '1-855-805-4325', ask: 'HUSKY or a marketplace plan' },
@@ -276,6 +326,105 @@ export const TOOLS = [
       const chosen = (v.programs ?? []).filter(id => Object.hasOwn(DOCUMENTS, id));
       return (chosen.length ? chosen : Object.keys(DOCUMENTS)).flatMap(id => DOCUMENTS[id].sources);
     },
+  },
+  {
+    id: 'application-tracker', topic: 'benefits', kind: 'Planner', title: 'Application tracker',
+    summary: 'Where to apply, what to do next, and a record of every date and confirmation number.',
+    suggest: facts => (chosenPrograms(facts).length ? 'Starts with your likely programs' : ''),
+    fields: [
+      {
+        id: 'programs', label: 'Which programs are you applying for?', type: 'checks', wide: true,
+        options: Object.fromEntries(Object.keys(APPLYING).map(id => [id, PROGRAMS[id]])), from: chosenPrograms,
+      },
+      {
+        id: 'applications', label: 'Your applications', type: 'rows', wide: true, add: 'Add an application',
+        columns: [
+          { id: 'program', label: 'Program' },
+          { id: 'status', label: 'Where it stands', type: 'select', options: APPLICATION_STATUS, initial: 'todo' },
+          { id: 'applied', label: 'Date you applied', placeholder: 'For example, January 5' },
+          { id: 'number', label: 'Confirmation number' },
+          { id: 'next', label: 'Next step and date' },
+        ],
+        from: facts => chosenPrograms(facts).filter(id => Object.hasOwn(APPLYING, id))
+          .map(id => ({ program: PROGRAMS[id], status: 'todo', applied: '', number: '', next: '' })),
+      },
+    ],
+    build(v) {
+      const programs = (v.programs ?? []).filter(id => Object.hasOwn(APPLYING, id));
+      const applications = (v.applications ?? []).filter(row => row.program || row.applied || row.number || row.next);
+      return {
+        kind: 'worksheet',
+        blocks: [
+          h('Your applications'),
+          applications.length
+            ? table(['Program', 'Status', 'Applied', 'Confirmation', 'Next step'],
+              applications.map(row => [row.program || '', APPLICATION_STATUS[row.status] ?? '', row.applied || '', row.number || '', row.next || '']))
+            : p('Add an application to start your list.'),
+          ...programs.flatMap(id => [
+            h(PROGRAMS[id]),
+            { type: 'lines', lines: [`Apply: ${APPLYING[id].where}`, `Phone: ${APPLYING[id].phone}`] },
+            checks(APPLYING[id].steps),
+          ]),
+          h('Calls and letters'),
+          { type: 'lines', lines: Array(3).fill(['Date and who I spoke with: ____________________', 'What they said: ______________________________', '']).flat() },
+        ],
+      };
+    },
+    tips: ['Save the confirmation page or number each time you apply.', 'If you\u2019re denied and disagree, read the notice for how to ask for a hearing and by when.', 'This list clears when you close the tab. Download or print it to keep it.'],
+    sources: v => {
+      const chosen = (v.programs ?? []).filter(id => Object.hasOwn(APPLYING, id));
+      return (chosen.length ? chosen : Object.keys(APPLYING)).flatMap(id => APPLYING[id].sources);
+    },
+  },
+  {
+    id: 'hours-log', topic: 'benefits', kind: 'Worksheet', title: 'Work and volunteer hours log',
+    summary: 'Add up your hours for the SNAP and HUSKY D work rules, with a line for someone to confirm them.',
+    suggest: facts => ([...(facts.programs ?? []), ...(facts.receiving ?? [])].some(id => ['snap', 'husky'].includes(id)) && !hasYoungChild(facts)
+      ? 'Some adults on SNAP or HUSKY D need this' : ''),
+    fields: [
+      NAME, CLIENT,
+      { id: 'month', label: 'Month and year', placeholder: 'For example, January 2027' },
+      { id: 'pay', label: 'Pay before taxes this month', type: 'money', optional: true, hint: 'Pay can count too. See the notes under the preview.' },
+      {
+        id: 'hours', label: 'Your hours', type: 'rows', wide: true, add: 'Add hours',
+        columns: [
+          { id: 'date', label: 'Day or week' },
+          { id: 'activity', label: 'What you did', type: 'select', options: WORK_ACTIVITIES, initial: 'work' },
+          { id: 'place', label: 'Employer or organization' },
+          { id: 'hours', label: 'Hours', inputmode: 'decimal' },
+        ],
+      },
+      { id: 'contact', label: 'Someone who can confirm your hours', optional: true, wide: true, placeholder: 'Name, role, and phone number' },
+    ],
+    build(v) {
+      const rows = (v.hours ?? []).filter(row => row.date || row.place || row.hours);
+      const total = hoursTotal(rows);
+      return {
+        kind: 'worksheet',
+        blocks: [
+          table(['Detail', 'Your answer'], [
+            ['Name', v.name || ''], ['DSS client ID', v.clientId || ''], ['Month', v.month || ''], ['Pay before taxes this month', money(v.pay)],
+          ]),
+          h('Hours'),
+          rows.length
+            ? table(['Day or week', 'Activity', 'Where', 'Hours'], rows.map(row => [row.date || '', WORK_ACTIVITIES[row.activity] ?? '', row.place || '', row.hours || '']),
+              ['Total', '', '', String(total)])
+            : p('No hours added yet.'),
+          rows.length && p(total >= HOURS_TARGET
+            ? `This adds up to ${HOURS_TARGET} hours or more for the month.`
+            : `${Math.round((HOURS_TARGET - total) * 100) / 100} more hours would bring this month to ${HOURS_TARGET}.`),
+          h('Confirmed by'),
+          { type: 'lines', lines: [v.contact || 'Name, role, and phone: ______________________________', '', 'Signature: ______________________________  Date: ____________'] },
+        ].filter(Boolean),
+      };
+    },
+    tips: [
+      'SNAP: DSS says adults 18 to 64 who don\u2019t live with a child under 14 may need 80 hours a month of work, training, or volunteering, or pay of at least $217.50 a week.',
+      'HUSKY D: starting January 1, 2027, DSS says adults 19 to 64 who don\u2019t live with a child under 14 may need 80 hours a month, at least half-time school, or income of at least $580 a month.',
+      'Many people are exempt, including people who are pregnant, have a health condition that keeps them from working, or care for someone who is ill or disabled. Ask before you assume the rule applies to you.',
+      'Send SNAP proof through MyDSS. Send HUSKY D proof to Access Health CT, 1-855-805-4325. Keep pay stubs and sign-in sheets with this log.',
+    ],
+    sources: [SOURCES.workRules, SOURCES.snapHours, SOURCES.huskyHours],
   },
   {
     id: 'dss-cover-sheet', topic: 'benefits', kind: 'Cover sheet', title: 'DSS document cover sheet',
@@ -530,6 +679,44 @@ export const TOOLS = [
     },
     tips: ['Offer only what you\u2019re sure you can pay.', 'Get a receipt for every payment, and keep a copy of this letter.'],
     sources: [SOURCES.eviction, SOURCES.legal],
+  },
+  {
+    id: 'deposit-return', topic: 'housing', kind: 'Letter', title: 'Ask for your security deposit back',
+    summary: 'Give your old landlord your new address in writing and ask for your deposit with interest.',
+    suggest: () => '',
+    fields: [
+      NAME, PHONE, EMAIL, DATE,
+      { id: 'forwarding', label: 'Your new mailing address', type: 'textarea', rows: 2, wide: true, autocomplete: 'off', hint: 'The deposit will be sent here.' },
+      { ...ADDRESS, label: 'Address of the home you left' },
+      LANDLORD, LANDLORD_ADDRESS,
+      { id: 'moved', label: 'Date you moved out' },
+      { id: 'deposit', label: 'Deposit you paid', type: 'money' },
+      { id: 'condition', label: 'Condition you left it in', type: 'textarea', rows: 3, optional: true, wide: true, placeholder: 'For example, I cleaned the apartment, took photos, and returned both keys' },
+    ],
+    build(v) {
+      const place = lines(v.address).join(', ');
+      const forwarding = lines(v.forwarding);
+      return letter({ ...v, address: v.forwarding }, {
+        to: [blank(v.landlord, 'Landlord or property manager'), ...lines(v.landlordAddress)],
+        subject: `Security deposit for ${blank(place, 'address of the home you left')}`,
+        body: [
+          p(`Dear ${blank(v.landlord, 'Landlord or property manager')}:`),
+          p(`I moved out of ${blank(place, 'address of the home you left')} on ${blank(v.moved, 'date you moved out')}. I paid a security deposit of ${blank(money(v.deposit), 'amount')}.`),
+          v.condition && p(sentence(v.condition)),
+          p('This is my written notice of my forwarding address:'),
+          { type: 'lines', lines: forwarding.length ? forwarding : ['[Your new mailing address]'] },
+          p('Please send my full deposit and the interest it earned to that address. If you plan to keep any of it, please send me a written list of each charge and its amount, along with the rest of the deposit.'),
+          p('I am keeping a copy of this letter.'),
+        ],
+      });
+    },
+    tips: [
+      'The Department of Banking says a landlord has 21 days after the tenancy ends to return the deposit or send a written list of damages. If you hadn\u2019t given your new address in writing, it\u2019s 15 days after they get it.',
+      'The department strongly recommends certified mail with a return receipt.',
+      'A landlord who misses those deadlines may have to pay twice the deposit. The department\u2019s page explains your options.',
+      'Keep photos, your lease, and proof that you paid the deposit.',
+    ],
+    sources: [SOURCES.deposit, SOURCES.legal],
   },
   {
     id: 'accommodation-request', topic: 'housing', kind: 'Letter', title: 'Ask for a disability accommodation at home',

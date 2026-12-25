@@ -149,7 +149,7 @@
 
 @media (max-width: 960px) {
   .calc-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -203,7 +203,7 @@
   min-height: 40px;
   padding: .45rem .65rem;
   border-radius: 8px;
-  border: 1px solid #c5cfc7;
+  border: 1px solid var(--line);
   background: #fff;
   color: var(--navy-deep);
 }
@@ -243,7 +243,10 @@
 }
 
 @media (max-width: 520px) {
-  .calc-kpi-strip { grid-template-columns: 1fr; }
+  .calc-kpi-strip { gap: .6rem; }
+  .kpi-tile { padding: .8rem; }
+  .kpi-val { font-size: 1.02rem; white-space: normal; }
+  .kpi-label { letter-spacing: .02em; }
 }
 
 .kpi-tile {
@@ -316,7 +319,7 @@
 
 .calc-program-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: .9rem;
 }
 
@@ -358,6 +361,8 @@
 
 .program-amounts {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 .75rem;
   justify-content: space-between;
   align-items: baseline;
   font-variant-numeric: tabular-nums;
@@ -393,16 +398,69 @@
   color: var(--ink-soft);
 }
 
-.cliff-svg-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
+.program-annual { white-space: nowrap; }
+.program-delta { text-align: right; }
+.program-annual small { color: var(--muted); font-size: .85rem; font-weight: 500; }
+.program-tier { font-size: .86rem; font-weight: 600; }
+.program-more { font-size: .84rem; }
+.program-more summary, .chart-table summary { padding-block: .4rem; color: var(--navy); font-size: .84rem; font-weight: 600; cursor: pointer; }
+.program-more a { display: inline-block; margin-top: .4rem; font-weight: 600; }
 
-.cliff-svg-wrap svg {
-  width: 100%;
-  height: auto;
-  display: block;
+/* The answer to "is it worth it?", above the detail */
+.raise-advice {
+  margin-bottom: 1.15rem;
+  padding: 1.15rem 1.3rem;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--navy);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
 }
+.raise-advice.is-warning { border-left-color: var(--rust); }
+.raise-advice h2 { font-size: clamp(1.3rem, 2.4vw, 1.65rem); line-height: 1.2; letter-spacing: -.02em; }
+.raise-advice p { max-width: 68ch; margin-top: .45rem; color: var(--ink-soft); }
+.raise-advice ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.raise-advice li { padding: .25rem .7rem; border-radius: 8px; background: var(--sage); font-size: .85rem; }
+
+.chart-note { margin-bottom: .6rem; color: var(--ink-soft); font-size: .86rem; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: 0 0 .4rem; padding: 0; color: var(--ink-soft); font-size: .82rem; list-style: none; }
+.chart-legend li { display: flex; align-items: center; gap: .45rem; }
+.key { flex: none; width: 18px; border-top: 3px solid var(--navy); }
+.key-pay { border-top: 2px dashed var(--muted); }
+.key-now, .key-new { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--navy); }
+.key-new { background: var(--rust); }
+.key-drop { width: 0; height: 14px; border-top: 0; border-left: 2px dotted var(--rust); }
+.chart-plot { position: relative; min-height: 300px; }
+.chart-plot svg { display: block; touch-action: pan-y; }
+.chart-grid { stroke: var(--line); }
+.chart-tick { fill: var(--muted); font-size: 12px; }
+.chart-label { fill: var(--ink); font-size: 12px; font-weight: 600; }
+.chart-pay { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.chart-net { fill: none; stroke: var(--navy); stroke-width: 2.5; stroke-linejoin: round; }
+.chart-drop { stroke: var(--rust); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.chart-cursor { stroke: var(--ink-soft); }
+.chart-dot { fill: var(--navy); stroke: var(--paper); stroke-width: 2; }
+.chart-dot.is-new { fill: var(--rust); }
+.chart-tip {
+  position: absolute;
+  bottom: 52px;
+  padding: .4rem .7rem;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--navy-deep);
+  font-size: .8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.chart-tip strong { display: block; font-size: .9rem; }
+.chart-table-scroll { overflow-x: auto; }
+.chart-table table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.chart-table :is(th, td) { padding: .35rem .6rem .35rem 0; border-bottom: 1px solid var(--line); text-align: right; }
+.chart-table :is(th, td):first-child { text-align: left; }
+
+.calc-sources { max-width: 720px; }
+.calc-sources p { color: var(--ink-soft); font-size: .86rem; }
 
 .talking-script {
   padding: .9rem 1rem;
@@ -413,39 +471,8 @@
   margin-bottom: 1rem;
 }
 
-.analytics-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: .75rem;
-  margin-bottom: 1rem;
-}
-
-.calc-footer {
-  border-top: 1px solid var(--line);
-  background: var(--paper);
-  padding-block: 1.75rem;
-  font-size: .88rem;
-  color: var(--ink-soft);
-}
-
 @media print {
-  .site-header, .calc-preset-bar, .calc-hero-actions, .calc-tabs, .no-print, .calc-footer { display: none !important; }
+  .site-header, .calc-preset-bar, .calc-hero-actions, .calc-tabs, .no-print { display: none !important; }
   .calc-workspace { grid-template-columns: 1fr; }
   .calc-card { box-shadow: none; break-inside: avoid; }
-}
-
-/* Prevent header nav clipping on any viewport width */
-.site-header .header-inner {
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
-}
-.site-header .desktop-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem;
-}
-.site-header .desktop-nav a {
-  white-space: nowrap;
-  padding: .42rem .75rem;
-  font-size: .92rem;
 }

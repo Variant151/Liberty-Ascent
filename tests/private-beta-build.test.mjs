@@ -37,6 +37,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
   }
   for (const file of assessmentFiles) await write(file, `stable ${file}`);
   await write(schemaPath, JSON.stringify(schema));
+  await write('404.html', 'stable not found');
   await write('beta/404.html', 'beta not found');
   await write('beta/internal-notes.md', 'do not publish');
 
@@ -70,6 +71,7 @@ test('beta assets are opt-in, independent, and removed by a subsequent default b
     assert.equal(await readOutput(`beta/${file}`), `beta ${file}`);
   }
   for (const file of [...assessmentFiles, schemaPath, schemaModule]) await assert.rejects(readOutput(`beta/${file}`), { code: 'ENOENT' });
+  assert.equal(await readOutput('404.html'), 'stable not found');
   assert.equal(await readOutput('beta/404.html'), 'beta not found');
   assert.deepEqual(JSON.parse(await readOutput('_routes.json')).include, ['/*']);
   await assert.rejects(readOutput('beta/internal-notes.md'), { code: 'ENOENT' });
