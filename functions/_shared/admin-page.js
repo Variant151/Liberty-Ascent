@@ -131,8 +131,10 @@ function statusList({ build, tests, mainSite, databases }) {
 
 function previewList({ previews }) {
   if (previews.error) return `<p class="admin-empty">GitHub did not answer. ${link(`${GITHUB}/pulls`, 'Open the pull requests on GitHub')}, where each one has a preview link.</p>`;
-  if (!previews.value.length) return '<p class="admin-empty">No changes are waiting. A preview appears here when a pull request is opened.</p>';
-  return `<ul class="admin-previews">${previews.value.map((pull) => `<li>
+  const { pulls, openOnly } = previews.value;
+  if (!pulls.length) return '<p class="admin-empty">No changes are waiting. A preview appears here when a pull request is opened.</p>';
+  const note = openOnly ? '' : '<p class="admin-empty">GitHub is limiting requests, so these are the newest changes, finished ones included.</p>';
+  return `${note}<ul class="admin-previews">${pulls.map((pull) => `<li>
     <div><strong>${e(pull.title)}</strong><small>${link(`${GITHUB}/pull/${pull.number}`, `Pull request ${pull.number}`)}${pull.draft ? ', draft' : ''}</small></div>
     <a class="button button-outline" href="${e(pull.url)}">Open preview<span class="sr-only"> of ${e(pull.title)}</span></a>
   </li>`).join('')}</ul>`;

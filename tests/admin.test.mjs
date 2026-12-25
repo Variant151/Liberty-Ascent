@@ -44,11 +44,12 @@ function environment(t, build = { branch: 'beta', commit: 'abcdef1234567890', re
   };
 }
 
-async function signer(t, pulls = []) {
+async function signer(t, pulls = [], refs = null) {
   t.mock.method(globalThis, 'fetch', async (address) => {
     const url = String(address);
     if (url.startsWith(issuer)) return Response.json({ keys: [jwk] });
     if (url.includes('/pulls')) return pulls ? Response.json(pulls) : new Response('', { status: 403 });
+    if (url.includes('/info/refs')) return refs ? new Response(refs) : new Response('', { status: 500 });
     if (url.includes('/runs')) return Response.json({ workflow_runs: [{ head_sha: 'abcdef1234567890', conclusion: 'success' }] });
     return new Response('<title>Liberty Ascent | Connecticut Private Beta</title>');
   });
@@ -125,4 +126,13 @@ test('the page still loads when GitHub and the build details are unavailable', a
   const html = await (await visit(env, '/admin', token)).text();
   assert.match(html, /GitHub did not answer/);
   assert.match(html, /Running an unknown commit/);
+});
+
+test('previews still list when GitHub limits its API', async (t) => {
+  const [one, two] = ['1'.repeat(40), '2'.repeat(40)];
+  const refs = `0000${one} HEAD\0symref=HEAD:refs/heads/main\n003d${one} refs/heads/beta\n003d${one} refs/heads/fix/old\n003d${two} refs/heads/fix/new\n003d${one} refs/pull/9/head\n003d${two} refs/pull/10/head\n0000`;
+  const token = await (await signer(t, null, refs))();
+  const html = await (await visit(environment(t), '/admin', token)).text();
+  assert.match(html, /finished ones included/);
+  assert.match(html, /fix-new\.liberty-ascent-pages[^]*fix-old\.liberty-ascent-pages/);
 });

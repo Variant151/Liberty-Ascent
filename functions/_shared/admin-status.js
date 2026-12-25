@@ -34,7 +34,7 @@ async function github(path) {
   return response.json();
 }
 
-async function readPreviews() {
+async function openPulls() {
   const pulls = await github('/pulls?state=open&per_page=30');
   return pulls
     // Cloudflare doesn't build previews for pull requests from other people's copies.
@@ -42,6 +42,29 @@ async function readPreviews() {
     .map((pull) => ({
       number: pull.number, title: pull.title, draft: pull.draft, branch: pull.head.ref, url: previewUrl(pull.head.ref),
     }));
+}
+
+/** Reads what `git fetch` sees, which has no hourly limit but can't tell open pull requests from finished ones. */
+async function newestPulls() {
+  const response = await fetch(`https://github.com/${REPOSITORY}.git/info/refs?service=git-upload-pack`, {
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+  const refs = [...(await response.text()).matchAll(/([a-f\d]{40}) refs\/(heads|pull)\/([^\s\0]+)/g)];
+  const branches = new Map(refs.filter(([, , kind, name]) => kind === 'heads' && name !== 'main' && name !== 'beta')
+    .map(([, commit, , name]) => [commit, name]));
+  return refs.filter(([, commit, kind, name]) => kind === 'pull' && name.endsWith('/head') && branches.has(commit))
+    .map(([, commit, , name]) => ({ number: Number.parseInt(name, 10), title: branches.get(commit), url: previewUrl(branches.get(commit)) }))
+    .sort((one, two) => two.number - one.number)
+    .slice(0, 5);
+}
+
+async function readPreviews() {
+  try {
+    return { pulls: await openPulls(), openOnly: true };
+  } catch {
+    return { pulls: await newestPulls(), openOnly: false };
+  }
 }
 
 async function readTests() {
