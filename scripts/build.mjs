@@ -15,7 +15,7 @@ const siteFiles = [
   'assets', 'forms', 'vendor',
 ];
 const fullAppExtras = [
-  'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
+  '404.html', 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
   'embed-widget.js', 'benefits', 'toolkit.html', 'toolkit.css', 'toolkit', 'specs/questionnaire.json',
 ];
 

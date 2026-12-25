@@ -3,43 +3,40 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#173e35" />
     <meta name="description" content="A calm, plain-language starting point for understanding Connecticut benefits notices and finding next steps." />
+    <meta name="theme-color" content="#0c3b52">
     <title>Liberty Ascent | Find your next step</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&display=swap" rel="stylesheet" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="holiday-theme.css">
 </head>
   <body>
     <a class="skip-link" href="#main">Skip to main content</a>
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" href="#top" aria-label="Liberty Ascent home">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
-          <strong>Liberty Ascent</strong>
-        </a>
-        <nav class="desktop-nav" aria-label="Main navigation">
-          <a href="#top" data-nav="home" aria-current="page">Home</a>
-          <a href="#start-here" data-nav="tools">Tools</a>
-          <a href="benefits.html" data-nav="questionnaire">Screener</a>
-          <a href="calculator.html" data-nav="calculator">Calculator</a>
-          <a href="toolkit.html" data-nav="toolkit">Letters</a>
-          <a href="resources.html" data-nav="library">Library</a>
-        </nav>
-        <a class="header-help" href="#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg> Get help</a>
-        <span class="region-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 10c0 4.8-7 9.7-7 9.7S5 14.8 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg> Connecticut</span>
-      </div>
-    </header>
-    <nav class="mobile-nav" aria-label="Main navigation">
-      <a href="#top" data-nav="home" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
-      <a href="#start-here" data-nav="tools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2 5.4-5.4 2 2-5.4z"/></svg><span>Tools</span></a>
-      <a href="benefits.html" data-nav="questionnaire"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5h10M9 12h10M9 19h10M4 5l1 1 1.500-2M4 12l1 1 1.500-2M4 19l1 1 1.500-2"/></svg><span>Screener</span></a>
-          <a href="calculator.html" data-nav="calculator"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V10m7 10V4m7 16v-7"/></svg><span>Calculator</span></a>
-          <a href="resources.html" data-nav="library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
-      <a href="#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg><span>Get help</span></a>
-    </nav>
+  <!-- shared header: edit scripts/sync-chrome.mjs -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="Liberty Ascent home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><strong>Liberty Ascent</strong></a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="#top" data-nav="home" aria-current="page">Home</a>
+        <a href="benefits.html" data-nav="questionnaire">Screener</a>
+        <a href="calculator.html" data-nav="calculator">Calculator</a>
+        <a href="toolkit.html" data-nav="toolkit">Letters</a>
+        <a href="resources.html" data-nav="library">Library</a>
+        <a href="#start-here" data-nav="tools">Tools</a>
+      </nav>
+      <a class="header-help" href="#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg> Get help</a>
+      <span class="region-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 10c0 4.8-7 9.7-7 9.7S5 14.8 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg> Connecticut</span>
+    </div>
+  </header>
+  <nav class="mobile-nav" aria-label="Main navigation">
+    <a href="#top" data-nav="home" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+    <a href="benefits.html" data-nav="questionnaire"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5h10M9 12h10M9 19h10M4 5l1 1 1.5-2M4 12l1 1 1.5-2M4 19l1 1 1.5-2"/></svg><span>Screener</span></a>
+    <a href="calculator.html" data-nav="calculator"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V10m7 10V4m7 16v-7"/></svg><span>Calculator</span></a>
+    <a href="toolkit.html" data-nav="toolkit"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg><span>Letters</span></a>
+    <a href="resources.html" data-nav="library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V21a3 3 0 0 0-3-2H4zm16 0a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V21a3 3 0 0 1 3-2h5z"/></svg><span>Library</span></a>
+    <a href="#find-help" data-nav="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9.4a3 3 0 0 1 6 .5c0 1.6-3 2.1-3 3.9m0 2.7h.01"/></svg><span>Get help</span></a>
+  </nav>
+  <!-- /shared header -->
     <main id="main" tabindex="-1">
       <div id="home-view">
         <section class="hero section-wrap" id="top" aria-labelledby="home-title">
@@ -53,6 +50,7 @@
             <p class="hero-lede">Answer a few plain questions. Get your likely programs, estimated amounts and how to apply.</p>
           </div>
           <div class="hero-start">
+            <a class="hero-resume" id="resume-screener" href="benefits.html" hidden><span><strong>Pick up where you left off</strong><small id="resume-when"></small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></a>
             <h2>What would help right now?</h2>
             <ul class="hero-needs">
               <li><a href="benefits.html#need=food"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11h16a8 8 0 0 1-5 7.4V20H9v-1.6A8 8 0 0 1 4 11Zm4-3c0-2 2-2 2-4m4 4c0-2 2-2 2-4"/></svg><span>Buying food</span></a></li>
@@ -86,6 +84,11 @@
               <span><strong>Plan for a raise</strong><small>See how new income could change your benefits.</small></span>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg>
             </a>
+            <a class="launch-card" href="toolkit.html">
+              <span class="launch-icon tone-peach"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4"/></svg></span>
+              <span><strong>Write a letter</strong><small>Letters and worksheets that fill in from your answers.</small></span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg>
+            </a>
           </div>
           <details class="disclosure privacy-settings"><summary>Privacy and optional analytics</summary>
             <label class="analytics-consent"><input type="checkbox" id="use-case-consent"><span><strong>Optional: help us improve this resource</strong><small>If checked, we count the path, program, and issue category chosen, whether someone opens the notice helper or downloads/prints a housing packet, and document selections by method, file type, and whether the file passes the local checks. We never send files, filenames, written answers, notice text, names, or case details. The hosting provider may process basic connection data.</small></span></label>
@@ -105,6 +108,28 @@
           </div>
           <a class="text-button" href="resources.html">View the library <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></a>
         </section>
+        <section class="civic section-wrap" id="home-civic-help" aria-labelledby="civic-title">
+          <p class="eyebrow eyebrow-dark">Beyond the big programs</p>
+          <h2 id="civic-title">Other help Connecticut offers</h2>
+          <p class="civic-intro">Many people miss these because they are run by different offices.</p>
+          <div class="civic-grid">
+            <article class="civic-card">
+              <h3>More benefits</h3>
+              <p>Help with Medicare premiums, a Renters’ Rebate of up to $900, property tax credits, summer food money for children, cash assistance and free community college.</p>
+              <a class="text-button" href="resources.html?topic=basic_needs#browse">See benefits <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></a>
+            </article>
+            <article class="civic-card">
+              <h3>Housing and utilities</h3>
+              <p>A free lawyer for many eviction cases (1-800-559-1565), town Fair Rent Commissions, security deposit complaints and winter shutoff protection from November 1 to May 1.</p>
+              <a class="text-button" href="resources.html?topic=housing#browse">See housing help <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></a>
+            </article>
+            <article class="civic-card">
+              <h3>Work, health bills and rights</h3>
+              <p>Unpaid wage claims, discrimination complaints, help fighting an insurance denial (1-866-466-4446), clearing old records and small claims court.</p>
+              <a class="text-button" href="resources.html?topic=civic_rights#browse">See rights and legal help <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14m-5.5-5.5 5.5 5.5-5.5 5.5"/></svg></a>
+            </article>
+          </div>
+        </section>
         <section class="resources section-wrap" id="find-help">
           <div class="resources-title">
             <p class="eyebrow eyebrow-dark">Connecticut support</p>
@@ -113,11 +138,11 @@
             <a class="button button-outline" href="tel:211"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7.5 3.5 2.4 4.4-2.2 2.3a13.4 13.4 0 0 0 6.1 6.1l2.3-2.2 4.4 2.4-.5 2.8c-.2.8-.9 1.2-1.7 1.2C10.2 20.5 3.5 13.8 3.5 5.7c0-.8.4-1.5 1.2-1.7z"/></svg> Call 2-1-1</a>
           </div>
           <div class="resource-list">
-            <a class="resource-item" data-analytics-topic="legal_help" href="https://portal.ct.gov/dss/the-office-of-legal-counsel-regulations-and-administrative-hearings/office-of-legal-counsel-regulations-and-administrative-hearings---olcrah/requesting-a-hearing" target="_blank" rel="noreferrer"><span class="resource-icon">↗</span><span><strong>Requesting a DSS hearing</strong><small>Connecticut DSS · Hearing options and timing</small></span><span class="resource-arrow">↗</span></a>
-            <a class="resource-item" data-analytics-topic="basic_needs" href="https://portal.ct.gov/dss/find-benefits-and-support" target="_blank" rel="noreferrer"><span class="resource-icon">⌂</span><span><strong>Find benefits and support</strong><small>Connecticut DSS · Programs and applications</small></span><span class="resource-arrow">↗</span></a>
-            <a class="resource-item" data-analytics-topic="legal_help" href="https://ctlegal.org/get-help/" target="_blank" rel="noreferrer"><span class="resource-icon">✳</span><span><strong>Connecticut Legal Services</strong><small>See whether free legal help may be available</small></span><span class="resource-arrow">↗</span></a>
-            <div class="resource-callout"><span aria-hidden="true">☎</span><span><strong>Need to speak with DSS?</strong><small>Connecticut Benefits Center: <a data-analytics-topic="basic_needs" href="tel:18556266632">1-855-626-6632</a></small></span></div>
-            <a class="resource-item" href="https://www.211ct.org/" target="_blank" rel="noreferrer"><span class="resource-icon">↗</span><span><strong>211 Connecticut</strong><small>Find local services by need and location</small></span><span class="resource-arrow">↗</span></a>
+            <a class="resource-item" data-analytics-topic="legal_help" href="https://portal.ct.gov/dss/the-office-of-legal-counsel-regulations-and-administrative-hearings/office-of-legal-counsel-regulations-and-administrative-hearings---olcrah/requesting-a-hearing" target="_blank" rel="noreferrer"><span class="resource-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a3 3 0 0 0 5 0zm14 0-2.5 6a3 3 0 0 0 5 0z"/></svg></span><span><strong>Requesting a DSS hearing</strong><small>Connecticut DSS · Hearing options and timing</small></span><span class="resource-arrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
+            <a class="resource-item" data-analytics-topic="basic_needs" href="https://portal.ct.gov/dss/find-benefits-and-support" target="_blank" rel="noreferrer"><span class="resource-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5h10M9 12h10M9 19h10M4 5l1 1 1.5-2M4 12l1 1 1.5-2M4 19l1 1 1.5-2"/></svg></span><span><strong>Find benefits and support</strong><small>Connecticut DSS · Programs and applications</small></span><span class="resource-arrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
+            <a class="resource-item" data-analytics-topic="legal_help" href="https://ctlegal.org/get-help/" target="_blank" rel="noreferrer"><span class="resource-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0"/></svg></span><span><strong>Connecticut Legal Services</strong><small>See whether free legal help may be available</small></span><span class="resource-arrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
+            <div class="resource-callout"><span class="resource-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7.5 3.5 2.4 4.4-2.2 2.3a13.4 13.4 0 0 0 6.1 6.1l2.3-2.2 4.4 2.4-.5 2.8c-.2.8-.9 1.2-1.7 1.2C10.2 20.5 3.5 13.8 3.5 5.7c0-.8.4-1.5 1.2-1.7z"/></svg></span><span><strong>Need to speak with DSS?</strong><small>Connecticut Benefits Center: <a data-analytics-topic="basic_needs" href="tel:18556266632">1-855-626-6632</a></small></span></div>
+            <a class="resource-item" href="https://www.211ct.org/" target="_blank" rel="noreferrer"><span class="resource-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 10c0 4.8-7 9.7-7 9.7S5 14.8 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg></span><span><strong>211 Connecticut</strong><small>Find local services by need and location</small></span><span class="resource-arrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
           </div>
         </section>
         <details class="interest-section section-wrap disclosure" id="site-interest">
@@ -438,45 +463,53 @@
         </section>
       </div>
       <section class="boundary" id="about"><div class="boundary-mark" aria-hidden="true">i</div><div><strong>A helpful starting point, not a legal decision.</strong><p>Liberty Ascent shares general information, not legal advice. Rules depend on the program and your situation. Always check the instructions and dates on your notice, and contact the agency or a qualified advocate to confirm what applies to you.</p></div></section>
-    
-    <section id="home-civic-help" class="section-wrap" style="padding-block:1rem 2.75rem;">
-      <span class="eyebrow eyebrow-dark">More Connecticut Benefits &amp; Everyday Civic Help</span>
-      <h2 style="margin-bottom:.5rem;">Beyond core benefits: practical CT rights &amp; remedies</h2>
-      <p style="max-width:68ch;color:var(--ink-soft);margin-bottom:1.25rem;">Connecticut residents also have free state programs for Medicare premiums, property and rent relief, college tuition, unpaid wages, insurance denials, eviction defense, and consumer disputes.</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:1.25rem;">
-        <article style="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;">
-          <h3 style="margin:0 0 .35rem;font-size:1.02rem;">More CT benefits</h3>
-          <p style="margin:0 0 .65rem;font-size:.9rem;color:var(--ink-soft);">Medicare Savings (no asset test), Renters' Rebate (up to $900), Circuit Breaker tax credit, CT Baby Bonds ($3,200), SUN Bucks ($120/child), TFA/SAGA cash, and Free Community College.</p>
-          <a href="resources.html" style="font-weight:700;font-size:.88rem;color:var(--rust);">Explore all CT programs &rarr;</a>
-        </article>
-        <article style="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;">
-          <h3 style="margin:0 0 .35rem;font-size:1.02rem;">Housing, Rent &amp; Utility Rights</h3>
-          <p style="margin:0 0 .65rem;font-size:.9rem;color:var(--ink-soft);">Free Eviction Right to Counsel (1-800-559-1565), town Fair Rent Commissions, Dept. of Banking security deposit complaints, and Nov 1 to May 1 winter shutoff protection.</p>
-          <a href="resources.html" style="font-weight:700;font-size:.88rem;color:var(--rust);">See housing &amp; utility help &rarr;</a>
-        </article>
-        <article style="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;">
-          <h3 style="margin:0 0 .35rem;font-size:1.02rem;">Work, Health Bills &amp; Civic Rights</h3>
-          <p style="margin:0 0 .65rem;font-size:.9rem;color:var(--ink-soft);">CT DOL unpaid wage claims, CHRO discrimination (300-day window), OHA insurance denial appeals (1-866-466-4446), Clean Slate erasure, DCP scams, DMV work permits, and Small Claims.</p>
-          <a href="resources.html" style="font-weight:700;font-size:.88rem;color:var(--rust);">Browse civic &amp; legal remedies &rarr;</a>
-        </article>
-      </div>
-    </section>
 
   </main>
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <a class="brand brand-footer" href="#top" aria-label="Liberty Ascent home">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span>
-      <strong>Liberty Ascent</strong>
-    </a>
-        <a href="#about">About Liberty Ascent</a>
+  <!-- shared footer: edit scripts/sync-chrome.mjs -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-about">
+        <a class="brand brand-footer" href="#top" aria-label="Liberty Ascent home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M4 35 17 15l7 10 6-8 14 18H4Z"/><path d="M4 39c8-5 13 5 21 0s13 5 21 0"/></svg></span><strong>Liberty Ascent</strong></a>
+        <p>Free, plain-language help with Connecticut benefits. We are not a government agency or a law firm, and this is not legal advice.</p>
       </div>
-    </footer>
+      <nav class="footer-links" aria-label="More on this site">
+        <div>
+          <h2>Find help</h2>
+          <ul>
+            <li><a href="benefits.html">Benefits screener</a></li>
+            <li><a href="calculator.html">Raise calculator</a></li>
+            <li><a href="resources.html">Resource library</a></li>
+            <li><a href="resources.html?tab=forms#browse">Forms and applications</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Get it done</h2>
+          <ul>
+            <li><a href="toolkit.html">Letters and worksheets</a></li>
+            <li><a href="#understand">Check a notice</a></li>
+            <li><a href="#housing-route">Prepare for eviction court</a></li>
+            <li><a href="#dss-builder">Ask DSS for a hearing</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Talk to someone</h2>
+          <ul>
+            <li><a href="tel:211">Call 2-1-1 for local help</a></li>
+            <li><a href="tel:18556266632">DSS: 1&#8209;855&#8209;626&#8209;6632</a></li>
+            <li><a href="tel:18004533320">Statewide Legal Services: 1&#8209;800&#8209;453&#8209;3320</a></li>
+            <li><a href="#find-help">More places to call</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+  </footer>
+  <!-- /shared footer -->
     <script src="use-cases.js"></script>
     <script src="resources-data.js"></script>
     <script src="forms-data.js"></script>
     <script src="case-vault.js"></script>
     <script src="app.js"></script>
+    <script type="module" src="benefits/resume-link.mjs"></script>
     <script type="module" src="toolkit/prefill-forms.mjs"></script>
   </body>
 </html>

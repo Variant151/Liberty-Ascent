@@ -1,19 +1,9 @@
-/* This page's security policy allows only first-party fonts. */
-@font-face {
-  font-family: "DM Sans";
-  src: url("vendor/fonts/DMSans.woff2") format("woff2");
-  font-weight: 100 1000;
-  font-display: swap;
+/* The phone menu would sit on top of the questions, and leaving clears the answers. */
+.assessment:has(.assessment-layout.in-progress) .mobile-nav {
+  display: none;
 }
 
-@font-face {
-  font-family: "Fraunces";
-  src: url("vendor/fonts/Fraunces.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-
-.assessment h1, .assessment h2 {
+.assessment main :is(h1, h2) {
   font-family: var(--display-font);
 }
 
