@@ -1,6 +1,6 @@
 # Liberty Ascent Analytics Center — implementation specification
 
-Status: approved for documentation only; implementation starts only when explicitly requested.
+Status: the private `/admin` page (2026-12-25) covers reports, site status and previews, using the analytics already collected. The new event tables, feedback questions and separate report pages below are not built.
 Scope: Connecticut-first, extensible to New England. Use existing static HTML/CSS/JavaScript, Cloudflare Pages Functions and D1; preserve existing notice, housing, forms, resources and analytics features. No framework migration.
 
 ## Goal
