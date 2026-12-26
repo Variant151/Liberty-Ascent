@@ -33,6 +33,17 @@ Open **https://libertyascent.dev/admin** and sign in with the code emailed to yo
 
 To let someone else in, open Cloudflare **Zero Trust > Access > Applications > Liberty Ascent Admin** and add their email to its policy. Beta testers cannot open the admin page.
 
+### Claude's key
+
+Claude can open the beta and the admin page with its own Cloudflare service token, separate from your sign-in. The rules:
+
+- The key is named **Claude beta key** and is switched off between visits.
+- Claude asks you before every visit, naming the pages and the reason, and asks again before anything that submits, changes, exports or deletes. This is a rule Claude follows, not a lock.
+- The site itself refuses the key on the admin CSV downloads.
+- The key is allowed on `www.libertyascent.dev`, the beta's `pages.dev` addresses and `libertyascent.dev/admin`. It is not allowed on libertyascent.org.
+- To stop it for good, open Cloudflare **Zero Trust > Access controls > Service credentials > Service Tokens** and delete **Claude beta key**. Your own sign-in stays the same.
+- Never put the key's secret in chat, this repository or a pull request.
+
 ### Previews
 
 Push any branch and open a pull request into `beta`. Cloudflare builds it in a minute or two, comments on the pull request with the link, and lists it on the admin page. Every preview page has a purple bar naming the branch, so it can't be mistaken for the real site. Previews need the same emailed code, and their analytics go to the beta databases.

@@ -8,6 +8,7 @@ import { onRequest as analytics } from '../functions/admin/analytics.js';
 import { onRequest as exportCsv } from '../functions/admin/export.js';
 import { onRequest as font } from '../functions/admin/fonts/[name].js';
 import { onRequest as page } from '../functions/admin/index.js';
+import { isAnalyticsAdmin, isInvitedBetaUser } from '../functions/_shared/beta-access.js';
 import { previewUrl } from '../functions/_shared/admin-status.js';
 
 const root = new URL('../', import.meta.url);
@@ -91,6 +92,29 @@ test('admin pages open only for a valid admin sign-in', async (t) => {
   assert.equal(response.status, 200);
   assert.match(response.headers.get('Cache-Control'), /no-store/);
   assert.match(response.headers.get('Content-Security-Policy'), /default-src 'none'/);
+});
+
+test("Claude's key opens the admin pages but not the downloads", async (t) => {
+  const env = environment(t);
+  const sign = await signer(t);
+  const now = Math.floor(Date.now() / 1000);
+  // Cloudflare's own example of this sign-in has no nbf.
+  const key = { sub: '', email: undefined, nbf: undefined, iat: now - 10, common_name: `${'c'.repeat(32)}.access` };
+  const token = await sign(key);
+  assert.equal((await visit(env, '/admin', token)).status, 200);
+  assert.equal((await visit(env, '/admin/analytics', token, analytics)).status, 200);
+  for (const [path, handler] of [['/admin/export', exportCsv], ['/admin/analytics-export', analyticsCsv],
+    ['/admin//export', exportCsv], ['/admin/%65xport', exportCsv], ['/admin/anything-new', page]]) {
+    assert.equal((await visit(env, path, token, handler)).status, 403, path);
+  }
+  for (const claims of [{ ...key, common_name: 'someone' }, { ...key, common_name: undefined }, { ...key, aud: ['b'.repeat(64)] },
+    { ...key, sub: 'owner' }, { ...key, email: 'x' },
+    { ...key, iat: undefined }, { ...key, iat: now + 600 }, { nbf: undefined, iat: now - 10 }]) {
+    assert.equal((await visit(env, '/admin', await sign(claims))).status, 403);
+  }
+  const request = new Request('https://libertyascent.dev/', { headers: { 'Cf-Access-Jwt-Assertion': token } });
+  assert.equal(await isAnalyticsAdmin(request, env), false);
+  assert.equal(await isInvitedBetaUser(request, { BETA_ACCESS_TEAM_DOMAIN: issuer, BETA_ACCESS_AUD: admin }), false);
 });
 
 test('the wrangler settings name the admin sign-in', () => {
