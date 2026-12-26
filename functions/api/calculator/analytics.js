@@ -4,12 +4,12 @@
  * Requires a verified Cloudflare Access sign-in.
  */
 import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
-import { json } from '../../_shared/analytics-request.js';
+import { json, methodNotAllowed } from '../../_shared/http.js';
 import { siteDatabases } from '../../_shared/site-databases.js';
 
 export async function onRequest({ request, env }) {
   if (request.method !== 'GET') {
-    return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+    return methodNotAllowed('GET');
   }
   if (!(await isAnalyticsAdmin(request, env))) return json({ error: 'Access denied.' }, 403);
   const db = siteDatabases(request, env).calculator;

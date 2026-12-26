@@ -6,7 +6,9 @@
  * cell is { value, as }, NONE when there is nothing to divide, or null when the group is too
  * small to show.
  */
+import { LIKELY_STATUSES, REGIONS, REPORT_EVENTS, SCREENER_MODES } from '../../shared/codes.mjs';
 import { nameOf } from './admin-ui.js';
+import { databasesFor } from './site-databases.js';
 
 export const REPORTS = {
   all: 'Everything',
@@ -22,13 +24,11 @@ export const PERIODS = { 7: 'Last 7 days', 30: 'Last 30 days', 90: 'Last 90 days
 export const TOOLS = {
   all: 'Screener and calculator', screener: 'Screener, any length', quick: 'Quick screener', full: 'Full screener', deep: 'Deep screener', calculator: 'Calculator',
 };
-export const AREAS = ['eastern', 'north_central', 'northwest', 'south_central', 'southwest'];
 /** Averages and rates for fewer results than this could describe one household, so they stay hidden. */
 export const SMALLEST_GROUP = 5;
 
 const DAY = 86_400_000;
-const REPORT_EVENTS = ['report_downloaded', 'report_printed', 'pdf_exported'];
-const LIKELY = "('eligible', 'near_cliff', 'phase_out')";
+const LIKELY = `('${LIKELY_STATUSES.join("', '")}')`;
 const isoDay = (time) => new Date(time).toISOString().slice(0, 10);
 
 export function analyticsOptions(request, env, release) {
@@ -43,13 +43,11 @@ export function analyticsOptions(request, env, release) {
     days,
     report: pick('report', Object.keys(REPORTS), 'all'),
     tool: pick('tool', Object.keys(TOOLS), 'all'),
-    region: pick('region', AREAS, 'all'),
+    region: pick('region', REGIONS, 'all'),
     today,
     since,
     before: days === 'all' ? since : isoDay(Date.parse(since) - days * DAY),
-    databases: site === 'main'
-      ? { counts: env.DB, calculator: env.CALC_ANALYTICS_DB }
-      : { counts: env.BETA_COUNTS_DB, calculator: env.BETA_CALC_ANALYTICS_DB },
+    databases: databasesFor(site, env),
   };
 }
 
@@ -205,7 +203,7 @@ function eventTables(data, { since, tool }) {
     }, {
       report: 'funnel', title: 'Screener by length', note: 'Someone who switches to a longer screener partway can finish at a length they did not start.',
       head: ['Length', 'Started', 'Finished', 'Finish rate', 'Saved a report', 'To calculator'],
-      rows: ['quick', 'full', 'detailed', 'deep'].filter((mode) => events.some((row) => row.source === 'questionnaire' && row.assessment_mode === mode)).map((mode) => [
+      rows: SCREENER_MODES.filter((mode) => events.some((row) => row.source === 'questionnaire' && row.assessment_mode === mode)).map((mode) => [
         nameOf(mode), count(screener('assessment_started', mode)), count(screener('assessment_completed', mode)),
         share(screener('assessment_completed', mode), screener('assessment_started', mode)), count(saved(mode)),
         count(screener('questionnaire_to_calculator_handoff', mode)),
@@ -269,8 +267,8 @@ function programTables({ programs }) {
     }),
   }, {
     report: 'regions', title: 'Likely programs by region', small, heat: true, note: 'The share of each region\'s results that showed the program as likely.',
-    head: ['Program', ...AREAS.map(nameOf)],
-    rows: keys.map((key) => [nameOf(key), ...AREAS.map((area) => {
+    head: ['Program', ...REGIONS.map(nameOf)],
+    rows: keys.map((key) => [nameOf(key), ...REGIONS.map((area) => {
       const rows = of(key).filter((row) => row.region === area);
       return !rows.length ? NONE : add(rows) >= SMALLEST_GROUP ? share(add(rows, 'likely'), add(rows)) : null;
     })]),
@@ -317,7 +315,7 @@ export function buildTables(data, options) {
   if (wanted('regions')) {
     tables.push(groupTable({
       report: 'regions', title: 'Results by region', note: 'Care 4 Kids regions.', head: 'Region', rows: data.regions, columns: ['cliffs', 'income', 'benefits'],
-      names: Object.fromEntries(AREAS.map((area) => [area, nameOf(area)])),
+      names: Object.fromEntries(REGIONS.map((area) => [area, nameOf(area)])),
     }));
   }
   if (wanted('programs') || wanted('regions')) tables.push(...programTables(data));

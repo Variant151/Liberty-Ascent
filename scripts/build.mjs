@@ -18,7 +18,7 @@ const siteFiles = [
 ];
 const fullAppExtras = [
   '404.html', 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
-  'embed-widget.js', 'admin.css', 'benefits', 'toolkit.html', 'toolkit.css', 'toolkit', 'specs/questionnaire.json',
+  'embed-widget.js', 'admin.css', 'benefits', 'toolkit.html', 'toolkit.css', 'toolkit', 'shared', 'specs/questionnaire.json',
 ];
 
 async function copySite(source, destination, files) {

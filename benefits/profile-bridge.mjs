@@ -19,11 +19,11 @@ const QUICK_INCOME_MIDPOINTS = {
  * eligibility tiers, dollar estimates, net resources, and cliff warnings.
  */
 
+import { PAYMENTS_PER_YEAR } from '../shared/money.mjs';
+import { CALCULATOR_KEY, clearTab, readTab, writeTab } from '../shared/handoff.mjs';
 import { monthlyIncome } from './household.mjs';
 import { isHousemate } from './questionnaire.mjs';
 import { evaluateHousehold, compareScenarios, normalizeProfile } from './ct-rules-engine.mjs';
-
-export const HANDOFF_STORAGE_KEY = 'liberty_ascent_calculator_handoff_v1';
 
 // Map Connecticut counties (P003) to CT Care 4 Kids 5 regions
 const COUNTY_TO_REGION = {
@@ -42,14 +42,7 @@ const COUNTY_TO_REGION = {
   southwest: 'southwest',
 };
 
-const PERIOD_TO_ANNUAL = {
-  weekly: 52,
-  biweekly: 26,
-  semimonthly: 24,
-  monthly: 12,
-  yearly: 1,
-  annual: 1,
-};
+const PERIOD_TO_ANNUAL = { ...PAYMENTS_PER_YEAR, annual: 1 };
 
 function moneyPeriodToAnnual(val) {
   if (val == null || typeof val !== 'object') return 0;
@@ -312,28 +305,13 @@ export function evaluateQuestionnaireState(state) {
 }
 
 export function saveCalculatorHandoff(profile) {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem(HANDOFF_STORAGE_KEY, JSON.stringify(normalizeProfile(profile)));
-    }
-  } catch {
-    // Ignore storage restriction in private/restricted tabs
-  }
+  writeTab(CALCULATOR_KEY, normalizeProfile(profile));
 }
 
 export function loadCalculatorHandoff() {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      const raw = sessionStorage.getItem(HANDOFF_STORAGE_KEY);
-      if (raw) {
-        sessionStorage.removeItem(HANDOFF_STORAGE_KEY);
-        return normalizeProfile(JSON.parse(raw));
-      }
-    }
-  } catch {
-    // Ignore malformed handoff
-  }
-  return null;
+  const profile = readTab(CALCULATOR_KEY);
+  clearTab([CALCULATOR_KEY]);
+  return profile && normalizeProfile(profile);
 }
 
 const roundTo = (value, step) => Math.round((Number(value) || 0) / step) * step || 0;

@@ -1,22 +1,12 @@
-/** Passes screener answers to other pages in this tab, only when someone asks for it. */
+/** Passes screener answers to the letters and worksheets, only when someone asks for it. */
+import { CALCULATOR_KEY, PREFILL_KEY, TOOLKIT_KEY, clearTab, writeTab } from '../shared/handoff.mjs';
 import { activeState } from './state.mjs';
 
-// The page that reads the prefill data. Set to null to hide its button on the
-// results page.
-export const toolkitPage = 'toolkit.html';
-
-const prefillKey = 'liberty_ascent_prefill_v1';
-const toolkitKey = 'liberty_ascent_toolkit_v1';
-
 export function savePrefill(state, programs) {
-  try {
-    sessionStorage.setItem(prefillKey, JSON.stringify({ version: 1, snapshot: activeState(state), programs }));
-  } catch { /* The destination page also works without prefilled answers. */ }
+  writeTab(PREFILL_KEY, { version: 1, snapshot: activeState(state), programs });
 }
 
+/** Starting over in the screener also clears what it passed to the other tools. */
 export function clearPrefill() {
-  try {
-    sessionStorage.removeItem(prefillKey);
-    sessionStorage.removeItem(toolkitKey);
-  } catch { /* Storage is unavailable, so nothing was saved. */ }
+  clearTab([PREFILL_KEY, TOOLKIT_KEY, CALCULATOR_KEY]);
 }

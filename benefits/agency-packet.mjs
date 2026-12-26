@@ -14,11 +14,10 @@ import {
   compareScenarios,
   normalizeProfile,
 } from './ct-rules-engine.mjs';
+import { usd } from '../shared/money.mjs';
 import { questionnaireStateToProfile } from './profile-bridge.mjs';
 import { CT_TOWNS, townToRegion } from './ct-towns.mjs';
 import { downloadCalculatorPdf } from './pdf-export.mjs';
-
-const fmtUsd = (n) => `$${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
 
 export function mapScreenerToReportProfile(state, overrides = {}) {
   const { profile } = questionnaireStateToProfile(state);
@@ -71,7 +70,7 @@ export function buildAgencyPacketData(rawProfile, proposedIncome, opts = {}) {
     const nameIntro = profile.applicant_name.trim() ? `Hi, my name is ${profile.applicant_name.trim()}. ` : 'Hi, ';
     talkingPoints.opening_script =
       `${nameIntro}I live in ${townLabel} with a household of ${cur.household_size} ` +
-      `and current gross income of about ${fmtUsd(cur.annual_gross_income)}/year (${cur.pct_fpl}% FPL / ${cur.pct_smi}% CT SMI). ` +
+      `and current gross income of about ${usd(cur.annual_gross_income)}/year (${cur.pct_fpl}% FPL / ${cur.pct_smi}% CT SMI). ` +
       `I am applying for and reviewing 2026-2027 Connecticut benefits and want to verify that all eligible deductions (rent/mortgage, Oct 2026 utility allowance, childcare, and pre-tax payroll items) are applied.`;
   }
 

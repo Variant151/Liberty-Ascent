@@ -25,6 +25,10 @@ The scanner and response tools are intentionally modest. They do not use AI, ide
 
 The optional interest poll sends one fixed category only after a visitor chooses it. Separate use-case analytics is off unless the visitor checks the optional consent box. When enabled, the app sends only fixed path, program, issue, and resource-category codes. For notice documents, it counts only the picker method, broad file type, and whether local type/size checks pass. Documents and filenames stay in the browser; the document-selection API never receives file content. APIs store monthly aggregate counts and no individual event history. They never accept names, case details, notice text, free text, or search terms. Counts are selections/actions, not unique people; repeated use can add counts. The hosting provider may still process standard connection information. The endpoints require `use_case_counts` (migration `0002`) and `document_upload_counts` (migration `0004`) in D1.
 
+## How the code is organized
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the goals the site is built around, where each part lives, and the rules for adding to it.
+
 ## Shared menu, footer and fonts
 
 The header, phone menu and footer come from `scripts/sync-chrome.mjs`. Edit that file, then run `npm run sync:chrome` to update every page. A test fails if a page is out of date or a link inside the site is broken. Fonts are served from `vendor/fonts/`, so pages load nothing from other sites.

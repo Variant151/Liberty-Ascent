@@ -2,9 +2,9 @@
 import { activeState } from './state.mjs';
 import { assess } from './eligibility.mjs';
 import { reportRows } from './reporting.mjs';
+import { usd } from '../shared/money.mjs';
 import { evaluateQuestionnaireState } from './profile-bridge.mjs';
 
-const usd = amount => `$${Math.round(amount).toLocaleString('en-US')}`;
 const likely = ['eligible', 'near_cliff', 'phase_out'];
 
 const about = {

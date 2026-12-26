@@ -4,27 +4,15 @@
  * Reading the counts requires a verified Cloudflare Access sign-in.
  */
 import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
-import { MODES, REGIONS, json, readAnalyticsBody } from '../../_shared/analytics-request.js';
+import { json, methodNotAllowed, readJson } from '../../_shared/http.js';
 import { siteDatabases } from '../../_shared/site-databases.js';
+import { EVENTS, EVENT_SOURCES, MODES, REGIONS } from '../../../shared/codes.mjs';
 
-const ALLOWED_EVENTS = [
-  'assessment_started',
-  'assessment_completed',
-  'questionnaire_to_calculator_handoff',
-  'calculator_evaluated',
-  'calculator_preset_used',
-  'pdf_exported',
-  'talking_points_viewed',
-  'report_downloaded',
-  'report_printed',
-  'resource_clicked',
-];
-const ALLOWED_SOURCES = ['calculator', 'questionnaire', 'site'];
 const KEYS = ['source', 'event_type', 'assessment_mode', 'ct_region'];
 
 export async function onRequest({ request, env }) {
   if (request.method !== 'GET' && request.method !== 'POST') {
-    return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
+    return methodNotAllowed('GET, POST');
   }
   if (request.method === 'GET' && !(await isAnalyticsAdmin(request, env))) {
     return json({ error: 'Access denied.' }, 403);
@@ -41,9 +29,9 @@ export async function onRequest({ request, env }) {
     return json({ count: results.length, rollups: results });
   }
 
-  const { body, error } = await readAnalyticsBody(request, KEYS, 256);
+  const { body, error } = await readJson(request, { keys: KEYS, maxBytes: 256 });
   if (error) return error;
-  if (!ALLOWED_SOURCES.includes(body.source) || !ALLOWED_EVENTS.includes(body.event_type)
+  if (!EVENT_SOURCES.includes(body.source) || !EVENTS.includes(body.event_type)
       || !['none', ...MODES].includes(body.assessment_mode) || !['unknown', ...REGIONS].includes(body.ct_region)) {
     return json({ error: 'Choose valid analytics codes.' }, 400);
   }

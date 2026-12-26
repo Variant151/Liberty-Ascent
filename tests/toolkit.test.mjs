@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { PREFILL_KEY, TOOLKIT_KEY } from '../shared/handoff.mjs';
 import {
-  PREFILL_KEY, TOOLKIT_KEY, calculatorPrefill, clearToolkit, emptyToolkit, factsFromCalculator, factsFromScreener,
+  calculatorPrefill, clearToolkit, emptyToolkit, factsFromCalculator, factsFromScreener,
   loadToolkit, mergeFacts, monthly, saveToolkit, toAmount,
 } from '../toolkit/facts.mjs';
 import { EXISTING_FORMS, TOOLS, TOPICS, buildDocument, findTool } from '../toolkit/tools.mjs';

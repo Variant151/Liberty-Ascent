@@ -15,6 +15,7 @@ import {
   getFpl2026,
   sweepCliffCurve,
 } from './ct-rules-engine.mjs';
+import { usd } from '../shared/money.mjs';
 import { CT_TOWNS } from './ct-towns.mjs';
 
 const PAGE_W = 612;
@@ -118,7 +119,6 @@ function wrapLines(text, font, size, maxWidth) {
   return lines;
 }
 
-const fmtUsd = (n) => `$${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
 const fmtSigned = (n) => {
   const v = Math.round(Number(n) || 0);
   if (v === 0) return '$0';
@@ -282,10 +282,10 @@ function buildPersonalizedCallout(profile, comparison, singleIncome) {
       tone: 'sage',
       title: 'What This Means for Your Household:',
       text:
-        `At ${fmtUsd(cur.annual_gross_income)}/yr (${cur.pct_fpl}% FPL / ${cur.pct_smi}% CT SMI), ` +
+        `At ${usd(cur.annual_gross_income)}/yr (${cur.pct_fpl}% FPL / ${cur.pct_smi}% CT SMI), ` +
         `your household of ${cur.household_size} appears eligible for ${progsStr}, ` +
-        `totaling roughly ${fmtUsd(cur.total_benefits_monthly)}/mo (${fmtUsd(cur.total_benefits_annual)}/yr). ` +
-        `Ask CT DSS to verify your rent/mortgage (${fmtUsd(profile.monthly_rent_mortgage)}/mo) and Oct 2026 CT utility allowance, ` +
+        `totaling roughly ${usd(cur.total_benefits_monthly)}/mo (${usd(cur.total_benefits_annual)}/yr). ` +
+        `Ask CT DSS to verify your rent/mortgage (${usd(profile.monthly_rent_mortgage)}/mo) and Oct 2026 CT utility allowance, ` +
         'and confirm Care 4 Kids or HUSKY redetermination protections.',
     };
   }
@@ -303,8 +303,8 @@ function buildPersonalizedCallout(profile, comparison, singleIncome) {
       tone: 'rust',
       title: 'Benefits Cliff Alert:',
       text:
-        `A raise from ${fmtUsd(cur.annual_gross_income)} (${cur.pct_fpl}% FPL) to ` +
-        `${fmtUsd(prop.annual_gross_income)} (${prop.pct_fpl}% FPL) triggers a net drop of ` +
+        `A raise from ${usd(cur.annual_gross_income)} (${cur.pct_fpl}% FPL) to ` +
+        `${usd(prop.annual_gross_income)} (${prop.pct_fpl}% FPL) triggers a net drop of ` +
         `${fmtSigned(comparison.delta_net_annual)}/yr (EMTR ${comparison.effective_marginal_tax_rate_pct}%), driven mainly by ${shiftStr}. ` +
         'Ask CT DSS about 12-month HUSKY Transitional Medical Assistance (TMA), pre-tax 401(k)/HSA MAGI deductions, and Care 4 Kids 85% SMI redetermination rules.',
     };
@@ -315,7 +315,7 @@ function buildPersonalizedCallout(profile, comparison, singleIncome) {
       tone: 'amber',
       title: 'High Benefit Phase-Out Watch:',
       text:
-        `Moving from ${fmtUsd(cur.annual_gross_income)} to ${fmtUsd(prop.annual_gross_income)} adds ` +
+        `Moving from ${usd(cur.annual_gross_income)} to ${usd(prop.annual_gross_income)} adds ` +
         `${fmtSigned(comparison.delta_net_annual)}/yr in net resources, but ${comparison.effective_marginal_tax_rate_pct}% of the raise ` +
         `is absorbed by taxes and benefit adjustments (${shiftStr}). Ask about pre-tax MAGI deductions, Covered CT (138%-175% FPL), and SNAP shelter deductions.`,
     };
@@ -325,7 +325,7 @@ function buildPersonalizedCallout(profile, comparison, singleIncome) {
     tone: 'sage',
     title: 'What This Means for Your Household:',
     text:
-      `At ${fmtUsd(prop.annual_gross_income)}/yr (${prop.pct_fpl}% FPL / ${prop.pct_smi}% CT SMI), ` +
+      `At ${usd(prop.annual_gross_income)}/yr (${prop.pct_fpl}% FPL / ${prop.pct_smi}% CT SMI), ` +
       `your household gains ${fmtSigned(comparison.delta_net_annual)}/yr (${fmtSigned(comparison.delta_net_monthly)}/mo) ` +
       `in net resources after taxes and program adjustments (${shiftStr}). Confirm reporting deadlines with each agency below.`,
   };
@@ -632,22 +632,22 @@ function renderOfficialSummaryPage(doc, { profile, comparison, checklist, single
   drawKeyValueCard(page, MARGIN, y, cardW, cardH, 'Household Profile', [
     { label: 'Composition', value: compStr.length <= 36 ? compStr : `Size ${cur.household_size} (${adultsDesc}, ${totalKids} children)` },
     { label: 'Tax Filing', value: filingDesc },
-    { label: 'Housing / Util.', value: `${fmtUsd(profile.monthly_rent_mortgage)}/mo | ${utilDesc.split(' (')[0]}` },
+    { label: 'Housing / Util.', value: `${usd(profile.monthly_rent_mortgage)}/mo | ${utilDesc.split(' (')[0]}` },
     { label: 'Childcare', value: c4kDesc },
   ], fonts, colors);
 
   if (singleIncome) {
     drawKeyValueCard(page, MARGIN + cardW + 10, y, cardW, cardH, 'Current Eligibility Snapshot', [
-      { label: 'Gross Income', value: `${fmtUsd(cur.annual_gross_income)}/yr (${cur.pct_fpl}% FPL)` },
+      { label: 'Gross Income', value: `${usd(cur.annual_gross_income)}/yr (${cur.pct_fpl}% FPL)` },
       { label: 'CT Median Income', value: `${cur.pct_smi}% CT SMI` },
-      { label: 'Est. Total Benefits', value: `${fmtUsd(cur.total_benefits_monthly)}/mo (${fmtUsd(cur.total_benefits_annual)}/yr)`, tone: 'forest' },
-      { label: 'Est. Net Resources', value: `${fmtUsd(cur.net_resources_monthly)}/mo (${fmtUsd(cur.net_resources_annual)}/yr)`, tone: 'forest' },
+      { label: 'Est. Total Benefits', value: `${usd(cur.total_benefits_monthly)}/mo (${usd(cur.total_benefits_annual)}/yr)`, tone: 'forest' },
+      { label: 'Est. Net Resources', value: `${usd(cur.net_resources_monthly)}/mo (${usd(cur.net_resources_annual)}/yr)`, tone: 'forest' },
     ], fonts, colors);
   } else {
     const netTone = comparison.delta_net_annual < 0 ? 'rust' : 'forest';
     drawKeyValueCard(page, MARGIN + cardW + 10, y, cardW, cardH, 'Income Change Snapshot', [
-      { label: 'Current Gross', value: `${fmtUsd(cur.annual_gross_income)}/yr (${cur.pct_fpl}% FPL)` },
-      { label: 'Proposed Gross', value: `${fmtUsd(prop.annual_gross_income)}/yr (${prop.pct_fpl}% FPL)` },
+      { label: 'Current Gross', value: `${usd(cur.annual_gross_income)}/yr (${cur.pct_fpl}% FPL)` },
+      { label: 'Proposed Gross', value: `${usd(prop.annual_gross_income)}/yr (${prop.pct_fpl}% FPL)` },
       { label: 'Pay Change / EMTR', value: `${fmtSigned(comparison.delta_gross_annual)}/yr (${comparison.effective_marginal_tax_rate_pct}% EMTR)` },
       { label: 'Net Impact', value: `${fmtSigned(comparison.delta_net_annual)}/yr (${fmtSigned(comparison.delta_net_monthly)}/mo)`, tone: netTone },
     ], fonts, colors);
@@ -721,16 +721,16 @@ function renderOfficialSummaryPage(doc, { profile, comparison, checklist, single
     });
 
     if (singleIncome) {
-      drawRightText(page, `${fmtUsd(cPr.monthly_value)}/mo`, MARGIN + 292, y - 14, 8.4, fonts.bold, colors.ink);
-      drawRightText(page, `${fmtUsd(cPr.annual_value)}/yr`, MARGIN + 354, y - 14, 8.4, fonts.body, colors.ink);
+      drawRightText(page, `${usd(cPr.monthly_value)}/mo`, MARGIN + 292, y - 14, 8.4, fonts.bold, colors.ink);
+      drawRightText(page, `${usd(cPr.annual_value)}/yr`, MARGIN + 354, y - 14, 8.4, fonts.body, colors.ink);
       drawPill(page, badge.label, MARGIN + 394, y - 15, fonts, colors[badge.bgKey], colors[badge.fgKey]);
       page.drawText(sanitizePdfText(agencyLbl), { x: MARGIN + 434, y: y - 14, size: 7.5, font: fonts.body, color: colors.ink });
     } else {
       const dMo = pPr.monthly_value - cPr.monthly_value;
       const dYr = pPr.annual_value - cPr.annual_value;
       const dColor = dYr < -0.5 ? colors.rust : (dYr > 0.5 ? colors.forest : colors.muted);
-      drawRightText(page, `${fmtUsd(cPr.monthly_value)}/mo`, MARGIN + 288, y - 14, 8.3, fonts.body, colors.ink);
-      drawRightText(page, `${fmtUsd(pPr.monthly_value)}/mo`, MARGIN + 350, y - 14, 8.3, fonts.bold, colors.ink);
+      drawRightText(page, `${usd(cPr.monthly_value)}/mo`, MARGIN + 288, y - 14, 8.3, fonts.body, colors.ink);
+      drawRightText(page, `${usd(pPr.monthly_value)}/mo`, MARGIN + 350, y - 14, 8.3, fonts.bold, colors.ink);
       drawRightText(page, `${fmtSigned(dMo)}/mo`, MARGIN + 426, y - 12.5, 8.3, fonts.bold, dColor);
       drawRightText(page, `${fmtSigned(dYr)}/yr`, MARGIN + 426, y - 23.5, 7.2, fonts.body, dColor);
       page.drawText(sanitizePdfText(agencyLbl), { x: MARGIN + 438, y: y - 13, size: 7.5, font: fonts.body, color: colors.ink });
@@ -878,10 +878,10 @@ function renderTalkingPointsPage(doc, { profile, comparison, talkingPoints, sing
   });
   const factsParts = [
     `Size: ${cur.household_size}`,
-    `Current: ${fmtUsd(cur.annual_gross_income)}/yr (${cur.pct_fpl}% FPL)`,
-    ...(singleIncome ? [] : [`Proposed: ${fmtUsd(prop.annual_gross_income)}/yr (${prop.pct_fpl}% FPL)`]),
+    `Current: ${usd(cur.annual_gross_income)}/yr (${cur.pct_fpl}% FPL)`,
+    ...(singleIncome ? [] : [`Proposed: ${usd(prop.annual_gross_income)}/yr (${prop.pct_fpl}% FPL)`]),
     `CT SMI: ${cur.pct_smi}%`,
-    `Rent/Mtg: ${fmtUsd(profile.monthly_rent_mortgage)}/mo`,
+    `Rent/Mtg: ${usd(profile.monthly_rent_mortgage)}/mo`,
   ];
   page.drawText(factsParts.join('   |   '), {
     x: MARGIN + 10,

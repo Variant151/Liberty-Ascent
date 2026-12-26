@@ -1,4 +1,5 @@
 /** Plain-language reading of a pay change, built on the shared rules engine. */
+import { usd } from '../shared/money.mjs';
 import { evaluateHousehold, normalizeProfile } from './ct-rules-engine.mjs';
 
 export const PROGRAM_LABELS = {
@@ -7,7 +8,8 @@ export const PROGRAM_LABELS = {
 const STEP = 500;
 const LOOK_AHEAD = 100000;
 
-export const usd = value => `$${Math.round(Math.abs(Number(value) || 0)).toLocaleString('en-US')}`;
+/** The size of an amount. The words around it say which way it goes. */
+export const dollars = value => usd(Math.abs(Number(value) || 0));
 
 /**
  * The lowest yearly pay, above the pay being tested, that leaves the household
@@ -40,19 +42,19 @@ export function raiseAdvice(profile, comparison) {
   }
   if (pay < 0) {
     return net < 0
-      ? { tone: 'neutral', title: `You would have about ${usd(net)} a year less.`, text: `Your pay would drop by ${usd(pay)}. Lower taxes and higher benefits would make up some of it.`, changes }
-      : { tone: 'good', title: `You would have about ${usd(net)} a year more.`, text: `Your pay would drop by ${usd(pay)}, but lower taxes and higher benefits would more than make up for it.`, changes };
+      ? { tone: 'neutral', title: `You would have about ${dollars(net)} a year less.`, text: `Your pay would drop by ${dollars(pay)}. Lower taxes and higher benefits would make up some of it.`, changes }
+      : { tone: 'good', title: `You would have about ${dollars(net)} a year more.`, text: `Your pay would drop by ${dollars(pay)}, but lower taxes and higher benefits would more than make up for it.`, changes };
   }
   if (net >= 0) {
-    return { tone: 'good', title: `You would come out about ${usd(net)} a year ahead.`, text: `That is what is left of a ${usd(pay)} raise after taxes and changes to your benefits.`, changes };
+    return { tone: 'good', title: `You would come out about ${dollars(net)} a year ahead.`, text: `That is what is left of a ${dollars(pay)} raise after taxes and changes to your benefits.`, changes };
   }
   const recovery = recoveryPay(profile, comparison);
   return {
     tone: 'warning',
-    title: `This raise could leave you with about ${usd(net)} a year less.`,
+    title: `This raise could leave you with about ${dollars(net)} a year less.`,
     text: recovery
-      ? `Your pay would go up ${usd(pay)}, but taxes and lost benefits add up to more than that. You would be back to where you are now at about ${usd(recovery)} a year.`
-      : `Your pay would go up ${usd(pay)}, but taxes and lost benefits add up to more than that.`,
+      ? `Your pay would go up ${dollars(pay)}, but taxes and lost benefits add up to more than that. You would be back to where you are now at about ${dollars(recovery)} a year.`
+      : `Your pay would go up ${dollars(pay)}, but taxes and lost benefits add up to more than that.`,
     recovery,
     changes,
   };
