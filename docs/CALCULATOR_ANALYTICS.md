@@ -27,6 +27,7 @@ How the admin page is protected:
 - The Cloudflare Access application **Liberty Ascent Admin** covers `libertyascent.dev/admin` and everything under it. It is separate from the private beta's, so beta testers cannot open the reports.
 - The admin sign-in covers only `/admin`, so its pages must not load files from anywhere else on the site. Styles are sent inside the page and fonts come from `/admin/fonts/`.
 - `functions/admin/_middleware.js` checks the signed Access token again, using `ANALYTICS_ACCESS_TEAM_DOMAIN` and `ANALYTICS_ACCESS_AUD` in `wrangler.toml`. Any other address, including previews and the main site, answers 403. If a setting is missing, everyone gets 403.
+- A Cloudflare service token allowed on that application can open `/admin`, `/admin/analytics` and the fonts, and nothing else. The CSV downloads and the older report addresses need the owner's own sign-in. See "Claude's key" in `SOLO_DEV_PLAYBOOK.md`.
 - Reports show totals only. The CSV has daily totals, never a single run.
 
 The older report addresses (`/api/calculator/analytics`, `/api/calculator/export`, and GET on `submissions` and `events`) use the same check. No sign-in page covers them, so they answer 403 to everyone. Don't put Access on `submissions` or `events`, which also receive visitor posts.
