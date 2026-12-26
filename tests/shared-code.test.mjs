@@ -37,7 +37,7 @@ test('the rules engine and the towns use only shared codes', () => {
 /** Follows scripts, styles and module imports from every page and checks that the build ships them. */
 test('the build publishes every file the pages load', async () => {
   const build = await read('scripts/build.mjs');
-  const shipped = [...build.matchAll(/const (?:siteFiles|fullAppExtras) = \[([^\]]+)\]/g)]
+  const shipped = [...build.matchAll(/const siteFiles = \[([^\]]+)\]/g)]
     .flatMap(([, list]) => [...list.matchAll(/'([^']+)'/g)].map(match => match[1]));
   const queue = Object.keys(PAGES);
   const seen = new Set(queue);

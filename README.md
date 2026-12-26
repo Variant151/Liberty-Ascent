@@ -89,7 +89,7 @@ The backend is prepared for Cloudflare Pages Functions. For a buildless static d
 node scripts/build.mjs
 ```
 
-The default build excludes the invite-only `/beta/` application. Its opt-in interest and use-case counts use a dedicated database and carry `source = 'beta'` for reporting. See the [private beta runbook](docs/PRIVATE_BETA.md) for access controls, activation, and report queries.
+The beta and main sites are built from the same files. See the [private beta runbook](docs/PRIVATE_BETA.md) for access and databases.
 
 For example, after installing and authenticating Wrangler for the Cloudflare account, create the database and apply the schema:
 

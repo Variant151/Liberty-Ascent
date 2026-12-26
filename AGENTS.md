@@ -90,7 +90,7 @@ Read [docs/ANALYTICS_DASHBOARD_SPEC.md](docs/ANALYTICS_DASHBOARD_SPEC.md) in ful
 
 ### `build out private beta`
 
-Implement or update the invite-only `/beta/` build (`BUILD_PRIVATE_BETA=true`) using separate beta D1 bindings and Cloudflare Access enforcement on all hostnames and preview aliases. Keep stable pages untouched.
+Work on the `beta` branch, which serves the invite-only site at libertyascent.dev from the same code as the main site. Keep the separate beta D1 bindings (`BETA_COUNTS_DB`, `BETA_CALC_ANALYTICS_DB`) and Cloudflare Access enforcement on all hostnames and preview aliases. See [docs/PRIVATE_BETA.md](docs/PRIVATE_BETA.md).
 
 ### `build out eligibility questionnaire`
 
