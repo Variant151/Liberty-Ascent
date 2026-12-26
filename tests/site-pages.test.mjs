@@ -5,6 +5,7 @@ import { findDrops } from '../benefits/cliff-chart.mjs';
 import { compareScenarios, evaluateHousehold, sweepCliffCurve } from '../benefits/ct-rules-engine.mjs';
 import { raiseAdvice, recoveryPay } from '../benefits/raise-advice.mjs';
 import { savedDate } from '../benefits/resume-link.mjs';
+import { countText, visibleCount } from '../shared/list-view.mjs';
 import { PAGES, applyChrome } from '../scripts/sync-chrome.mjs';
 import { emptyToolkit } from '../toolkit/facts.mjs';
 import { toText } from '../toolkit/render.mjs';
@@ -106,4 +107,19 @@ test('the deposit letter goes out under the new address', () => {
   assert.match(text, /^Ana\n2 New Street/);
   assert.match(text, /moved out of 1 Old Street/);
   assert.match(text, /\$1,500\.00/);
+});
+
+test('long lists start short, and a button never reveals only one or two items', () => {
+  assert.deepEqual([4, 6, 8, 9, 53].map(total => visibleCount(total, 6)), [4, 6, 8, 6, 6]);
+  assert.equal(countText(6, 53, 'resource', 'resources'), 'Showing 6 of 53 resources');
+  assert.equal(countText(1, 1, 'resource', 'resources'), '1 resource');
+});
+
+test('every audience tag in the library can be filtered or is marked general', async () => {
+  const window = {};
+  new Function('window', await read('resources-data.js'))(window);
+  const known = [...Object.values(window.CT_RESOURCE_AUDIENCE_GROUPS).flatMap(group => group.tags), ...window.CT_RESOURCE_GENERAL_AUDIENCES];
+  for (const { id, audience } of window.CT_RESOURCE_RECORDS) {
+    for (const tag of audience) assert.ok(known.includes(tag), `${id}: ${tag}`);
+  }
 });

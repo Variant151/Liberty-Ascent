@@ -12,7 +12,7 @@ import { urgentReferrals } from './urgent.mjs';
 import { answerLabel, button, element, inputError, questionInput, selectField } from './fields.mjs';
 import { afterTopic, firstPage, locate, moneyIds, nextPage, pageEntries, progress, suggestedTopics } from './flow.mjs';
 import { headline, householdNotes, summarize } from './summary.mjs';
-import { icon } from './icons.mjs';
+import { icon } from '../shared/icons.mjs';
 import { townPicker } from './town-picker.mjs';
 import * as progressStore from './progress.mjs';
 import { clearPrefill, savePrefill } from './prefill.mjs';

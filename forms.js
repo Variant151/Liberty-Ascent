@@ -1,10 +1,12 @@
+import { byText, shortList } from './shared/list-view.mjs';
+
 const formRecords = window.CT_FORM_RECORDS || [];
 const tabs = [document.querySelector('#services-tab'), document.querySelector('#forms-tab')];
 const panels = [document.querySelector('#services-panel'), document.querySelector('#forms-panel')];
 const formSearch = document.querySelector('#form-search');
 const formCategory = document.querySelector('#form-category');
-const formList = document.querySelector('#form-list');
-const formCount = document.querySelector('#form-count');
+const formSort = document.querySelector('#sort-forms');
+const SORTS = { name: byText((form) => form.title), topic: byText((form) => form.topic) };
 const emptyForms = document.querySelector('#no-forms');
 const clearFormSearch = document.querySelector('#clear-form-search');
 
@@ -115,6 +117,11 @@ function createFormCard(form) {
   return card;
 }
 
+const formList = shortList({
+  list: document.querySelector('#form-list'), count: document.querySelector('#form-count'),
+  create: createFormCard, one: 'form or application', many: 'forms and applications',
+});
+
 function renderForms() {
   const query = formSearch.value.trim().toLowerCase();
   const terms = query ? query.split(/\s+/) : [];
@@ -123,13 +130,14 @@ function renderForms() {
     const searchable = [form.title, form.provider, form.topic, form.kind, form.purpose, form.searchTerms].join(' ').toLowerCase();
     return topicMatch && terms.every((term) => searchable.includes(term));
   });
-  formList.replaceChildren(...filtered.map(createFormCard));
-  formCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'form or application' : 'forms and applications'}`;
+  if (SORTS[formSort.value]) filtered.sort(SORTS[formSort.value]);
+  formList.show(filtered);
   emptyForms.hidden = filtered.length > 0;
   clearFormSearch.hidden = !formSearch.value;
 }
 
 formSearch.addEventListener('input', renderForms);
 formCategory.addEventListener('change', renderForms);
+formSort.addEventListener('change', renderForms);
 clearFormSearch.addEventListener('click', () => { formSearch.value = ''; renderForms(); formSearch.focus(); });
 renderForms();
