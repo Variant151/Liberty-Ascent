@@ -1,12 +1,12 @@
+import { PAYMENTS_PER_YEAR } from '../shared/money.mjs';
 import { known } from './validation.mjs';
 
-const annualPeriods = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, yearly: 1 };
 
 export function monthlyIncome(answer) {
   if (answer === 'none') return 0;
   if (!Array.isArray(answer) || !answer.length || answer.some(item =>
-    !Number.isFinite(item?.amount) || item.amount < 0 || !Object.hasOwn(annualPeriods, item.frequency))) return null;
-  return answer.reduce((total, item) => total + item.amount * annualPeriods[item.frequency], 0) / 12;
+    !Number.isFinite(item?.amount) || item.amount < 0 || !Object.hasOwn(PAYMENTS_PER_YEAR, item.frequency))) return null;
+  return answer.reduce((total, item) => total + item.amount * PAYMENTS_PER_YEAR[item.frequency], 0) / 12;
 }
 
 // These are candidate groupings for follow-up. Agencies apply exceptions and

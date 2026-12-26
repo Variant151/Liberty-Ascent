@@ -1,18 +1,13 @@
+/**
+ * Cloudflare Pages Function: /api/case-records
+ * Keeps records that were encrypted in the browser. Opening one takes its recovery code.
+ * Records expire after 30 days.
+ */
+import { hasExactKeys, json, methodNotAllowed, readJson } from '../_shared/http.js';
+
 const MAX_BODY_BYTES = 100 * 1024;
 const MAX_CIPHERTEXT_CHARS = 96 * 1024;
 const RETENTION_SECONDS = 30 * 24 * 60 * 60;
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-    },
-  });
-}
 
 function validId(value) {
   return typeof value === 'string' && /^[a-f\d]{32}$/u.test(value);
@@ -28,29 +23,11 @@ async function tokenDigest(token) {
   return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function sameOrigin(request) {
-  const origin = request.headers.get('Origin');
-  return Boolean(origin && origin === new URL(request.url).origin);
-}
-
 export async function onRequest({ request, env }) {
-  if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+  if (request.method !== 'POST') return methodNotAllowed('POST');
   if (!env.DB) return json({ error: 'Encrypted case storage is not configured.' }, 503);
-  if (!sameOrigin(request)) return json({ error: 'This request must come from the Liberty Ascent site.' }, 403);
-  if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) {
-    return json({ error: 'Send the encrypted case record as JSON.' }, 415);
-  }
-  const contentLength = Number(request.headers.get('Content-Length') ?? 0);
-  if (contentLength > MAX_BODY_BYTES) return json({ error: 'The encrypted record is too large.' }, 413);
-
-  let body;
-  try {
-    const text = await request.text();
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return json({ error: 'The encrypted record is too large.' }, 413);
-    body = JSON.parse(text);
-  } catch {
-    return json({ error: 'The encrypted record could not be read.' }, 400);
-  }
+  const { body, error } = await readJson(request, { maxBytes: MAX_BODY_BYTES, subject: 'encrypted record' });
+  if (error) return error;
   if (!body || Array.isArray(body) || typeof body.action !== 'string') return json({ error: 'Choose a valid case record action.' }, 400);
 
   const now = Math.floor(Date.now() / 1000);
@@ -58,7 +35,7 @@ export async function onRequest({ request, env }) {
 
   if (body.action === 'create') {
     const keys = ['action', 'recordId', 'tokenHash', 'iv', 'ciphertext'];
-    if (Object.keys(body).length !== keys.length || keys.some((key) => !Object.hasOwn(body, key))) {
+    if (!hasExactKeys(body, keys)) {
       return json({ error: 'The encrypted record has unexpected fields.' }, 400);
     }
     if (!validId(body.recordId)
@@ -76,9 +53,7 @@ export async function onRequest({ request, env }) {
     return json({ ok: true, expiresAt });
   }
 
-  const keys = body.action === 'read' ? ['action', 'recordId', 'token']
-    : body.action === 'delete' ? ['action', 'recordId', 'token'] : null;
-  if (!keys || Object.keys(body).length !== keys.length || keys.some((key) => !Object.hasOwn(body, key))) {
+  if (!['read', 'delete'].includes(body.action) || !hasExactKeys(body, ['action', 'recordId', 'token'])) {
     return json({ error: 'Choose a valid case record action.' }, 400);
   }
   if (!validId(body.recordId) || !validToken(body.token)) return json({ error: 'The recovery code is invalid.' }, 400);

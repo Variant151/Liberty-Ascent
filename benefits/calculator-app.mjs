@@ -6,7 +6,7 @@
 import { CT_TOWNS, townToRegion } from './ct-towns.mjs';
 import { compareScenarios, normalizeProfile } from './ct-rules-engine.mjs';
 import { mountCliffChart } from './cliff-chart.mjs';
-import { raiseAdvice, usd } from './raise-advice.mjs';
+import { raiseAdvice, dollars } from './raise-advice.mjs';
 import {
   buildAnalyticsPayload,
   loadCalculatorHandoff,
@@ -18,7 +18,8 @@ import {
   resetAnalyticsRun,
 } from './analytics-client.mjs';
 import { renderAgencyPacketWidget } from './agency-packet.mjs';
-import { PREFILL_KEY, calculatorPrefill } from '../toolkit/facts.mjs';
+import { calculatorPrefill } from '../toolkit/facts.mjs';
+import { PREFILL_KEY, openTool, writeTab } from '../shared/handoff.mjs';
 
 const PRESETS = {
   hartford_single_parent: {
@@ -54,7 +55,7 @@ const PRESETS = {
 const $ = (id) => document.getElementById(id);
 const signed = (n) => {
   const v = Math.round(Number(n) || 0);
-  return v === 0 ? '$0' : `${v > 0 ? '+' : '\u2212'}${usd(v)}`;
+  return v === 0 ? '$0' : `${v > 0 ? '+' : '\u2212'}${dollars(v)}`;
 };
 const STATUS_LABELS = {
   eligible: 'Likely fit', near_cliff: 'Near the limit', phase_out: 'Shrinking', ineligible: 'Not a match', not_applicable: 'Doesn\u2019t apply',
@@ -73,12 +74,8 @@ const OWN_INPUTS = {
 };
 
 function openToolkit() {
-  try {
-    sessionStorage.setItem(PREFILL_KEY, JSON.stringify(calculatorPrefill(readInputs().profile, ownFields)));
-  } catch {
-    // The toolkit still opens, just without prefilled details.
-  }
-  window.location.href = 'toolkit.html?from=calculator';
+  writeTab(PREFILL_KEY, calculatorPrefill(readInputs().profile, ownFields));
+  openTool('toolkit', 'calculator');
 }
 
 // Adults the screener said programs count separately. The form has no fields for them.
@@ -170,8 +167,8 @@ function renderTiles(cmp) {
   const { current, proposed } = cmp;
   const warn = cmp.is_benefits_cliff ? 'kpi-cliff' : '';
   $('kpi-strip').innerHTML = [
-    ['Now', `${usd(current.net_resources_annual)} a year`, `After taxes, with ${usd(current.total_benefits_annual)} in benefits`, ''],
-    ['With the new pay', `${usd(proposed.net_resources_annual)} a year`, `After taxes, with ${usd(proposed.total_benefits_annual)} in benefits`, ''],
+    ['Now', `${dollars(current.net_resources_annual)} a year`, `After taxes, with ${dollars(current.total_benefits_annual)} in benefits`, ''],
+    ['With the new pay', `${dollars(proposed.net_resources_annual)} a year`, `After taxes, with ${dollars(proposed.total_benefits_annual)} in benefits`, ''],
     ['Difference', `${signed(cmp.delta_net_annual)} a year`, `${signed(cmp.delta_net_monthly)} a month`, warn || (cmp.delta_net_annual > 0 ? 'kpi-positive' : '')],
     [...perDollar(cmp), `Taxes ${signed(cmp.delta_taxes_annual)}, benefits ${signed(cmp.delta_benefits_annual)}`, warn],
   ].map(([label, value, note, className]) => `
@@ -195,7 +192,7 @@ function renderPrograms({ current, program_deltas: deltas }) {
           <span class="status-pill status-${program.status}">${STATUS_LABELS[program.status] ?? program.status}</span>
         </div>
         <div class="program-amounts">
-          <span class="program-annual">${usd(program.monthly_value)} <small>a month</small></span>
+          <span class="program-annual">${dollars(program.monthly_value)} <small>a month</small></span>
           <span class="program-delta ${delta < 0 ? 'delta-neg' : delta > 0 ? 'delta-pos' : ''}">${delta ? `New pay: ${signed(delta)} a year` : 'No change'}</span>
         </div>
         <p class="program-tier">${program.tier_label}</p>
@@ -212,8 +209,8 @@ function renderPrograms({ current, program_deltas: deltas }) {
 
 function renderAll() {
   const { profile, proposedIncome } = readInputs();
-  $('lbl-current-income').textContent = usd(profile.annual_gross_income);
-  $('lbl-proposed-income').textContent = usd(proposedIncome);
+  $('lbl-current-income').textContent = dollars(profile.annual_gross_income);
+  $('lbl-proposed-income').textContent = dollars(proposedIncome);
   const comparison = compareScenarios(profile, proposedIncome);
   lastComparison = { profile, comparison };
   const { household_size: size, pct_fpl: poverty, pct_smi: median } = comparison.current;

@@ -4,6 +4,8 @@ Use any shorthand phrase below with your coding agent (Gemini, Cursor, Codex, Cl
 
 ## General Guardrails
 
+* **Build for the whole product**: Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code. If a second tool needs something, move it to its shared home instead of copying it.
+
 * **Connecticut-only scope**: Every location selector across the site (Quick/Full/Deep Screener, work location, and Cliff Calculator) must use only the 169 Connecticut towns in `benefits/ct-towns.mjs` and `specs/questionnaire.json` (`P001`, `P004`, `E025`).
 
 * **Single source of truth**: Keep `backend/ct_policy_2026.json` and `benefits/ct-policy-2026.mjs` locked in sync via `npm run sync:policy`. Never duplicate rules or break Python/JavaScript parity.

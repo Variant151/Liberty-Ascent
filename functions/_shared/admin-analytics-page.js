@@ -1,6 +1,7 @@
 /** Builds the /admin/analytics page. */
+import { REGIONS } from '../../shared/codes.mjs';
 import {
-  AREAS, NONE, PERIODS, REPORTS, SMALLEST_GROUP, TOOLS, buildHeadlines, buildTables, buildTrends,
+  NONE, PERIODS, REPORTS, SMALLEST_GROUP, TOOLS, buildHeadlines, buildTables, buildTrends,
 } from './admin-analytics.js';
 import { NOTHING, adminPage, columnChart, escapeHtml as e, nameOf, number, tile } from './admin-ui.js';
 
@@ -81,7 +82,7 @@ export function renderAnalytics(options, data, style) {
       ${select('site', 'Site', { beta: 'Beta', main: 'Main site' }, site)}
       ${select('days', 'Period', PERIODS, days)}
       ${select('tool', 'Tool', TOOLS, tool)}
-      ${select('region', 'Region', { all: 'All regions', ...Object.fromEntries(AREAS.map((area) => [area, nameOf(area)])) }, region)}
+      ${select('region', 'Region', { all: 'All regions', ...Object.fromEntries(REGIONS.map((area) => [area, nameOf(area)])) }, region)}
       <button class="button button-dark" type="submit">Show</button>
       <a class="button button-outline" href="/admin/analytics-export?${e(query)}">Download CSV</a>
     </form>

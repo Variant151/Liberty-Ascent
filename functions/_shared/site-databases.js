@@ -9,7 +9,12 @@
  */
 export function siteDatabases(request, env) {
   const mainHosts = String(env.MAIN_SITE_HOSTNAME || '').split(',').map((host) => host.trim()).filter(Boolean);
-  return mainHosts.includes(new URL(request.url).hostname)
+  return databasesFor(mainHosts.includes(new URL(request.url).hostname) ? 'main' : 'beta', env);
+}
+
+/** Only the signed-in admin pages choose a site by name. Everything else uses siteDatabases(). */
+export function databasesFor(site, env) {
+  return site === 'main'
     ? { counts: env.DB, calculator: env.CALC_ANALYTICS_DB }
     : { counts: env.BETA_COUNTS_DB, calculator: env.BETA_CALC_ANALYTICS_DB };
 }

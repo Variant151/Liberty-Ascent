@@ -1,4 +1,7 @@
 /** Read-only report queries for /admin. Every query is a total; no single run is ever listed. */
+import { LIKELY_STATUSES } from '../../shared/codes.mjs';
+import { databasesFor } from './site-databases.js';
+
 export const RANGES = [7, 30, 90];
 
 export function reportOptions(request, env, release) {
@@ -13,9 +16,7 @@ export function reportOptions(request, env, release) {
     days,
     since,
     today,
-    databases: site === 'main'
-      ? { counts: env.DB, calculator: env.CALC_ANALYTICS_DB }
-      : { counts: env.BETA_COUNTS_DB, calculator: env.BETA_CALC_ANALYTICS_DB },
+    databases: databasesFor(site, env),
   };
 }
 
@@ -47,7 +48,7 @@ export async function readReport(options) {
     programs: () => rows(
       calculator,
       `SELECT p.program_key AS name,
-         SUM(CASE WHEN p.status IN ('eligible', 'near_cliff', 'phase_out') THEN 1 ELSE 0 END) AS total
+         SUM(CASE WHEN p.status IN ('${LIKELY_STATUSES.join("', '")}') THEN 1 ELSE 0 END) AS total
        FROM shared_program_results p JOIN shared_summaries s ON s.id = p.submission_id
        WHERE s.day_utc >= ? GROUP BY p.program_key ORDER BY total DESC, name`,
       since,

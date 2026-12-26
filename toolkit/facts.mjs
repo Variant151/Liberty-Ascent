@@ -6,13 +6,9 @@
  * the tab closes. Nothing in toolkit/ sends a visitor's details anywhere.
  */
 import { CT_TOWNS } from '../benefits/ct-towns.mjs';
+import { PREFILL_KEY, TOOLKIT_KEY, clearTab, readTab, tabStorage, writeTab } from '../shared/handoff.mjs';
+import { PAYMENTS_PER_YEAR } from '../shared/money.mjs';
 
-/** Written by the screener or calculator, read once by the toolkit, then removed. */
-export const PREFILL_KEY = 'liberty_ascent_prefill_v1';
-/** The toolkit's own working copy for this tab. */
-export const TOOLKIT_KEY = 'liberty_ascent_toolkit_v1';
-
-const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, yearly: 1 };
 export const FREQUENCIES = {
   weekly: 'Weekly', biweekly: 'Every two weeks', semimonthly: 'Twice monthly',
   monthly: 'Monthly', yearly: 'Yearly', once: 'One time',
@@ -93,7 +89,7 @@ export function toAmount(value) {
 
 export function monthly(amount, frequency) {
   const number = toAmount(amount);
-  return number == null || !Object.hasOwn(PER_YEAR, frequency) ? null : number * PER_YEAR[frequency] / 12;
+  return number == null || !Object.hasOwn(PAYMENTS_PER_YEAR, frequency) ? null : number * PAYMENTS_PER_YEAR[frequency] / 12;
 }
 
 const plain = number => String(Math.round(number * 100) / 100);
@@ -245,24 +241,6 @@ export function calculatorPrefill(profile, changed) {
 
 export const emptyToolkit = () => ({ version: 1, facts: {}, origins: {}, tools: {} });
 
-/** Reading sessionStorage can itself throw when a browser blocks site data. */
-function tabStorage() {
-  try {
-    return globalThis.sessionStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function read(storage, key) {
-  try {
-    const value = JSON.parse(storage.getItem(key));
-    return isObject(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Adds new facts and remembers where each came from.
  * A new screener run replaces everything the last run supplied, so answers the
@@ -289,13 +267,13 @@ export function mergeFacts(toolkit, facts, origin) {
 /** Loads this tab's details and folds in anything the screener or calculator just handed over. */
 export function loadToolkit(storage = tabStorage()) {
   let toolkit = emptyToolkit();
-  const saved = read(storage, TOOLKIT_KEY);
+  const saved = readTab(TOOLKIT_KEY, storage);
   if (saved?.version === 1) {
     toolkit.facts = cleanFacts(saved.facts);
     if (isObject(saved.origins)) toolkit.origins = saved.origins;
     if (isObject(saved.tools)) toolkit.tools = saved.tools;
   }
-  const incoming = read(storage, PREFILL_KEY);
+  const incoming = readTab(PREFILL_KEY, storage);
   if (incoming?.version === 1) {
     if (isObject(incoming.snapshot)) {
       const programs = Array.isArray(incoming.programs) ? incoming.programs : [];
@@ -306,23 +284,15 @@ export function loadToolkit(storage = tabStorage()) {
     }
     saveToolkit(toolkit, storage);
   }
-  try { storage.removeItem(PREFILL_KEY); } catch { /* Storage is off in this browser. */ }
+  clearTab([PREFILL_KEY], storage);
   return toolkit;
 }
 
 /** Returns false when the browser blocks storage, so the page can say so. */
 export function saveToolkit(toolkit, storage = tabStorage()) {
-  try {
-    storage.setItem(TOOLKIT_KEY, JSON.stringify(toolkit));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeTab(TOOLKIT_KEY, toolkit, storage);
 }
 
 export function clearToolkit(storage = tabStorage()) {
-  try {
-    storage.removeItem(TOOLKIT_KEY);
-    storage.removeItem(PREFILL_KEY);
-  } catch { /* Nothing was stored. */ }
+  clearTab([TOOLKIT_KEY, PREFILL_KEY], storage);
 }

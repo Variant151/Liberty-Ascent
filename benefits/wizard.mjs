@@ -3,7 +3,7 @@ import schema from '../specs/questionnaire-data.mjs';
 import { activeState, catalog, getAnswer, initialState, recordEntries, removePerson, reviewEntries, setAnswer, statewide, steps } from './state.mjs';
 import { known, skipped, valid } from './validation.mjs';
 import { buildAnalyticsPayload, saveCalculatorHandoff } from './profile-bridge.mjs';
-import { recordAnalyticsEvent, recordAnalyticsSubmission } from './analytics-client.mjs';
+import { mountAnalyticsConsent, recordAnalyticsEvent, recordAnalyticsSubmission, resetAnalyticsRun } from './analytics-client.mjs';
 import { noticeHelp } from './reporting.mjs';
 import { clearOnLeave } from './privacy.mjs';
 import { downloadScreenerPdf } from './pdf-export.mjs';
@@ -15,8 +15,9 @@ import { headline, householdNotes, summarize } from './summary.mjs';
 import { icon } from './icons.mjs';
 import { townPicker } from './town-picker.mjs';
 import * as progressStore from './progress.mjs';
-import * as analytics from './analytics-client.mjs';
-import { clearPrefill, savePrefill, toolkitPage } from './prefill.mjs';
+import { clearPrefill, savePrefill } from './prefill.mjs';
+import { financesPanel, link, noticePanel, programIcons, resultCard, resultGroup } from './results-view.mjs';
+import { openTool } from '../shared/handoff.mjs';
 
 const wizard = document.querySelector('#wizard');
 const live = document.querySelector('#live-summary');
@@ -53,17 +54,6 @@ const recordSettings = {
     help: 'Add an anonymous entry for each vehicle you want to include. Leave out registration details.',
   },
 };
-
-function link(label, url) {
-  const node = element('a', label);
-  node.href = url;
-  // Answers live only in this page, so open other pages beside it.
-  if (!url.startsWith('tel:')) {
-    node.target = '_blank';
-    node.rel = 'noopener noreferrer';
-  }
-  return node;
-}
 
 function actions(...buttons) {
   const node = element('div', null, 'assessment-actions step-actions');
@@ -129,7 +119,7 @@ function clear(focus = true) {
   editReturn = undefined;
   visited = ['start'];
   position = 0;
-  analytics.resetAnalyticsRun?.();
+  resetAnalyticsRun();
   show('start', focus);
 }
 
@@ -684,94 +674,6 @@ function renderReview() {
   actions(...controls, button('See results', () => go('results'), 'dark'));
 }
 
-const programIcons = { snap: 'food', husky: 'health', wic: 'child', ceap: 'heat', care4kids: 'child', eitc: 'tax' };
-
-function resultLinks(row) {
-  const links = element('ul', null, 'result-links');
-  const addLink = (label, url) => {
-    const item = element('li');
-    item.append(link(label, url));
-    links.append(item);
-  };
-  const resource = window.CT_RESOURCE_RECORDS.find(record => record.id === row.resource);
-  if (resource && resource.url !== row.source) addLink(resource.name, resource.url);
-  const form = window.CT_FORM_RECORDS.find(record => record.id === row.form);
-  if (form) addLink(form.title, form.officialUrl);
-  return links;
-}
-
-function renderResult(row, { compact = false } = {}) {
-  const article = element('article', null, `assessment-result${compact ? ' compact' : ''}`);
-  const title = element('div', null, 'assessment-result-title');
-  if (programIcons[row.id] && !compact) {
-    const badge = element('span', null, 'result-icon');
-    badge.append(icon(programIcons[row.id]));
-    title.append(badge);
-  }
-  const name = element('div');
-  name.append(element('h4', row.name));
-  if (row.about) name.append(element('p', row.about));
-  title.append(name);
-  if (row.value && !compact) {
-    const value = element('p', null, 'result-value');
-    value.append(element('strong', row.value.amount), element('span', row.value.note));
-    title.append(value);
-  }
-  article.append(title);
-  const { calcResult } = row;
-  if (calcResult?.status === 'near_cliff') {
-    article.append(element('p', 'Your income is close to the limit for this program, so ask before your pay changes.', 'calc-cliff-note'));
-  }
-  if (compact && calcResult) article.append(element('p', `Why: ${calcResult.tier_label}.`));
-  for (const line of [...row.matchesText, ...row.existingText]) article.append(element('p', line));
-
-  const more = element('details', null, 'result-more');
-  more.append(element('summary', 'What to prepare and confirm'));
-  if (row.documents) more.append(element('p', row.documents));
-  if (row.missing.length) {
-    const missing = element('ul');
-    for (const fact of row.missing) missing.append(element('li', fact));
-    more.append(element('p', 'The agency will still confirm:', 'result-label'), missing);
-  }
-  if (calcResult && !compact) {
-    more.append(element('p', 'How we estimated this:', 'result-label'), element('p', `${calcResult.tier_label}. ${calcResult.notes}`));
-  }
-  const links = resultLinks(row);
-  if (links.children.length) more.append(links);
-
-  const apply = link(row.kind === 'referral' ? 'Visit the official page' : 'How to apply', row.source);
-  apply.className = `button ${compact || row.kind === 'referral' ? 'button-outline' : 'button-dark'}`;
-  apply.setAttribute('aria-label', `${apply.textContent}: ${row.name}`);
-  const foot = element('div', null, 'result-foot');
-  foot.append(apply, more);
-  article.append(foot);
-  return article;
-}
-
-function resultGroup(title, description, rows, options) {
-  if (!rows.length) return;
-  const section = element('section', null, 'match-group');
-  section.append(element('h3', title), element('p', description), ...rows.map(row => renderResult(row, options)));
-  wizard.append(section);
-}
-
-function renderNotice(snapshot, outside) {
-  const dssNotice = !outside && (!known(snapshot.answers.G002) || snapshot.answers.G002 === 'dss');
-  const help = element('div', null, 'notice-assistance');
-  const appeal = window.CT_FORM_RECORDS.find(record => record.id === 'dss-fair-hearing');
-  const tools = element('ul');
-  for (const node of [
-    link('Open the notice and appeal tools', 'index.html#understand'),
-    dssNotice && appeal?.prepForm && link('Prepare a hearing letter for a DSS notice', `index.html?form=${encodeURIComponent(appeal.prepForm)}#prepare-response`),
-  ].filter(Boolean)) {
-    const item = element('li');
-    item.append(node);
-    tools.append(item);
-  }
-  help.append(element('h3', 'Help with a benefits notice'), element('p', 'Follow the dates and instructions printed on your notice.'), tools);
-  wizard.append(help);
-}
-
 function renderHeadline(summary) {
   const { calculation, groups } = summary;
   const total = headline(summary);
@@ -809,26 +711,6 @@ function renderDeeper() {
   wizard.append(deeper);
 }
 
-function renderFinances({ calculation }) {
-  const details = element('details', null, 'assessment-details');
-  const box = element('div', null, 'calc-summary-banner');
-  const usd = n => `$${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
-  const grid = element('div', null, 'calc-kpi-grid');
-  for (const [label, value, note] of [
-    ['Yearly income before taxes', usd(calculation.annual_gross_income), `${calculation.pct_fpl}% of the federal poverty level`],
-    ['Estimated taxes', usd(calculation.estimated_taxes_annual), 'Payroll, federal and Connecticut'],
-    ['Estimated benefits', `${usd(calculation.total_benefits_annual)} a year`, 'Includes the value of health coverage'],
-    ['After taxes and benefits', `${usd(calculation.net_resources_annual)} a year`, 'Includes the value of health coverage'],
-  ]) {
-    const card = element('div', null, 'calc-kpi');
-    card.append(element('span', label, 'calc-kpi-label'), element('strong', value, 'calc-kpi-value'), element('span', note, 'calc-kpi-sub'));
-    grid.append(card);
-  }
-  box.append(grid);
-  details.append(element('summary', 'See the full household picture'), box);
-  wizard.append(details);
-}
-
 function renderResults() {
   heading('Your results');
   const snapshot = activeState(state);
@@ -840,42 +722,39 @@ function renderResults() {
     const info = element('p', 'This assessment covers Connecticut. ');
     info.append(link('Find local services through 211', 'https://www.211.org/'));
     wizard.append(info);
-    if (notice) renderNotice(snapshot, outside);
+    if (notice) wizard.append(noticePanel(snapshot, outside));
     actions(button('Back', back), button('Add my Connecticut town', () => go('region'), 'dark'));
     return;
   }
 
   const summary = summarize(state, snapshot);
-  const { rows, groups, profile, meta, calculation, comparison } = summary;
-  recordAnalyticsEvent({ source: 'questionnaire', eventType: 'assessment_completed', assessmentMode: state.mode, ctRegion: profile.region, metadata: { topics_count: (snapshot.topics || []).length, income_reported: meta.income_reported } });
+  const { rows, groups, profile, calculation, comparison } = summary;
+  recordAnalyticsEvent({ source: 'questionnaire', eventType: 'assessment_completed', assessmentMode: state.mode, ctRegion: profile.region });
   if (calculation && comparison) {
     recordAnalyticsSubmission({
-      ...buildAnalyticsPayload({ profile, comparison, source: 'questionnaire', scenarioLabel: `Screener (${state.mode})` }),
+      ...buildAnalyticsPayload({ profile, comparison, source: 'questionnaire' }),
       assessment_mode: state.mode,
-      topics: snapshot.topics || [],
     });
   }
 
   renderHeadline(summary);
-  if (notice) renderNotice(snapshot, outside);
-  resultGroup('Apply for these first', 'Your answers fit these programs. They are in the order we would start.', groups.matches);
-  resultGroup('Worth asking about', 'You asked about these or may fit them. We need more to estimate an amount.', groups.explore);
+  if (notice) wizard.append(noticePanel(snapshot, outside));
+  wizard.append(...resultGroup('Apply for these first', 'Your answers fit these programs. They are in the order we would start.', groups.matches));
+  wizard.append(...resultGroup('Worth asking about', 'You asked about these or may fit them. We need more to estimate an amount.', groups.explore));
 
   const tools = element('section', null, 'next-tools');
   tools.append(element('h3', 'Use your answers'));
   const toolRow = element('div', null, 'assessment-actions');
   const openToolkit = (hash = '') => {
     savePrefill(state, [...groups.matches, ...groups.explore].map(({ id }) => id));
-    window.location.href = `${toolkitPage}?from=questionnaire${hash}`;
+    openTool('toolkit', 'questionnaire', hash);
   };
-  if (toolkitPage) {
-    toolRow.append(button('Fill in my letters and worksheets', () => openToolkit(), 'dark'),
-      button('Plan and track my applications', () => openToolkit('#tool=application-tracker')));
-  }
+  toolRow.append(button('Fill in my letters and worksheets', () => openToolkit(), 'dark'),
+    button('Plan and track my applications', () => openToolkit('#tool=application-tracker')));
   toolRow.append(button('See what a raise would change', () => {
     recordAnalyticsEvent({ source: 'questionnaire', eventType: 'questionnaire_to_calculator_handoff', assessmentMode: state.mode, ctRegion: profile.region });
     saveCalculatorHandoff(profile);
-    window.location.href = 'calculator.html?from=questionnaire';
+    openTool('calculator', 'questionnaire');
   }), button('Download PDF results', () => {
     recordAnalyticsEvent({ source: 'questionnaire', eventType: 'report_downloaded', assessmentMode: state.mode });
     downloadScreenerPdf({ rows, profile, calculation, comparison, urgent, notice, mode: state.mode });
@@ -887,9 +766,9 @@ function renderResults() {
   wizard.append(tools);
 
   renderDeeper();
-  resultGroup('People who can help', 'These services fit what you told us.', groups.referrals);
+  wizard.append(...resultGroup('People who can help', 'These services fit what you told us.', groups.referrals));
   if (calculation) {
-    renderFinances(summary);
+    wizard.append(financesPanel(summary));
     const packet = element('details', null, 'assessment-details packet-details');
     const packetHost = element('div');
     packet.append(element('summary', 'Prepare for a call or visit to an agency'), packetHost);
@@ -900,7 +779,7 @@ function renderResults() {
   if (rest.length) {
     const alternatives = element('details', null, 'assessment-details other-programs');
     const list = element('div', null, 'other-program-results');
-    list.append(...rest.map(row => renderResult(row, { compact: true })));
+    list.append(...rest.map(row => resultCard(row, { compact: true })));
     alternatives.append(element('summary', 'Other Connecticut programs'), list);
     wizard.append(alternatives);
   }
@@ -1004,7 +883,7 @@ window.addEventListener('pageshow', event => {
   saved = progressStore.load(schema);
   show('start', false);
 });
-analytics.mountAnalyticsConsent?.(document.querySelector('#analytics-consent'));
+mountAnalyticsConsent(document.querySelector('#analytics-consent'));
 
 // A need chosen on the home page arrives in the fragment, which browsers do not
 // send to the server. It is applied once and removed from the address.

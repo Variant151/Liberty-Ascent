@@ -1,3 +1,5 @@
+import { REGIONS } from '../shared/codes.mjs';
+
 /** Complete list of all 169 Connecticut municipalities and their Care 4 Kids regions. */
 
 export const CT_TOWNS = {
@@ -354,6 +356,6 @@ export function townToRegion(value) {
   if (!value) return 'north_central';
   const v = String(value).toLowerCase();
   if (Object.hasOwn(CT_TOWN_REGIONS, v)) return CT_TOWN_REGIONS[v];
-  if (['eastern', 'north_central', 'northwest', 'south_central', 'southwest'].includes(v)) return v;
+  if (REGIONS.includes(v)) return v;
   return 'north_central';
 }

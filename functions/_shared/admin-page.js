@@ -1,4 +1,5 @@
 /** Builds the /admin page. It is plain HTML with no scripts. */
+import { REPORT_EVENTS, SCREENER_MODES } from '../../shared/codes.mjs';
 import { REPORTS, SMALLEST_GROUP } from './admin-analytics.js';
 import { RANGES } from './admin-reports.js';
 import { REPOSITORY, previewUrl } from './admin-status.js';
@@ -6,7 +7,6 @@ import {
   NOTHING, adminPage, columnChart, dayLabel, escapeHtml, link, nameOf, number, percent, tile,
 } from './admin-ui.js';
 
-const REPORT_EVENTS = ['report_downloaded', 'report_printed', 'pdf_exported'];
 const GITHUB = `https://github.com/${REPOSITORY}`;
 
 const e = escapeHtml;
@@ -56,7 +56,7 @@ function bars(section, caption, note) {
 
 function lengths({ daily }) {
   if (daily.error) return UNAVAILABLE;
-  const rows = ['quick', 'full', 'detailed', 'deep'].map((mode) => {
+  const rows = SCREENER_MODES.map((mode) => {
     const count = (type) => sum(daily.rows, (row) => row.source === 'questionnaire' && row.event_type === type && row.dimension_key === mode);
     return { mode, started: count('assessment_started'), finished: count('assessment_completed'), handoffs: count('questionnaire_to_calculator_handoff') };
   }).filter((row) => row.started || row.finished || row.handoffs);

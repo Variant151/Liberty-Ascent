@@ -1,6 +1,6 @@
 /** Line chart of what a household has left at each level of pay. Colors come from calculator.css. */
 import { sweepCliffCurve } from './ct-rules-engine.mjs';
-import { PROGRAM_LABELS, usd } from './raise-advice.mjs';
+import { PROGRAM_LABELS, dollars } from './raise-advice.mjs';
 
 const STEP = 1000;
 const HEIGHT = 300;
@@ -81,8 +81,8 @@ export function mountCliffChart(root) {
     cursor.setAttribute('x2', at);
     cursor.setAttribute('visibility', 'visible');
     const amount = document.createElement('strong');
-    amount.textContent = `${usd(point.net_resources)} left`;
-    tip.replaceChildren(amount, `at ${usd(point.gross_income)} a year`);
+    amount.textContent = `${dollars(point.net_resources)} left`;
+    tip.replaceChildren(amount, `at ${dollars(point.gross_income)} a year`);
     tip.hidden = false;
     tip.style.left = `${Math.min(Math.max(at, tip.offsetWidth / 2), width - tip.offsetWidth / 2)}px`;
   }
@@ -114,7 +114,7 @@ export function mountCliffChart(root) {
         const row = document.createElement('tr');
         for (const value of [point.gross_income, point.taxes, point.total_benefits, point.net_resources]) {
           const cell = document.createElement('td');
-          cell.textContent = usd(value);
+          cell.textContent = dollars(value);
           row.append(cell);
         }
         return row;

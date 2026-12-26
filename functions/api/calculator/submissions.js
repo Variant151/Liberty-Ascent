@@ -4,21 +4,19 @@
  * Reading summaries requires a verified Cloudflare Access sign-in.
  */
 import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
-import { MODES, REGIONS, hasExactKeys, json, readAnalyticsBody } from '../../_shared/analytics-request.js';
+import { hasExactKeys, json, methodNotAllowed, readJson } from '../../_shared/http.js';
 import { siteDatabases } from '../../_shared/site-databases.js';
+import { MODES, PROGRAM_KEYS, PROGRAM_STATUSES, REGIONS, RESULT_SOURCES } from '../../../shared/codes.mjs';
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
-const SOURCES = ['calculator', 'questionnaire'];
-const PROGRAMS = ['husky_health', 'snap', 'care4kids', 'ceap', 'wic', 'eitc'];
-const STATUSES = ['eligible', 'near_cliff', 'phase_out', 'ineligible', 'not_applicable'];
-const PROGRAM_KEYS = ['key', 'status', 'annual_value'];
+const PROGRAM_FIELDS = ['key', 'status', 'annual_value'];
 
 const wholeStep = (min, max, step) => (value) => (
   Number.isSafeInteger(value) && value >= min && value <= max && value % step === 0
 );
 const FIELDS = {
   id: (value) => typeof value === 'string' && UUID.test(value),
-  source: (value) => SOURCES.includes(value),
+  source: (value) => RESULT_SOURCES.includes(value),
   assessment_mode: (value) => MODES.includes(value),
   policy_year: (value) => typeof value === 'string' && /^\d{4}-\d{4}$/.test(value),
   ct_region: (value) => REGIONS.includes(value),
@@ -34,10 +32,10 @@ const FIELDS = {
   delta_net_annual: wholeStep(-10_000_000, 10_000_000, 500),
   emtr_pct: wholeStep(-500, 500, 5),
   is_benefits_cliff: (value) => typeof value === 'boolean',
-  programs: (value) => Array.isArray(value) && value.length === PROGRAMS.length
-    && new Set(value.map((program) => program?.key)).size === PROGRAMS.length
-    && value.every((program) => hasExactKeys(program, PROGRAM_KEYS) && PROGRAMS.includes(program.key)
-      && STATUSES.includes(program.status) && wholeStep(0, 1_000_000, 500)(program.annual_value)),
+  programs: (value) => Array.isArray(value) && value.length === PROGRAM_KEYS.length
+    && new Set(value.map((program) => program?.key)).size === PROGRAM_KEYS.length
+    && value.every((program) => hasExactKeys(program, PROGRAM_FIELDS) && PROGRAM_KEYS.includes(program.key)
+      && PROGRAM_STATUSES.includes(program.status) && wholeStep(0, 1_000_000, 500)(program.annual_value)),
 };
 
 async function list(request, db) {
@@ -65,7 +63,7 @@ async function list(request, db) {
 
 export async function onRequest({ request, env }) {
   if (request.method !== 'GET' && request.method !== 'POST') {
-    return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
+    return methodNotAllowed('GET, POST');
   }
   if (request.method === 'GET' && !(await isAnalyticsAdmin(request, env))) {
     return json({ error: 'Access denied.' }, 403);
@@ -74,7 +72,7 @@ export async function onRequest({ request, env }) {
   if (!db) return json({ error: 'Calculator analytics database is not configured.' }, 503);
   if (request.method === 'GET') return list(request, db);
 
-  const { body, error } = await readAnalyticsBody(request, Object.keys(FIELDS), 2048);
+  const { body, error } = await readJson(request, { keys: Object.keys(FIELDS), maxBytes: 2048 });
   if (error) return error;
   if (!Object.entries(FIELDS).every(([key, valid]) => valid(body[key]))) {
     return json({ error: 'Send valid, rounded analytics values.' }, 400);

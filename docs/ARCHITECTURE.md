@@ -1,0 +1,48 @@
+# How Liberty Ascent fits together
+
+Read this before changing code. The site is one product with several tools, so a change should fit the whole site and not only the page that prompted it.
+
+## What the code is built around
+
+1. **Answer once, use everywhere.** The screener is the centerpiece. What someone tells it can fill in the calculator, the letters and the worksheets.
+2. **Useful numbers, collected with permission.** Reports come from fixed codes and rounded figures that a visitor chose to share.
+3. **One codebase for beta and main.** Both sites run the same files. A setting decides what each one shows.
+4. **One set of rules.** Every estimate comes from the same Connecticut figures.
+
+## Where things live
+
+| Part | Home | Used by |
+| --- | --- | --- |
+| Codes the site counts, regions, program keys | `shared/codes.mjs` | Pages, `functions/api`, `/admin` |
+| Passing answers between tools | `shared/handoff.mjs` | Screener, calculator, letters |
+| Money and pay periods | `shared/money.mjs` | Every tool |
+| Benefit figures | `backend/ct_policy_2026.json`, then `npm run sync:policy` | Rules engine, Python backend |
+| Benefit rules | `benefits/ct-rules-engine.mjs`, matched by `backend/ct_rules.py` | Screener, calculator, PDFs |
+| Towns | `benefits/ct-towns.mjs` | Every tool |
+| Questions | `specs/questionnaire.json` | Screener |
+| Screener flow | `benefits/wizard.mjs`, with result cards in `benefits/results-view.mjs` | `benefits.html` |
+| Letters and worksheets | `toolkit/tools.mjs`, filled from `toolkit/facts.mjs` | `toolkit.html` |
+| Menu and footer | `scripts/sync-chrome.mjs`, then `npm run sync:chrome` | Every page |
+| Request checks and replies | `functions/_shared/http.js` | Every API endpoint |
+| Which database to use | `functions/_shared/site-databases.js` | APIs and `/admin` |
+| What gets published | `scripts/build.mjs` and `site-release.json` | Beta, main, previews |
+
+`shared/` holds only what both the pages and the server, or more than one tool, need. It must not import from the tools.
+
+## Adding something
+
+- **A letter or worksheet:** add one entry to `toolkit/tools.mjs`. If it needs a new detail, add it to `toolkit/facts.mjs` so the screener can fill it.
+- **Something to count:** add the code to `shared/codes.mjs`, send it from the page only after the visitor opts in, then add it to a report. Never send free text, names or towns.
+- **An endpoint:** use `readJson()` and `siteDatabases()`. If it only adds one to a monthly total, use `countChoice()`.
+- **A link that carries answers to another tool:** add it to `shared/handoff.mjs`. Do not use `sessionStorage` directly.
+- **A page:** add it to `PAGES` in `scripts/sync-chrome.mjs` and to the file list in `scripts/build.mjs`.
+- **A change to beta or main:** change the one shared copy on the `beta` branch. Do not make a second copy of a page or endpoint.
+
+`tests/shared-code.test.mjs` checks that pages send only known codes and that the build publishes every file a page loads.
+
+## Parts that predate this structure
+
+- **Home page forms.** The hearing letter, housing packet and eviction answer are built in `app.js`. They take contact details from the toolkit but are not toolkit entries.
+- **Two consent boxes.** The home page and library use `use-cases.js`. The screener and calculator use `benefits/analytics-client.mjs`.
+- **A second beta.** `functions/beta/`, the `BUILD_PRIVATE_BETA` and `BUILD_BETA_ONLY` build switches and `cloudflare/` come from an earlier design. No current Cloudflare project uses them. Do not extend them.
+- **Encrypted case records.** Beta and main both save these in the main database.
