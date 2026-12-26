@@ -88,7 +88,7 @@ ${links([['Benefits screener', 'benefits.html'], ['Raise calculator', 'calculato
 ${links([['Letters and worksheets', 'toolkit.html'], ['Check a notice', 'index.html#understand'], ['Prepare for eviction court', 'index.html#housing-route'], ['Ask DSS for a hearing', 'index.html#dss-builder']])}
           </ul>
         </div>
-        <div>
+        <div class="footer-call">
           <h2>Talk to someone</h2>
           <ul>
             <li><a href="tel:211">Call 2-1-1 for local help</a></li>
