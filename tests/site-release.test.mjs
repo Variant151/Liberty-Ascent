@@ -20,7 +20,7 @@ async function copyRepo(t) {
 
 function build(root, variables = {}) {
   const env = { ...process.env };
-  for (const name of ['CF_PAGES_BRANCH', 'GITHUB_REF_NAME', 'BUILD_PRIVATE_BETA', 'BUILD_BETA_ONLY', 'BUILD_BETA_GATE_HOME']) delete env[name];
+  for (const name of ['CF_PAGES_BRANCH', 'GITHUB_REF_NAME', 'BUILD_BETA_GATE_HOME']) delete env[name];
   return spawnSync(process.execPath, [join(root, 'scripts/build.mjs')], { env: { ...env, ...variables }, encoding: 'utf8' });
 }
 

@@ -6,8 +6,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = join(root, 'dist');
-const includeBeta = process.env.BUILD_PRIVATE_BETA === 'true';
-const betaOnly = process.env.BUILD_BETA_ONLY === 'true';
 const betaGateHome = process.env.BUILD_BETA_GATE_HOME === 'true';
 // Cloudflare Pages sets CF_PAGES_BRANCH and GitHub Actions sets GITHUB_REF_NAME.
 const branch = process.env.CF_PAGES_BRANCH || process.env.GITHUB_REF_NAME || '';
@@ -15,8 +13,6 @@ const siteFiles = [
   'index.html', 'resources.html', 'styles.css', 'holiday-theme.css', 'app.js', 'resources.js',
   'resources-data.js', 'forms.js', 'forms-data.js', 'use-cases.js', 'case-vault.js',
   'assets', 'forms', 'vendor',
-];
-const fullAppExtras = [
   '404.html', 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
   'embed-widget.js', 'admin.css', 'benefits', 'toolkit.html', 'toolkit.css', 'toolkit', 'shared', 'specs/questionnaire.json',
 ];
@@ -69,7 +65,7 @@ async function addPreviewBar(commit) {
 }
 
 await rm(output, { recursive: true, force: true });
-const noticeOnly = branch === 'main' && !betaGateHome && !betaOnly && await releaseMode() === 'notice';
+const noticeOnly = branch === 'main' && !betaGateHome && await releaseMode() === 'notice';
 try {
   if (noticeOnly) {
     await mkdir(output, { recursive: true });
@@ -87,32 +83,27 @@ try {
     await cp(join(root, '_headers'), join(output, '_headers'));
 
     const betaDest = join(output, 'beta');
-    await copySite(root, betaDest, [...siteFiles, ...fullAppExtras]);
+    await copySite(root, betaDest, siteFiles);
     const questionnaire = JSON.parse(await readFile(join(root, 'specs/questionnaire.json'), 'utf8'));
     await writeFile(join(betaDest, 'specs/questionnaire-data.mjs'), `export default ${JSON.stringify(questionnaire)};\n`);
     await writeFile(join(betaDest, '404.html'), noticeHtml);
   } else {
-    if (!betaOnly) {
-      await copySite(root, output, [...siteFiles, ...fullAppExtras, '_headers']);
-      // Package the schema as a first-party module so the assessment can use a
-      // connect-src 'none' CSP and work without fetching data after page load.
-      const questionnaire = JSON.parse(await readFile(join(root, 'specs/questionnaire.json'), 'utf8'));
-      await writeFile(join(output, 'specs/questionnaire-data.mjs'), `export default ${JSON.stringify(questionnaire)};\n`);
-      if (branch === 'main') {
-        // The launched site should be findable. Everything else stays out of search.
-        const headers = await readFile(join(output, '_headers'), 'utf8');
-        await writeFile(join(output, '_headers'), headers.replace(/^\/\*\r?\n[ \t]+X-Robots-Tag:.*\r?\n/m, ''));
-      }
-      // The admin page reads this to show which version is running.
-      const commit = currentCommit();
-      const release = existsSync(join(root, 'site-release.json')) ? await releaseMode() : '';
-      await writeFile(join(output, 'build-info.json'), `${JSON.stringify({ branch, commit, release, builtAt: new Date().toISOString() })}\n`);
-      const previewBranch = process.env.CF_PAGES_BRANCH;
-      if (previewBranch && previewBranch !== 'main' && previewBranch !== 'beta') await addPreviewBar(commit);
+    await copySite(root, output, [...siteFiles, '_headers']);
+    // Package the schema as a first-party module so the assessment can use a
+    // connect-src 'none' CSP and work without fetching data after page load.
+    const questionnaire = JSON.parse(await readFile(join(root, 'specs/questionnaire.json'), 'utf8'));
+    await writeFile(join(output, 'specs/questionnaire-data.mjs'), `export default ${JSON.stringify(questionnaire)};\n`);
+    if (branch === 'main') {
+      // The launched site should be findable. Everything else stays out of search.
+      const headers = await readFile(join(output, '_headers'), 'utf8');
+      await writeFile(join(output, '_headers'), headers.replace(/^\/\*\r?\n[ \t]+X-Robots-Tag:.*\r?\n/m, ''));
     }
-    if (includeBeta) {
-      await copySite(join(root, 'beta'), join(output, 'beta'), [...siteFiles, '404.html']);
-    }
+    // The admin page reads this to show which version is running.
+    const commit = currentCommit();
+    const release = existsSync(join(root, 'site-release.json')) ? await releaseMode() : '';
+    await writeFile(join(output, 'build-info.json'), `${JSON.stringify({ branch, commit, release, builtAt: new Date().toISOString() })}\n`);
+    const previewBranch = process.env.CF_PAGES_BRANCH;
+    if (previewBranch && previewBranch !== 'main' && previewBranch !== 'beta') await addPreviewBar(commit);
   }
 
   const routes = {
@@ -121,13 +112,10 @@ try {
     // spellings can't bypass the access check and reach a static beta file.
     // The notice has no use for the APIs, so they stay unrouted until launch.
     include: noticeOnly ? ['/beta', '/beta/*']
-      : includeBeta || betaOnly || betaGateHome ? ['/*'] : ['/api/*', '/admin', '/admin/*', '/beta', '/beta/*'],
+      : betaGateHome ? ['/*'] : ['/api/*', '/admin', '/admin/*', '/beta', '/beta/*'],
     exclude: [],
   };
   await mkdir(output, { recursive: true });
-  if (betaOnly && !betaGateHome) {
-    await writeFile(join(output, '404.html'), '<!doctype html><meta charset="utf-8"><title>Not found</title><h1>Not found</h1>\n');
-  }
   await writeFile(join(output, '_routes.json'), `${JSON.stringify(routes, null, 2)}\n`);
 } catch (error) {
   await rm(output, { recursive: true, force: true });
