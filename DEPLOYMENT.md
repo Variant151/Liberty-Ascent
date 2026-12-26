@@ -1,19 +1,26 @@
-# Liberty Ascent — GitHub Commit & Deployment Guide (v2.0)
+# Liberty Ascent — GitHub Commit, Portable Setup & Cloudflare Deployment Guide (v2.0)
+
+## 0. Portable Computer or New VM Quickstart (Zero Dependencies)
+Move or clone this repository to any Windows, macOS, or Linux laptop/VM with Node.js >= 18 and Python 3.10+:
+```bash
+npm run doctor      # Check Node, Python, optional backend PDF tools, and Wrangler
+npm run build       # Build self-contained static bundle -> dist/
+npm run preview     # Serve dist/ locally at http://127.0.0.1:8788 (zero npm install needed)
+npm test            # Verify all JS, PDF, and Python rules tests
+```
 
 ## 1. Pre-Commit Verification
 ```bash
-npm run test:js
-python3 -m unittest discover -s tests -v
-npm run build
+npm run ship:check
 ```
 
 ## 2. GitHub Commit & Push
+Work on `beta`. The **Copy beta to main** workflow carries it to `main` (see `SOLO_DEV_PLAYBOOK.md`, section 2).
 ```bash
-git init   # skip if already initialized
+git switch beta
 git add .
-git commit -m "Merge CT Benefits Cliff Calculator into Liberty Ascent with unified 2026-2027 rules engine and analytics D1 database"
-git branch -M main
-git push -u origin main
+git commit -m "Describe your update"
+git push origin beta
 ```
 
 ## 3. Provision the Dedicated Calculator Analytics D1 Database
@@ -29,8 +36,7 @@ npx wrangler d1 migrations apply liberty-ascent-calculator-analytics --remote
 
 ## 4. Deploy to Cloudflare Pages
 ```bash
-npm run build
-npx wrangler pages deploy dist --project-name liberty-ascent
+npm run deploy:manual   # main site, honoring site-release.json
 ```
 
 ## 5. Optional: Run the Python FastAPI + 1-Page Agency PDF Backend
@@ -38,9 +44,12 @@ npx wrangler pages deploy dist --project-name liberty-ascent
 pip install -r requirements.txt
 uvicorn backend.api:app --host 0.0.0.0 --port 8000
 ```
-Set `CF_ACCOUNT_ID`, `CF_D1_DATABASE_ID`, and `CF_API_TOKEN` to sync FastAPI directly to Cloudflare D1 (falls back to `local_calculator_analytics.db` SQLite automatically).
+The Python backend calculates and makes PDFs only. Analytics are written and read through the Cloudflare Pages Functions.
 
 ## 6. Query Analytics in Cloudflare D1
+
+The reports are at https://libertyascent.dev/admin (see [docs/CALCULATOR_ANALYTICS.md](docs/CALCULATOR_ANALYTICS.md)). The commands below read the same data with your Wrangler sign-in.
+
 ```bash
 npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_analytics_summary.sql
 npx wrangler d1 execute liberty-ascent-calculator-analytics --remote --file=queries/calculator_program_demand.sql

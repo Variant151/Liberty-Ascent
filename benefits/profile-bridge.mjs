@@ -1,5 +1,6 @@
 import { CT_TOWNS, isConnecticutLocation, townToRegion } from './ct-towns.mjs';
 const QUICK_INCOME_MIDPOINTS = {
+  none: 0,
   under15k: 12000,
   '15k_25k': 20000,
   '25k_38k': 32000,
@@ -19,6 +20,7 @@ const QUICK_INCOME_MIDPOINTS = {
  */
 
 import { monthlyIncome } from './household.mjs';
+import { isHousemate } from './questionnaire.mjs';
 import { evaluateHousehold, compareScenarios, normalizeProfile } from './ct-rules-engine.mjs';
 
 export const HANDOFF_STORAGE_KEY = 'liberty_ascent_calculator_handoff_v1';
@@ -57,6 +59,15 @@ function moneyPeriodToAnnual(val) {
   return amt * mult;
 }
 
+function householdAnnualIncome(answers) {
+  if (answers.quickIncome === 'none') return 0;
+  const { amount, frequency } = answers.incomeAmount ?? {};
+  if (Number.isFinite(amount) && amount >= 0 && Object.hasOwn(PERIOD_TO_ANNUAL, frequency)) {
+    return amount * PERIOD_TO_ANNUAL[frequency];
+  }
+  return Object.hasOwn(QUICK_INCOME_MIDPOINTS, answers.quickIncome) ? QUICK_INCOME_MIDPOINTS[answers.quickIncome] : null;
+}
+
 function extractPersonAnnualIncome(person, personIndex, records) {
   // 1. Detailed wizard person.income array (or 'none')
   const quickMonthly = monthlyIncome(person.income);
@@ -87,6 +98,31 @@ function extractPersonAnnualIncome(person, personIndex, records) {
   return { known: false, annual: 0 };
 }
 
+const isPregnant = person => ['pregnant', 'breastfeeding', 'postpartum'].includes(person.pregnancy) || person.C001 === 'yes';
+const isMinor = person => Number.isInteger(person.P005) ? person.P005 < 18 : ['under5', 'child', 'teen'].includes(person.age);
+const isElderlyOrDisabled = person => person.disability === 'yes' || person.D001 === 'yes' ||
+  (Number.isInteger(person.P005) ? person.P005 >= 60 : person.age === '65plus');
+
+/**
+ * Adults the applicant said buy food (`meals`) or file taxes (`tax`) separately. Someone stays
+ * in the group when the rules keep them together, or when their income isn't known: leaving
+ * them out but keeping their income would understate help.
+ */
+function livingApart(people, answer, togetherUnder, records) {
+  const isYoung = person => Number.isInteger(person.P005) && person.P005 < togetherUnder;
+  return people.flatMap((person, index) => {
+    if (!isHousemate(person, index) || person[answer] !== 'no') return [];
+    if (person.relationship === 'child' && isYoung(person)) return [];
+    if (person.relationship === 'parent' && (isYoung(people[0]) || isMinor(people[0]))) return [];
+    // A shared child puts both parents in one household.
+    if (person.relationship === 'partner' && people.some(isMinor)) return [];
+    const itemized = extractPersonAnnualIncome(person, index, records);
+    const { amount } = person.ownIncome ?? {};
+    if (!itemized.known && !Number.isFinite(amount)) return [];
+    return [{ index, income: itemized.known ? itemized.annual : moneyPeriodToAnnual(person.ownIncome) }];
+  });
+}
+
 /**
  * Converts a Liberty Ascent questionnaire `state` into a `HouseholdProfile`
  * plus metadata describing which inputs were explicitly reported vs. defaulted.
@@ -106,6 +142,7 @@ export function questionnaireStateToProfile(state) {
   let hasSpouse = false;
   let incomeKnownCount = 0;
   let totalAnnualIncome = 0;
+  let housemateIncomes = 0;
 
   people.forEach((person, idx) => {
     const exactAge = Number.isInteger(person.P005) && person.P005 >= 0 ? person.P005 : null;
@@ -140,24 +177,26 @@ export function questionnaireStateToProfile(state) {
     }
 
     if (person.relationship === 'spouse') hasSpouse = true;
-    if (['pregnant', 'breastfeeding', 'postpartum'].includes(person.pregnancy) || person.C001 === 'yes') {
-      pregnant = true;
-    }
-    if (person.disability === 'yes' || person.D001 === 'yes') {
-      elderlyOrDisabled = true;
-    }
+    if (isPregnant(person)) pregnant = true;
+    if (person.disability === 'yes' || person.D001 === 'yes') elderlyOrDisabled = true;
 
     const inc = extractPersonAnnualIncome(person, idx, records);
     if (inc.known) {
       incomeKnownCount += 1;
       totalAnnualIncome += inc.annual;
+    } else if (isHousemate(person, idx) && Number.isFinite(person.ownIncome?.amount)) {
+      housemateIncomes += 1;
+      totalAnnualIncome += moneyPeriodToAnnual(person.ownIncome);
     }
   });
 
-  // Fallback to quick-mode bracket or household-level tax/earned income if person-level wasn't entered
-  if (incomeKnownCount === 0 && Object.hasOwn(QUICK_INCOME_MIDPOINTS, answers.quickIncome)) {
-    totalAnnualIncome = QUICK_INCOME_MIDPOINTS[answers.quickIncome];
-    incomeKnownCount = 1;
+  // The household total someone gave stands in for person-level income. It also
+  // sets a floor while only some adults' income has been itemized, so a partial
+  // list can't make a household look poorer than it said it was.
+  const household = householdAnnualIncome(answers);
+  if (household !== null && incomeKnownCount + housemateIncomes < Math.max(1, adults)) {
+    totalAnnualIncome = Math.max(totalAnnualIncome, household);
+    incomeKnownCount = Math.max(1, incomeKnownCount);
   }
   if (incomeKnownCount === 0) {
     if (Number.isFinite(Number(answers.T007)) && Number(answers.T007) >= 0) {
@@ -176,6 +215,12 @@ export function questionnaireStateToProfile(state) {
   let housingReported = false;
   if (Number.isFinite(rent) && rent > 0) { monthlyRentMortgage += rent; housingReported = true; }
   if (Number.isFinite(mortgage) && mortgage > 0) { monthlyRentMortgage += mortgage; housingReported = true; }
+  // The core housing question covers rent and mortgage together. The itemized
+  // Expenses answers replace it when present.
+  if (!housingReported && Number.isFinite(answers.housingCost) && answers.housingCost >= 0) {
+    monthlyRentMortgage = answers.housingCost;
+    housingReported = true;
+  }
   if (!housingReported && (answers.residence === 'rent' || answers.residence === 'own' || answers.expenses === 'yes')) {
     monthlyRentMortgage = 1400; // Reasonable CT median fallback when housing expense is indicated without dollar figure
   }
@@ -207,9 +252,14 @@ export function questionnaireStateToProfile(state) {
   const rawCounty = String(answers.P003 || '').toLowerCase().replace(/\s+/g, '_');
   const region = selectedTown ? townToRegion(selectedTown) : (COUNTY_TO_REGION[rawCounty] ?? 'north_central');
 
+  const foodApart = livingApart(people, 'meals', 22, records);
+  const taxApart = livingApart(people, 'tax', 19, records);
+  const without = apart => people.filter((_, index) => !apart.some(item => item.index === index));
+  const incomeOf = apart => apart.reduce((sum, { income }) => sum + income, 0);
+
   const profile = normalizeProfile({
     annual_gross_income: totalAnnualIncome,
-    adults: Math.max(1, Math.min(2, adults || 1)),
+    adults: Math.max(1, adults),
     married_filing_jointly: marriedFilingJointly,
     children_infant_toddler: infantToddler,
     children_preschool: preschool,
@@ -224,6 +274,12 @@ export function questionnaireStateToProfile(state) {
     uses_childcare: usesChildcare,
     include_health_value_in_net: true,
     town: selectedTown || String(answers.P004 || ''),
+    food_apart_adults: foodApart.length,
+    food_apart_income: incomeOf(foodApart),
+    food_elderly_or_disabled: foodApart.length ? without(foodApart).some(isElderlyOrDisabled) : null,
+    tax_apart_adults: taxApart.length,
+    tax_apart_income: incomeOf(taxApart),
+    tax_pregnant: taxApart.length ? answers.H013 === 'yes' || without(taxApart).some(isPregnant) : null,
   });
 
   return {
@@ -232,6 +288,10 @@ export function questionnaireStateToProfile(state) {
       is_ct: isConnecticutLocation(answers.P001 ?? answers.region),
       income_reported: incomeKnownCount > 0,
       housing_reported: housingReported,
+      // Housemates still counted together, so results can say the estimate is rough.
+      housemates_unsettled: people.some((person, index) => isHousemate(person, index) &&
+        [['meals', foodApart], ['tax', taxApart]].some(([answer, apart]) =>
+          person[answer] !== 'yes' && !apart.some(item => item.index === index))),
       mode: state?.mode || 'quick',
     },
   };
@@ -276,21 +336,34 @@ export function loadCalculatorHandoff() {
   return null;
 }
 
+const roundTo = (value, step) => Math.round((Number(value) || 0) / step) * step || 0;
+
 /**
- * Build a PII-free analytics payload for the dedicated Calculator Analytics D1 DB.
+ * Build the rounded summary a visitor can choose to share. The household profile stays in the
+ * browser: no name, town, rent, exact amounts, or pregnancy, disability and marital answers.
  */
-export function buildAnalyticsPayload({ profile, comparison, source = 'calculator', scenarioLabel = 'Scenario' }) {
-  const safeProfile = normalizeProfile(profile);
-  // Strip any free-text PII before analytics storage
-  const anonymizedInput = {
-    ...safeProfile,
-    applicant_name: '',
-    town: '',
-  };
+export function buildAnalyticsPayload({ profile, comparison, source = 'calculator' }) {
+  const { current, proposed } = comparison;
   return {
-    source,
-    scenario_label: scenarioLabel,
-    input: anonymizedInput,
-    comparison,
+    summary: {
+      source,
+      policy_year: current.policy_year,
+      ct_region: profile.region,
+      household_size: current.household_size,
+      current_income: roundTo(current.annual_gross_income, 1000),
+      proposed_income: roundTo(proposed.annual_gross_income, 1000),
+      fpl_pct: roundTo(current.pct_fpl, 5),
+      smi_pct: roundTo(current.pct_smi, 5),
+      total_benefits_annual: roundTo(current.total_benefits_annual, 500),
+      current_net_resources: roundTo(current.net_resources_annual, 500),
+      proposed_net_resources: roundTo(proposed.net_resources_annual, 500),
+      delta_net_annual: roundTo(comparison.delta_net_annual, 500),
+      // A tiny pay change can give a rate in the millions, which would swamp the averages.
+      emtr_pct: Math.max(-500, Math.min(500, roundTo(comparison.effective_marginal_tax_rate_pct, 5))),
+      is_benefits_cliff: comparison.is_benefits_cliff,
+      programs: current.programs.map(({ key, status, annual_value: value }) => ({
+        key, status, annual_value: roundTo(value, 500),
+      })),
+    },
   };
 }

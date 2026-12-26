@@ -75,6 +75,8 @@ for (const audience of audiences) {
   audienceFilter.append(option);
 }
 
+const longDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
 function createResourceCard(resource) {
   const article = document.createElement('article');
   article.className = 'library-record';
@@ -110,7 +112,7 @@ function createResourceCard(resource) {
   footer.className = 'record-footer';
   const status = document.createElement('span');
   status.className = 'record-status';
-  status.textContent = resource.reviewedOn ? `Source last checked ${resource.reviewedOn}` : 'Review date not recorded · Confirm current details with provider';
+  status.textContent = resource.reviewedOn ? `Source last checked ${longDate(resource.reviewedOn)}` : 'Review date not recorded · Confirm current details with provider';
   const link = document.createElement('a');
   link.href = resource.url;
   link.target = '_blank';

@@ -84,7 +84,7 @@ When requested:
 
 ### `build out analytics dashboard`
 
-Read [docs/ANALYTICS_DASHBOARD_SPEC.md](https://www.google.com/search?q=docs/ANALYTICS_DASHBOARD_SPEC.md) in full and implement a private, Cloudflare Access-protected `/admin` dashboard reading from `DB` and `CALC_ANALYTICS_DB` on a feature branch. Never expose D1 reads publicly.
+Read [docs/ANALYTICS_DASHBOARD_SPEC.md](docs/ANALYTICS_DASHBOARD_SPEC.md) in full and implement a private, Cloudflare Access-protected `/admin` dashboard reading from `DB` and `CALC_ANALYTICS_DB` on a feature branch. Never expose D1 reads publicly.
 
 ### `build out private beta`
 
@@ -92,4 +92,4 @@ Implement or update the invite-only `/beta/` build (`BUILD_PRIVATE_BETA=true`) u
 
 ### `build out eligibility questionnaire`
 
-Read [docs/MASTER_QUESTIONNAIRE.md](https://www.google.com/search?q=docs/MASTER_QUESTIONNAIRE.md), [docs/JAVASCRIPT_FOUNDATION_SPEC.md](https://www.google.com/search?q=docs/JAVASCRIPT_FOUNDATION_SPEC.md), and [docs/PYTHON_FOUNDATION_SPEC.md](https://www.google.com/search?q=docs/PYTHON_FOUNDATION_SPEC.md) before expanding the 389-question bank or branching rules in `specs/questionnaire.json` and `benefits/`. Preserve Quick (\~5 min), Full (\~15 min), and Deep (\~30-40 min) parity with `benefits/ct-rules-engine.mjs`.
+Read [docs/MASTER_QUESTIONNAIRE.md](docs/MASTER_QUESTIONNAIRE.md), [docs/JAVASCRIPT_FOUNDATION_SPEC.md](docs/JAVASCRIPT_FOUNDATION_SPEC.md), and [docs/PYTHON_FOUNDATION_SPEC.md](docs/PYTHON_FOUNDATION_SPEC.md) before expanding the 389-question bank or branching rules in `specs/questionnaire.json` and `benefits/`. Preserve Quick (\~5 min), Full (\~15 min), and Deep (\~30-40 min) parity with `benefits/ct-rules-engine.mjs`.

@@ -1,4 +1,5 @@
 import { CT_TOWNS, isConnecticutLocation } from './ct-towns.mjs';
+import { frequencies, known } from './validation.mjs';
 const yn = { yes: 'Yes', no: 'No' };
 const question = (id, label, programs, options = yn, extra = {}) => ({
   id, label, programs: programs.split(' '), options, type: 'choice', scope: 'household',
@@ -8,6 +9,9 @@ const question = (id, label, programs, options = yn, extra = {}) => ({
 const member = (id, label, programs, options, extra) =>
   question(id, label, programs, options, { scope: 'person', ...extra });
 const detailed = { detailed: true };
+/** Someone grown, other than a spouse. Programs can count this person apart from you. */
+export const isHousemate = (person, index) => index > 0 && ['adult', '65plus'].includes(person.age) &&
+  known(person.relationship) && person.relationship !== 'spouse';
 const ct = state => isConnecticutLocation(state.answers.region);
 
 export const questions = [
@@ -26,6 +30,7 @@ export const questions = [
   question('care', 'Does anyone need help paying for child care?', 'care4kids'),
   question('notice', 'Do you have a benefits notice you want help understanding?', 'snap husky wic ceap care4kids'),
   question('quickIncome', 'About how much is your household’s total annual income before taxes?', 'snap husky wic ceap care4kids eitc', {
+    none: 'No income right now',
     under15k: 'Under $15,000 / year',
     '15k_25k': '$15,000 – $25,000 / year',
     '25k_38k': '$25,000 – $38,000 / year',
@@ -33,7 +38,14 @@ export const questions = [
     '55k_75k': '$55,000 – $75,000 / year',
     '75k_100k': '$75,000 – $100,000 / year',
     over100k: 'Over $100,000 / year',
-  }, { when: state => state.mode === 'quick' && ct(state), help: 'Optional rough bracket so Quick mode can estimate 2026–2027 dollar values right away. You can refine exact numbers in Full/Deep mode or the Cliff Calculator.' }),
+  }, { when: ct, help: 'A rough range is fine. Count everyone in your home, before taxes.' }),
+  question('incomeAmount', 'Know the exact household income? Add it for a closer estimate.', 'snap husky wic ceap care4kids eitc', frequencies, {
+    type: 'moneyPeriod', when: state => ct(state) && state.answers.quickIncome !== 'none',
+    help: 'Optional. This replaces the range above.',
+  }),
+  question('housingCost', 'About how much do you pay each month for rent or a mortgage?', 'snap ceap', undefined, {
+    type: 'money', when: ct, help: 'Higher housing costs can raise a SNAP estimate. Enter 0 if you pay nothing.',
+  }),
   question('existing', 'Does anyone already receive public benefits?', 'snap husky wic ceap care4kids', yn, detailed),
   question('expenses', 'Does your household pay for housing, utilities or dependent care?', 'snap ceap care4kids', yn, detailed),
   question('assets', 'Could you report savings if the program asks?', 'husky', yn, {
@@ -59,10 +71,16 @@ export const questions = [
   }),
   member('meals', 'Does this person usually buy and prepare food with you?', 'snap', yn, {
     ...detailed, whenPerson: (_, index) => index > 0, when: state => state.answers.food !== 'no',
-    help: 'Some family members may be counted together regardless of shared meals.',
+    housemate: true, help: 'Choose yes for a parent and child who live together if the child is under 22. SNAP counts them together either way.',
   }),
-  member('tax', 'Do you expect to claim this person as a tax dependent?', 'husky', yn, {
+  member('tax', 'Do you file taxes together, or does one of you claim the other as a dependent?', 'husky', yn, {
     ...detailed, whenPerson: (_, index) => index > 0, when: state => state.answers.coverage !== 'no',
+    housemate: true, help: 'Health coverage and tax credits count the people on your tax return.',
+  }),
+  member('ownIncome', 'About how much does this person make before taxes?', 'snap husky eitc', frequencies, {
+    type: 'moneyPeriod', housemate: true,
+    whenPerson: (person, index) => isHousemate(person, index) && (person.meals === 'no' || person.tax === 'no'),
+    help: 'We take this out of the household total where a program counts them separately. Enter 0 for no income.',
   }),
   member('work', 'Is this person working or in job training?', 'snap care4kids', yn, {
     ...detailed, whenPerson: person => !['under5', 'child'].includes(person.age),
@@ -83,6 +101,10 @@ export const questions = [
 ];
 
 export function active(question, state, index) {
+  // These decide whose income counts, so every mode asks them about housemates.
+  if (question.housemate && ct(state) && state.people[index] && isHousemate(state.people[index], index)) {
+    return question.id !== 'ownIncome' || question.whenPerson(state.people[index], index);
+  }
   return (!question.detailed || ['detailed', 'full', 'deep'].includes(state.mode)) && question.when(state) &&
     (question.scope !== 'person' || (state.people[index] &&
       (!question.whenPerson || question.whenPerson(state.people[index], index))));

@@ -1,9 +1,14 @@
 /**
  * Cloudflare Pages Function: /api/calculator/export?format=csv|json
  * Exports anonymized calculator & questionnaire submission rows from D1 for BI / spreadsheet analysis.
+ * Requires a verified Cloudflare Access sign-in.
  */
+import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
+import { json } from '../../_shared/analytics-request.js';
+import { siteDatabases } from '../../_shared/site-databases.js';
 
 function csvEscape(v) {
+  if (typeof v === 'number') return String(v);
   let s = v == null ? '' : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
@@ -13,24 +18,21 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'GET') {
     return new Response(null, { status: 405, headers: { Allow: 'GET' } });
   }
-  const db = env.CALC_ANALYTICS_DB || env.DB;
-  if (!db) {
-    return new Response(JSON.stringify({ error: 'Calculator analytics database is not configured.' }), {
-      status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    });
-  }
+  if (!(await isAnalyticsAdmin(request, env))) return json({ error: 'Access denied.' }, 403);
+  const db = siteDatabases(request, env).calculator;
+  if (!db) return json({ error: 'Calculator analytics database is not configured.' }, 503);
 
   const url = new URL(request.url);
   const format = (url.searchParams.get('format') || 'csv').toLowerCase();
   const limit = Math.min(5000, Math.max(1, Number(url.searchParams.get('limit') || 1000)));
 
   const { results } = await db.prepare(
-    `SELECT id, created_at, day_utc, source, assessment_mode, policy_year, scenario_label,
+    `SELECT id, day_utc, source, assessment_mode, policy_year,
             ct_region, household_size, current_income, proposed_income, fpl_pct, smi_pct,
             total_benefits_annual, current_net_resources, proposed_net_resources,
             delta_net_annual, emtr_pct, is_benefits_cliff
-     FROM calculator_submissions
-     ORDER BY created_at DESC LIMIT ?`,
+     FROM shared_summaries
+     ORDER BY day_utc DESC LIMIT ?`,
   ).bind(limit).all();
 
   const rows = results ?? [];
@@ -45,7 +47,7 @@ export async function onRequest({ request, env }) {
   }
 
   const cols = [
-    'id', 'created_at', 'day_utc', 'source', 'assessment_mode', 'policy_year', 'scenario_label',
+    'id', 'day_utc', 'source', 'assessment_mode', 'policy_year',
     'ct_region', 'household_size', 'current_income', 'proposed_income', 'fpl_pct', 'smi_pct',
     'total_benefits_annual', 'current_net_resources', 'proposed_net_resources',
     'delta_net_annual', 'emtr_pct', 'is_benefits_cliff',

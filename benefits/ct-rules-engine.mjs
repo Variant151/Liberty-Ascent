@@ -7,6 +7,7 @@
  */
 
 import { CT_POLICY_2026 } from './ct-policy-2026.mjs';
+import { CT_TOWNS } from './ct-towns.mjs';
 
 const P = CT_POLICY_2026;
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -33,12 +34,23 @@ export const DEFAULT_PROFILE = Object.freeze({
   town: '',
   target_agency: 'all',
   include_talking_points_page: true,
+  // Adults at home whom SNAP (food_) or health coverage and tax credits (tax_) count separately.
+  // Null means the household-wide answer applies.
+  food_apart_adults: 0,
+  food_apart_income: 0,
+  food_elderly_or_disabled: null,
+  tax_apart_adults: 0,
+  tax_apart_income: 0,
+  tax_pregnant: null,
 });
+
+/** Matches the calculator's Adults list, backend/api.py and the analytics size limit. */
+export const maxAdults = 8;
 
 export function normalizeProfile(raw = {}) {
   const p = { ...DEFAULT_PROFILE, ...raw };
   p.annual_gross_income = Math.max(0, Number(p.annual_gross_income) || 0);
-  p.adults = Math.max(1, Math.min(2, Math.round(Number(p.adults) || 1)));
+  p.adults = Math.max(1, Math.min(maxAdults, Math.round(Number(p.adults) || 1)));
   p.married_filing_jointly = Boolean(p.married_filing_jointly) && p.adults >= 2;
   p.children_infant_toddler = Math.max(0, Math.round(Number(p.children_infant_toddler) || 0));
   p.children_preschool = Math.max(0, Math.round(Number(p.children_preschool) || 0));
@@ -55,7 +67,37 @@ export function normalizeProfile(raw = {}) {
   p.applicant_name = String(p.applicant_name || '');
   p.town = String(p.town || '');
   p.target_agency = String(p.target_agency || 'all');
+  for (const unit of ['food', 'tax']) {
+    p[`${unit}_apart_adults`] = Math.max(0, Math.min(p.adults - 1, Math.round(Number(p[`${unit}_apart_adults`]) || 0)));
+    p[`${unit}_apart_income`] = p[`${unit}_apart_adults`] ? Math.max(0, Number(p[`${unit}_apart_income`]) || 0) : 0;
+  }
+  p.food_elderly_or_disabled = p.food_elderly_or_disabled == null ? null : Boolean(p.food_elderly_or_disabled);
+  p.tax_pregnant = p.tax_pregnant == null ? null : Boolean(p.tax_pregnant);
   return p;
+}
+
+const together = { food_apart_adults: 0, food_apart_income: 0, food_elderly_or_disabled: null, tax_apart_adults: 0, tax_apart_income: 0, tax_pregnant: null };
+
+/** The people SNAP counts with the applicant, as a household of their own. */
+export function foodUnit(raw) {
+  const p = normalizeProfile(raw);
+  return {
+    ...p, ...together,
+    adults: p.adults - p.food_apart_adults,
+    annual_gross_income: Math.max(0, p.annual_gross_income - p.food_apart_income),
+    elderly_or_disabled: p.food_elderly_or_disabled ?? p.elderly_or_disabled,
+  };
+}
+
+/** The people on the applicant's tax return, whom HUSKY, Covered CT and the EITC count. */
+export function taxUnit(raw) {
+  const p = normalizeProfile(raw);
+  return {
+    ...p, ...together,
+    adults: p.adults - p.tax_apart_adults,
+    annual_gross_income: Math.max(0, p.annual_gross_income - p.tax_apart_income),
+    pregnant: p.tax_pregnant ?? p.pregnant,
+  };
 }
 
 export function totalChildren(p) {
@@ -95,8 +137,10 @@ function statusWithNearCliff(eligible, income, limit, pctBand = 0.08) {
   return 'eligible';
 }
 
+const HUSKY_D_WORK_RULES_NOTE = 'Starting January 1, 2027, many HUSKY D members must show 80 hours a month of work, school, or volunteering, or $580 a month in income, unless exempt, and renew every six months.';
+
 export function calcHuskyAndCoveredCt(raw) {
-  const p = normalizeProfile(raw);
+  const p = taxUnit(raw);
   const size = huskyWicHouseholdSize(p);
   const fpl = getFpl2026(size);
   const pctFpl = fpl > 0 ? (p.annual_gross_income / fpl) * 100 : 999;
@@ -169,6 +213,8 @@ export function calcHuskyAndCoveredCt(raw) {
   let notes = `Adult HUSKY limit is 138% FPL ($${fmtInt(adultLimitHusky)}/yr); Covered CT bridges 138%–175% FPL ($${fmtInt(adultLimitCovered)}/yr). `;
   if (kids > 0) {
     notes += `Children qualify for HUSKY A up to 201% FPL ($${fmtInt(childLimitA)}) and HUSKY B up to 323% FPL ($${fmtInt(childLimitB2)}).`;
+  } else if (otherAdults > 0 && p.annual_gross_income <= adultLimitHusky) {
+    notes += HUSKY_D_WORK_RULES_NOTE;
   }
 
   return {
@@ -189,7 +235,7 @@ export function calcHuskyAndCoveredCt(raw) {
 }
 
 export function calcSnapCt(raw) {
-  const p = normalizeProfile(raw);
+  const p = foodUnit(raw);
   const size = householdSize(p);
   const fpl = getFpl2026(size);
   const grossMonthly = p.annual_gross_income / 12;
@@ -463,7 +509,7 @@ export function calcWicCt(raw, snapEligible, huskyEligible) {
 }
 
 export function calcEitcCombined(raw) {
-  const p = normalizeProfile(raw);
+  const p = taxUnit(raw);
   const kids = totalChildren(p);
   const kidsKey = Math.min(3, kids);
   const params = P.eitc_2026[String(kidsKey)];
@@ -525,15 +571,16 @@ export function estimatePayrollAndIncomeTaxes(raw) {
   const kids = totalChildren(p);
   const fica = inc * 0.0765;
 
-  const fedStd = p.married_filing_jointly ? 30000 : (kids > 0 ? 22500 : 15000);
-  const fedTaxable = Math.max(0, inc - fedStd);
-  const b1 = p.married_filing_jointly ? 23850 : (kids > 0 ? 17000 : 11925);
-  const b2 = p.married_filing_jointly ? 96950 : (kids > 0 ? 64850 : 48475);
+  const status = p.married_filing_jointly ? 'married_joint' : (kids > 0 ? 'head_of_household' : 'single');
+  const fed = P.federal_tax_2026[status];
+  const fedTaxable = Math.max(0, inc - fed.standard_deduction);
+  const b1 = fed.top_of_10_pct;
+  const b2 = fed.top_of_12_pct;
   let fedTax;
   if (fedTaxable <= b1) fedTax = fedTaxable * 0.1;
   else if (fedTaxable <= b2) fedTax = b1 * 0.1 + (fedTaxable - b1) * 0.12;
   else fedTax = b1 * 0.1 + (b2 - b1) * 0.12 + (fedTaxable - b2) * 0.22;
-  fedTax = Math.max(0, fedTax - kids * 2000);
+  fedTax = Math.max(0, fedTax - kids * P.federal_tax_2026.child_tax_credit);
 
   const ctExemption = p.married_filing_jointly ? 24000 : (kids > 0 ? 19000 : 15000);
   const ctTaxable = Math.max(0, inc - ctExemption);
@@ -559,7 +606,9 @@ export function evaluateHousehold(raw) {
     .filter((pr) => p.include_health_value_in_net || pr.key !== 'husky_health')
     .reduce((sum, pr) => sum + pr.annual_value, 0);
 
-  const taxes = estimatePayrollAndIncomeTaxes(p);
+  const apart = { ...p, ...together, adults: 1, annual_gross_income: Math.min(p.annual_gross_income, p.tax_apart_income),
+    children_infant_toddler: 0, children_preschool: 0, children_school_age: 0, children_teen: 0 };
+  const taxes = round2(estimatePayrollAndIncomeTaxes(taxUnit(p)) + estimatePayrollAndIncomeTaxes(apart));
   const totalBenefits = round2(benefitsExEitc + eitc.annual_value);
   const netResources = round2(p.annual_gross_income - taxes + totalBenefits);
 
@@ -567,21 +616,24 @@ export function evaluateHousehold(raw) {
   const hwSize = huskyWicHouseholdSize(p);
   const fpl = getFpl2026(size);
   const fplHw = getFpl2026(hwSize);
+  // Thresholds are in whole-home income, so add back what a program leaves out.
+  const fplTax = getFpl2026(huskyWicHouseholdSize(taxUnit(p)));
+  const taxLine = pct => Math.round(fplTax * pct + p.tax_apart_income);
   const smi100 = getCtSmi(size, 100);
   const smi60 = getCtSmi(size, 60);
   const smi85 = getCtSmi(size, 85);
 
   const candidateCliffs = [
-    { program: 'HUSKY A/D Adults (138% FPL)', threshold: Math.round(fplHw * 1.38), severity: 'moderate', note: 'Transitions to Covered CT (138%–175% FPL) with $0 premium.' },
-    { program: 'Covered Connecticut (175% FPL)', threshold: Math.round(fplHw * 1.75), severity: 'high', note: 'Adults lose $0 premium/cost-sharing coverage and shift to ACA Marketplace.' },
-    { program: 'CT SNAP BBCE (200% FPL)', threshold: Math.round(fpl * 2.0), severity: 'moderate', note: 'Hard gross-income cutoff for non-elderly/non-disabled households.' },
+    { program: 'HUSKY A/D Adults (138% FPL)', threshold: taxLine(1.38), severity: 'moderate', note: 'Transitions to Covered CT (138%–175% FPL) with $0 premium.' },
+    { program: 'Covered Connecticut (175% FPL)', threshold: taxLine(1.75), severity: 'high', note: 'Adults lose $0 premium/cost-sharing coverage and shift to ACA Marketplace.' },
+    { program: 'CT SNAP BBCE (200% FPL)', threshold: Math.round(getFpl2026(householdSize(foodUnit(p))) * 2.0 + p.food_apart_income), severity: 'moderate', note: 'Hard gross-income cutoff for non-elderly/non-disabled households.' },
   ];
   if (p.children_infant_toddler + p.children_preschool + (p.pregnant ? 1 : 0) > 0) {
     candidateCliffs.push({ program: 'CT WIC (185% FPL)', threshold: Math.round(fplHw * 1.85), severity: 'low', note: 'Direct income limit (adjunctive eligibility continues if on HUSKY/SNAP).' });
   }
   if (totalChildren(p) > 0) {
-    candidateCliffs.push({ program: 'HUSKY A Children (201% FPL)', threshold: Math.round(fplHw * 2.01), severity: 'low', note: 'Children transition smoothly to HUSKY B Band 1 ($0/mo).' });
-    candidateCliffs.push({ program: 'HUSKY B Band 2 Children (323% FPL)', threshold: Math.round(fplHw * 3.23), severity: 'high', note: 'Children age out of HUSKY B CHIP coverage.' });
+    candidateCliffs.push({ program: 'HUSKY A Children (201% FPL)', threshold: taxLine(2.01), severity: 'low', note: 'Children transition smoothly to HUSKY B Band 1 ($0/mo).' });
+    candidateCliffs.push({ program: 'HUSKY B Band 2 Children (323% FPL)', threshold: taxLine(3.23), severity: 'high', note: 'Children age out of HUSKY B CHIP coverage.' });
   }
   if (p.uses_childcare && (p.children_infant_toddler + p.children_preschool + p.children_school_age) > 0) {
     const c4kThresh = p.care4kids_enrolled ? smi85 : smi60;
@@ -703,7 +755,9 @@ export function buildAgencyTalkingPoints(rawProfile, comparison, targetAgency) {
   const propMap = Object.fromEntries(prop.programs.map((pr) => [pr.key, pr]));
   const deltaGross = comparison.delta_gross_annual;
   const namePrefix = p.applicant_name.trim() ? `Hi, my name is ${p.applicant_name.trim()}. ` : 'Hi, ';
-  const townStr = p.town.trim() ? ` in ${p.town.trim()}, CT` : ' in Connecticut';
+  const rawTown = p.town.trim();
+  const townLabel = CT_TOWNS[rawTown] || rawTown;
+  const townStr = townLabel ? ` in ${townLabel}, CT` : ' in Connecticut';
 
   const openingScript =
     `${namePrefix}I have a household of ${cur.household_size}${townStr}. ` +

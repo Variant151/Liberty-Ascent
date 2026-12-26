@@ -1,24 +1,18 @@
 /**
  * Cloudflare Pages Function: /api/calculator/analytics
  * Returns full aggregate analytics across all Calculator & Questionnaire D1 tables and views.
+ * Requires a verified Cloudflare Access sign-in.
  */
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    },
-  });
-}
+import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
+import { json } from '../../_shared/analytics-request.js';
+import { siteDatabases } from '../../_shared/site-databases.js';
 
 export async function onRequest({ request, env }) {
   if (request.method !== 'GET') {
     return new Response(null, { status: 405, headers: { Allow: 'GET' } });
   }
-  const db = env.CALC_ANALYTICS_DB || env.DB;
+  if (!(await isAnalyticsAdmin(request, env))) return json({ error: 'Access denied.' }, 403);
+  const db = siteDatabases(request, env).calculator;
   if (!db) return json({ error: 'Calculator analytics database is not configured.' }, 503);
 
   const summary = await db.prepare(
@@ -29,7 +23,7 @@ export async function onRequest({ request, env }) {
       ROUND(COALESCE(AVG(current_income), 0), 0) AS avg_current_income,
       ROUND(COALESCE(AVG(total_benefits_annual), 0), 0) AS avg_total_benefits,
       ROUND(COALESCE(AVG(emtr_pct), 0), 1) AS avg_emtr_pct
-    FROM calculator_submissions`,
+    FROM shared_summaries`,
   ).first();
 
   const [byRegion, byProgram, bySource, modeFunnel, incomeBrackets, dailyActivity] = await Promise.all([

@@ -14,7 +14,8 @@ export function button(label, action, variant = 'outline') {
   return node;
 }
 
-const noAnswer = { [unknown]: 'Not sure', [skipped]: 'Prefer to skip' };
+const maxPills = 8;
+const noAnswer = { [unknown]: 'Not sure' };
 
 export function selectField(label, options, value, placeholder = 'Choose an answer') {
   const wrapper = element('label');
@@ -42,7 +43,7 @@ function inputField(label, type, value, rules = {}) {
 }
 
 function nonAnswer(value) {
-  return value === unknown || value === skipped ? value : '';
+  return value === unknown || value === skipped;
 }
 
 function grouped(question, ...children) {
@@ -51,11 +52,51 @@ function grouped(question, ...children) {
   return node;
 }
 
+let nextName = 0;
+
+// "Not sure" is an answer; leaving a field blank skips it.
 function addNonAnswer(field, previous, read) {
-  const { wrapper, input } = selectField('If you prefer to leave this unanswered', noAnswer, nonAnswer(previous), 'Answer this question');
-  if (input.value) field.hidden = true;
-  input.addEventListener('change', () => { field.hidden = Boolean(input.value); });
-  return { wrapper, input, read: () => input.value || read() };
+  const { wrapper, input } = inputField('Not sure', 'checkbox');
+  wrapper.className = 'not-sure';
+  wrapper.prepend(input);
+  input.checked = previous === unknown;
+  field.hidden = input.checked;
+  input.addEventListener('change', () => { field.hidden = input.checked; });
+  return { wrapper, input, read: () => (input.checked ? unknown : read()) };
+}
+
+/** Tap-sized options for short lists. */
+function pills(question, previous) {
+  const name = `choice-${nextName += 1}`;
+  const list = element('div', null, 'choice-pills');
+  const options = { ...question.options, [unknown]: 'Not sure' };
+  const inputs = Object.entries(options).map(([key, label]) => {
+    const { wrapper, input } = inputField(label, 'radio');
+    wrapper.className = `choice-pill${key === unknown ? ' choice-unsure' : ''}`;
+    wrapper.prepend(input);
+    input.name = name;
+    input.value = key;
+    input.checked = previous === key;
+    list.append(wrapper);
+    return input;
+  });
+  const reset = button('Clear', () => {
+    for (const input of inputs) input.checked = false;
+    reset.hidden = true;
+    inputs[0].focus();
+    inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
+  }, 'text');
+  reset.setAttribute('aria-label', `Clear answer: ${question.label}`);
+  reset.classList.add('choice-clear');
+  const chosen = () => inputs.find(input => input.checked);
+  reset.hidden = !chosen();
+  list.addEventListener('change', () => { reset.hidden = !chosen(); });
+  list.append(reset);
+  return {
+    node: grouped(question, list),
+    read: () => chosen()?.value ?? skipped,
+    focus: () => (chosen() ?? inputs[0]).focus(),
+  };
 }
 
 function multichoice(question, previous) {
@@ -113,19 +154,21 @@ function scalar(question, previous) {
 function moneyPeriod(question, previous) {
   const amount = inputField('Approximate amount in dollars', 'number', previous?.amount, numericRules(question, true));
   amount.input.inputMode = 'decimal';
-  const period = selectField('Frequency', question.options ?? frequencies, previous?.frequency);
+  const periods = question.options ?? frequencies;
+  const period = selectField('Frequency', periods, previous?.frequency ?? (Object.hasOwn(periods, 'monthly') ? 'monthly' : ''));
   const fields = element('div', null, 'assessment-inline-fields');
   fields.append(amount.wrapper, period.wrapper);
   const status = addNonAnswer(fields, previous, () => {
     const number = readNumber(amount.input);
-    return number === undefined && !period.input.value ? skipped : { amount: number, frequency: period.input.value };
+    return number === undefined ? skipped : { amount: number, frequency: period.input.value };
   });
   return { node: grouped(question, fields, status.wrapper), read: status.read, focus: () => (fields.hidden ? status.input : amount.input).focus() };
 }
 
 export function questionInput(question, previous) {
+  if (question.type === 'choice' && Object.keys(question.options).length <= maxPills) return pills(question, previous);
   if (question.type === 'choice') {
-    const { wrapper, input } = selectField(question.label, { ...question.options, ...noAnswer }, previous);
+    const { wrapper, input } = selectField(question.label, { ...question.options, ...noAnswer }, previous === skipped ? '' : previous);
     return { node: wrapper, read: () => input.value || skipped, focus: () => input.focus() };
   }
   if (question.type === 'multi') return multichoice(question, previous);

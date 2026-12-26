@@ -1,3 +1,5 @@
+import { siteDatabases } from '../_shared/site-databases.js';
+
 const CATEGORIES = [
   'understand_notice',
   'find_benefits',
@@ -18,14 +20,15 @@ function json(data, status = 200) {
 }
 
 export async function onRequest({ request, env }) {
-  if (!env.DB) return json({ error: 'Analytics storage is not configured.' }, 503);
+  const db = siteDatabases(request, env).counts;
+  if (!db) return json({ error: 'Analytics storage is not configured.' }, 503);
 
   if (request.method === 'GET') {
-    const allTime = await env.DB.prepare(
+    const allTime = await db.prepare(
       'SELECT category, SUM(selections) AS selections FROM interest_counts GROUP BY category',
     ).all();
     const month = new Date().toISOString().slice(0, 7);
-    const thisMonth = await env.DB.prepare(
+    const thisMonth = await db.prepare(
       'SELECT category, selections FROM interest_counts WHERE month_utc = ?',
     ).bind(month).all();
 
@@ -70,7 +73,7 @@ export async function onRequest({ request, env }) {
   }
 
   const month = new Date().toISOString().slice(0, 7);
-  await env.DB.prepare(
+  await db.prepare(
     `INSERT INTO interest_counts (month_utc, category, selections)
      VALUES (?, ?, 1)
      ON CONFLICT (month_utc, category)

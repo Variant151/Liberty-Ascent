@@ -4,14 +4,14 @@ import { evaluateQuestionnaireState } from './profile-bridge.mjs';
 import { mapProgramIdToCalcKey } from './estimates.mjs';
 import { validDate } from './validation.mjs';
 
-const reviewedOn = '2026-12-03';
+const reviewedOn = '2026-12-24';
 const registry = [
   {
     id: 'snap', name: 'SNAP', resource: 'snap', form: 'mydss-application',
     source: 'https://portal.ct.gov/dss/snap/supplemental-nutrition-assistance-program---snap/apply',
-    policySources: ['https://portal.ct.gov/dss/snap/supplemental-nutrition-assistance-program---snap/eligibility'],
+    policySources: ['https://portal.ct.gov/dss/snap/supplemental-nutrition-assistance-program---snap/eligibility', 'https://portal.ct.gov/dss/all-programs/dss-benefits-and-hr1/hr1-for-members/hr1-work-rule-changes'],
     effectiveFrom: '2026-10-01',
-    documents: 'Ask DSS about income records, housing and utility expenses, dependent care and any other deductions that may apply.',
+    documents: 'Ask DSS about income records, housing and utility expenses, dependent care and any other deductions that may apply. Adults ages 18 to 64 who don’t live with a child under 14 may also need to show 80 hours a month of work, training or volunteering, unless they are exempt.',
     required: ['SNAP household composition', 'countable income', 'applicable deductions and exemptions'],
     topics: ['food'],
     signals: { food: 'yes', urgent: 'food', F003: 'yes', F004: 'yes', F005: 'yes', F006: 'yes', F007: 'no', F016: 'yes', EM002: 'yes' },
@@ -19,8 +19,8 @@ const registry = [
   {
     id: 'husky', name: 'HUSKY Health', resource: 'husky', form: 'husky-application-info',
     source: 'https://portal.ct.gov/dss/home/common-elements/how-to-apply-for-services/how-to-apply-for-services',
-    policySources: ['https://portal.ct.gov/husky/how-to-qualify'],
-    documents: 'Gather income and tax household information. Ask which application and records apply to each person.',
+    policySources: ['https://portal.ct.gov/husky/how-to-qualify', 'https://portal.ct.gov/dss/all-programs/dss-benefits-and-hr1/hr1-for-members/hr1-work-rule-changes'],
+    documents: 'Gather income and tax household information. Ask which application and records apply to each person. Starting January 1, 2027, many adults on HUSKY D must show work, school or volunteer hours, or $580 a month in income, unless exempt, and renew every six months.',
     required: ['coverage category for each person', 'program-specific household and countable income'],
     topics: ['health'],
     signals: { coverage: 'yes', M001: 'no', M003: 'yes', M005: 'yes', M012: 'yes', M018: 'yes', M023: 'yes', M024: 'yes', EM004: 'yes' },
@@ -33,7 +33,7 @@ const registry = [
     required: ['income or qualifying benefit participation', 'nutrition assessment', 'participant category', 'confirmation of Connecticut residence'],
     topics: [],
     signals: { food: 'yes', F008: 'yes', F009: 'yes', F010: 'yes', C001: 'yes', C004: 'yes', C005: 'yes', C019: ['formula', 'both'] },
-    rule: { version: 'ct-wic-partial-v1', status: 'verified', effectiveFrom: null, reviewedOn: '2026-11-26', reviewBy: '2027-02-26' },
+    rule: { version: 'ct-wic-partial-v1', status: 'verified', effectiveFrom: null, reviewedOn: '2026-12-24', reviewBy: '2027-03-24' },
   },
   {
     id: 'ceap', name: 'Connecticut Energy Assistance Program', resource: 'dss-energy', form: 'energy-assistance',
@@ -48,8 +48,8 @@ const registry = [
   {
     id: 'care4kids', name: 'Care 4 Kids', resource: 'care4kids', form: 'care4kids-application',
     source: 'https://portal.ct.gov/oec/care4kids',
-    policySources: ['https://portal.ct.gov/oec/knowledge-base/articles/robin-chatbot/health-programs-overview/c4k'],
-    documents: 'Gather child care provider information, work, training or school schedules, and income records.',
+    policySources: ['https://portal.ct.gov/oec/knowledge-base/articles/robin-chatbot/health-programs-overview/c4k', 'https://www.ctcare4kids.com/provider-information/status/'],
+    documents: 'Gather child care provider information, work, training or school schedules, and income records. Starting January 1, 2027, you must apply online through the Parent Portal. Most new families go on an enrollment list first, with a wait of about six months as of December 2026.',
     required: ['child and provider requirements', 'qualifying activity', 'countable family income', 'current program availability'],
     topics: [],
     signals: { care: 'yes', C009: 'yes', C010: 'yes', C014: 'yes', C015: 'yes', C025: 'yes' },
@@ -162,7 +162,7 @@ const referralRegistry = [
   {
     id: 'immigration', name: 'Connecticut immigration and family resources', resource: 'ciri',
     source: 'https://portal.ct.gov/dcf/knowledge-base/articles/supports-for-children-and-families/immigration/immigration-resources',
-    documents: 'Ask a qualified legal service about any program-specific residency or immigration questions.',
+    documents: 'Ask a qualified legal service about any program-specific residency or immigration questions. Federal changes ended HUSKY on October 1, 2026, and SNAP earlier, for some people with lawful status, including refugees and people granted asylum.',
     topics: [],
     signals: { R008: 'yes' },
   },

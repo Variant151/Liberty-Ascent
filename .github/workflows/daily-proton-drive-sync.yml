@@ -1,0 +1,84 @@
+name: Daily Google Drive to Proton Drive Sync
+
+on:
+  schedule:
+    # 3:30 AM ET — 30 min after 3:00 AM ET code sync (07:30 UTC in EDT / 08:30 UTC in EST)
+    - cron: "30 7 * * *"
+    - cron: "30 8 * * *"
+    # 10:30 PM ET — 30 min after 10:00 PM ET code sync (02:30 UTC in EDT / 03:30 UTC in EST)
+    - cron: "30 2 * * *"
+    - cron: "30 3 * * *"
+
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Sync mode: 'copy' (safe additive backup) or 'sync' (exact mirror with deletions)"
+        type: choice
+        options:
+          - copy
+          - sync
+        default: copy
+      dry_run:
+        description: "Preview planned transfers without modifying Proton Drive"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-proton-drive-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-gdrive-to-proton:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check rclone configuration secret
+        id: check_secret
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+        run: |
+          if [ -z "$RCLONE_CONF_B64" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "RCLONE_CONF_B64 secret is not configured yet."
+            echo "Skipping Proton Drive sync (see scripts/proton-sync/README.md for setup)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install latest rclone
+        if: steps.check_secret.outputs.configured == 'true'
+        run: |
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          rclone version
+
+      - name: Sync Liberty Ascent folder from Google Drive to Proton Drive
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ vars.GOOGLE_DRIVE_FOLDER_ID || '1omzojMcMhScKBS-4pW9KmV2kC-j6rMJz' }}
+          PROTON_DEST_FOLDER: ${{ vars.PROTON_DEST_FOLDER || 'Liberty Ascent' }}
+          PROTON_SYNC_MODE: ${{ github.event.inputs.mode || vars.PROTON_SYNC_MODE || 'copy' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          ARGS=(--mode "$PROTON_SYNC_MODE")
+
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ARGS+=(--scheduled-only)
+          fi
+
+          if [ "$DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+
+          python3 scripts/proton-sync/sync_gdrive_to_proton.py "${ARGS[@]}"

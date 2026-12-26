@@ -1,9 +1,13 @@
 /**
  * Cloudflare Pages Function: /api/calculator/events
- * Tracks anonymized funnel & interaction events (starts, completions, handoffs, PDF/report exports).
+ * Counts opt-in funnel and interaction events (starts, completions, handoffs, report exports).
+ * Reading the counts requires a verified Cloudflare Access sign-in.
  */
+import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
+import { MODES, REGIONS, json, readAnalyticsBody } from '../../_shared/analytics-request.js';
+import { siteDatabases } from '../../_shared/site-databases.js';
 
-const ALLOWED_EVENTS = new Set([
+const ALLOWED_EVENTS = [
   'assessment_started',
   'assessment_completed',
   'questionnaire_to_calculator_handoff',
@@ -14,63 +18,49 @@ const ALLOWED_EVENTS = new Set([
   'report_downloaded',
   'report_printed',
   'resource_clicked',
-]);
-
-const ALLOWED_SOURCES = new Set(['calculator', 'questionnaire', 'site']);
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    },
-  });
-}
+];
+const ALLOWED_SOURCES = ['calculator', 'questionnaire', 'site'];
+const KEYS = ['source', 'event_type', 'assessment_mode', 'ct_region'];
 
 export async function onRequest({ request, env }) {
-  const db = env.CALC_ANALYTICS_DB || env.DB;
+  if (request.method !== 'GET' && request.method !== 'POST') {
+    return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
+  }
+  if (request.method === 'GET' && !(await isAnalyticsAdmin(request, env))) {
+    return json({ error: 'Access denied.' }, 403);
+  }
+  const db = siteDatabases(request, env).calculator;
   if (!db) return json({ error: 'Calculator analytics database is not configured.' }, 503);
 
   if (request.method === 'GET') {
     const { results } = await db.prepare(
       `SELECT day_utc, source, event_type, dimension_key, event_count
-       FROM daily_analytics_rollups
+       FROM shared_daily_counts
        ORDER BY day_utc DESC, event_count DESC LIMIT 200`,
     ).all();
     return json({ count: results.length, rollups: results });
   }
 
-  if (request.method === 'POST') {
-    let body;
-    try { body = await request.json(); } catch { return json({ error: 'Invalid JSON.' }, 400); }
-    const eventType = String(body.event_type || '');
-    const source = ALLOWED_SOURCES.has(body.source) ? body.source : 'calculator';
-    if (!ALLOWED_EVENTS.has(eventType)) {
-      return json({ error: 'Unsupported analytics event_type.' }, 400);
-    }
+  const { body, error } = await readAnalyticsBody(request, KEYS, 256);
+  if (error) return error;
+  if (!ALLOWED_SOURCES.includes(body.source) || !ALLOWED_EVENTS.includes(body.event_type)
+      || !['none', ...MODES].includes(body.assessment_mode) || !['unknown', ...REGIONS].includes(body.ct_region)) {
+    return json({ error: 'Choose valid analytics codes.' }, 400);
+  }
 
-    const createdAt = new Date().toISOString();
-    const dayUtc = createdAt.slice(0, 10);
-    const mode = String(body.assessment_mode || 'none').slice(0, 24);
-    const region = String(body.ct_region || 'unknown').slice(0, 32);
-    const metadata = body.metadata && typeof body.metadata === 'object' ? body.metadata : {};
-
-    await db.prepare(
-      `INSERT INTO analytics_events (created_at, day_utc, source, event_type, assessment_mode, ct_region, metadata_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(createdAt, dayUtc, source, eventType, mode, region, JSON.stringify(metadata)).run();
-
-    await db.prepare(
-      `INSERT INTO daily_analytics_rollups (day_utc, source, event_type, dimension_key, event_count)
+  // Store the day only, so rows cannot be lined up with the time of a visit.
+  const day = new Date().toISOString().slice(0, 10);
+  await db.batch([
+    db.prepare(
+      `INSERT INTO shared_events (day_utc, source, event_type, assessment_mode, ct_region)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).bind(day, body.source, body.event_type, body.assessment_mode, body.ct_region),
+    db.prepare(
+      `INSERT INTO shared_daily_counts (day_utc, source, event_type, dimension_key, event_count)
        VALUES (?, ?, ?, ?, 1)
        ON CONFLICT(day_utc, source, event_type, dimension_key)
        DO UPDATE SET event_count = event_count + 1`,
-    ).bind(dayUtc, source, eventType, mode).run();
-
-    return json({ ok: true, event_type: eventType, day_utc: dayUtc }, 201);
-  }
-
-  return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
+    ).bind(day, body.source, body.event_type, body.assessment_mode),
+  ]);
+  return json({ ok: true }, 201);
 }
