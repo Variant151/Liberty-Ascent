@@ -68,13 +68,19 @@ const TEXT_FACTS = [
   'name', 'address', 'phone', 'email', 'town', 'clientId', 'language',
   'landlord', 'landlordAddress', 'utilityCompany', 'heatSource', 'householdSize',
   'rentOwed', 'utilityOwed',
+  'billProvider', 'billAccount', 'billCoverage', 'billTotal', 'billCredits', 'billPaid', 'billOwed', 'billShare', 'billEstimate',
 ];
 const FLAG_FACTS = [
   'behindRent', 'behindUtility', 'shutoffNotice', 'powerDependent', 'hospitalBill', 'unsafeHome',
   'needsAccommodation', 'usesChildcare', 'selfEmployed', 'noIncome', 'evictionPapers', 'dssNotice', 'rents',
 ];
 const LIST_FACTS = ['programs', 'receiving', 'homeProblems'];
-const ROW_FACTS = { people: ['label', 'age', 'relationship'], incomes: ['who', 'source', 'amount', 'frequency'] };
+const ROW_FACTS = {
+  people: ['label', 'age', 'relationship'], incomes: ['who', 'source', 'amount', 'frequency'],
+  billLines: ['date', 'service', 'code', 'charge', 'received'],
+};
+// Room for a long hospital bill.
+const MAX_ROWS = 200;
 
 const present = value => value != null && value !== '' && value !== 'unknown' && value !== 'skipped';
 const isObject = value => value != null && typeof value === 'object' && !Array.isArray(value);
@@ -105,7 +111,7 @@ export function cleanFacts(raw) {
   }
   for (const [key, columns] of Object.entries(ROW_FACTS)) {
     if (!Array.isArray(raw[key])) continue;
-    facts[key] = raw[key].filter(isObject).slice(0, 30)
+    facts[key] = raw[key].filter(isObject).slice(0, MAX_ROWS)
       .map(row => Object.fromEntries(columns.map(column => [column, text(row[column], 200)])));
   }
   if (isObject(raw.expenses)) {

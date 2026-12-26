@@ -43,6 +43,7 @@ The header, phone menu and footer come from `scripts/sync-chrome.mjs`. Edit that
 
 - `toolkit/facts.mjs` is the prefill layer. The screener writes `{ version: 1, snapshot, programs }` to `sessionStorage` under `liberty_ascent_prefill_v1`, where `snapshot` is the output of `activeState()`. The calculator writes only the fields the person changed. The toolkit reads that once and keeps its own copy in the same tab.
 - `toolkit/tools.mjs` is the catalog. To add a letter or worksheet, add one entry there. The rules for new entries are at the top of the file.
+- `toolkit/bill-check.mjs` compares a medical bill with its own math, the insurer's explanation of benefits and a good faith estimate. The bill letter starts from its results.
 - Nothing in `toolkit/` sends details anywhere, and there are no analytics on the page.
 
 ## Level 1 benefits discovery

@@ -24,6 +24,7 @@ Read this before changing code. The site is one product with several tools, so a
 | Questions | `specs/questionnaire.json` | Screener |
 | Screener flow | `benefits/wizard.mjs`, with result cards in `benefits/results-view.mjs` | `benefits.html` |
 | Letters and worksheets | `toolkit/tools.mjs`, filled from `toolkit/facts.mjs` | `toolkit.html` |
+| Medical bill checks | `toolkit/bill-check.mjs` | Bill checker and its letter |
 | Menu and footer | `scripts/sync-chrome.mjs`, then `npm run sync:chrome` | Every page |
 | Request checks and replies | `functions/_shared/http.js` | Every API endpoint |
 | Which database to use | `functions/_shared/site-databases.js` | APIs and `/admin` |

@@ -85,7 +85,7 @@ ${links([['Benefits screener', 'benefits.html'], ['Raise calculator', 'calculato
         <div>
           <h2>Get it done</h2>
           <ul>
-${links([['Letters and worksheets', 'toolkit.html'], ['Check a notice', 'index.html#understand'], ['Prepare for eviction court', 'index.html#housing-route'], ['Ask DSS for a hearing', 'index.html#dss-builder']])}
+${links([['Letters and worksheets', 'toolkit.html'], ['Check a medical bill', 'toolkit.html#tool=bill-check'], ['Check a notice', 'index.html#understand'], ['Prepare for eviction court', 'index.html#housing-route'], ['Ask DSS for a hearing', 'index.html#dss-builder']])}
           </ul>
         </div>
         <div class="footer-call">

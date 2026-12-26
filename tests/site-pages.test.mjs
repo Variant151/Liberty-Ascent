@@ -32,6 +32,10 @@ test('links and files inside the site exist', async () => {
       const id = url.hash.slice(1);
       // app.js turns the first two into views, and the screener reads need=.
       if (!id || ['needs-from-benefits', 'notice-from-benefits'].includes(id) || id.startsWith('need=')) continue;
+      if (file === 'toolkit.html' && id.startsWith('tool=')) {
+        assert.ok(findTool(id.slice(5)), `${name} links to missing ${target}`);
+        continue;
+      }
       const html = pages[file] ?? await read(file);
       assert.ok(html.includes(`id="${id}"`), `${name} links to missing ${target}`);
     }
