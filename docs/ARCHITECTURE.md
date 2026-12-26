@@ -28,6 +28,7 @@ Read this before changing code. The site is one product with several tools, so a
 | Menu and footer | `scripts/sync-chrome.mjs`, then `npm run sync:chrome` | Every page |
 | Request checks and replies | `functions/_shared/http.js` | Every API endpoint |
 | Which database to use | `functions/_shared/site-databases.js` | APIs and `/admin` |
+| What the site stores and shares, in plain words | `privacy.html` | Linked from every footer |
 | What gets published | `scripts/build.mjs` and `site-release.json` | Beta, main, previews |
 
 `shared/` holds only what both the pages and the server, or more than one tool, need. It must not import from the tools.
@@ -36,7 +37,7 @@ Read this before changing code. The site is one product with several tools, so a
 
 - **A letter or worksheet:** add one entry to `toolkit/tools.mjs`. If it needs a new detail, add it to `toolkit/facts.mjs` so the screener can fill it.
 - **A library resource:** add it to `resources-data.js`. A new audience tag also goes in a group there, or in the general list.
-- **Something to count:** add the code to `shared/codes.mjs`, send it from the page only after the visitor opts in, then add it to a report. Never send free text, names or towns.
+- **Something to count:** add the code to `shared/codes.mjs`, send it from the page only after the visitor opts in, then add it to a report. Never send free text, names or towns. Update `privacy.html` and its date in the same change.
 - **An endpoint:** use `readJson()` and `siteDatabases()`. If it only adds one to a monthly total, use `countChoice()`.
 - **A link that carries answers to another tool:** add it to `shared/handoff.mjs`. Do not use `sessionStorage` directly.
 - **A page:** add it to `PAGES` in `scripts/sync-chrome.mjs` and to the file list in `scripts/build.mjs`.

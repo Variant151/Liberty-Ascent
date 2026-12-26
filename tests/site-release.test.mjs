@@ -58,7 +58,8 @@ test('launching gives main the same site as beta and lets search engines in', as
   assert.deepEqual((await readdir(join(root, 'dist'), { recursive: true })).sort(), betaFiles);
   const mainHeaders = await output(root, '_headers');
   assert.doesNotMatch(mainHeaders, /noindex/);
-  assert.ok(betaHeaders.endsWith(mainHeaders));
+  assert.equal(mainHeaders, betaHeaders.replace(/^ +X-Robots-Tag:.*\n/m, ''));
+  assert.match(mainHeaders, /^\/\*\n {2}Strict-Transport-Security:/);
   assert.match(mainHeaders, /Content-Security-Policy/);
 });
 

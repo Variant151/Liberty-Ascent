@@ -13,7 +13,7 @@ const siteFiles = [
   'index.html', 'resources.html', 'styles.css', 'holiday-theme.css', 'app.js', 'resources.js',
   'resources-data.js', 'forms.js', 'forms-data.js', 'use-cases.js', 'case-vault.js',
   'assets', 'forms', 'vendor',
-  '404.html', 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
+  '404.html', 'privacy.html', 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
   'embed-widget.js', 'admin.css', 'benefits', 'toolkit.html', 'toolkit.css', 'toolkit', 'shared', 'specs/questionnaire.json',
 ];
 
@@ -96,7 +96,7 @@ try {
     if (branch === 'main') {
       // The launched site should be findable. Everything else stays out of search.
       const headers = await readFile(join(output, '_headers'), 'utf8');
-      await writeFile(join(output, '_headers'), headers.replace(/^\/\*\r?\n[ \t]+X-Robots-Tag:.*\r?\n/m, ''));
+      await writeFile(join(output, '_headers'), headers.replace(/^[ \t]+X-Robots-Tag:.*\r?\n/m, ''));
     }
     // The admin page reads this to show which version is running.
     const commit = currentCommit();
