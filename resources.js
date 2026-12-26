@@ -170,7 +170,10 @@ function renderResources() {
   filterCount.hidden = activeCount === 0;
   filterButton.setAttribute('aria-label', activeCount ? `Filters, ${activeCount} active` : 'Filters');
   for (const chip of topicChips.children) {
-    chip.setAttribute('aria-pressed', String(chip.dataset.topic === categoryFilter.value));
+    const chosen = chip.dataset.topic === categoryFilter.value;
+    chip.setAttribute('aria-pressed', String(chosen));
+    // On phones the topics scroll sideways, so keep the chosen one in full view.
+    if (chosen) topicChips.scrollLeft = chip.offsetLeft - topicChips.offsetLeft - (topicChips.clientWidth - chip.offsetWidth) / 2;
   }
 }
 
