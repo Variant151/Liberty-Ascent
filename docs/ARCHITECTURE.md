@@ -44,5 +44,4 @@ Read this before changing code. The site is one product with several tools, so a
 
 - **Home page forms.** The hearing letter, housing packet and eviction answer are built in `app.js`. They take contact details from the toolkit but are not toolkit entries.
 - **Two consent boxes.** The home page and library use `use-cases.js`. The screener and calculator use `benefits/analytics-client.mjs`.
-- **The older beta database.** The site no longer uses `liberty-ascent-beta`. Its cleanup Worker is still deployed in Cloudflare, so `workers/beta-case-record-cleanup.js` and `migrations-beta/` stay until both are retired there.
 - **Encrypted case records.** Beta and main both save these in the main database.

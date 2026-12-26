@@ -597,7 +597,12 @@ function clearHm5Answers() {
     else field.value = '';
   });
   document.querySelectorAll('input[name^="hm5-paragraph-"]').forEach((input) => { input.checked = false; });
-  document.querySelector('#hm5-status').textContent = 'All JD-HM-5 answers were cleared from this page.';
+  // The recovery code opens a saved copy of the same answers, so it must not stay on a shared device.
+  document.querySelector('#hm5-recovery-code').value = '';
+  document.querySelector('#hm5-recovery-input').value = '';
+  document.querySelector('#hm5-retrieve-status').textContent = '';
+  document.querySelector('#hm5-vault-result').hidden = true;
+  document.querySelector('#hm5-status').textContent = 'All JD-HM-5 answers and any recovery code were cleared from this page. A record you saved stays saved until it expires or you delete it with its code.';
 }
 
 document.querySelector('#clear-hm5').addEventListener('click', clearHm5Answers);

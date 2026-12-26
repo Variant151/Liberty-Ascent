@@ -30,8 +30,6 @@ If the project uses Workers Free, set **Runtime > Fail open / closed** to **Fail
 
 `functions/_shared/site-databases.js` picks the database by address, so beta and preview visits never reach the main site's counts. Encrypted case records are the exception: both sites save them in the main database.
 
-An older database, `liberty-ascent-beta`, is no longer used by the site. Its daily cleanup Worker is still deployed. The Worker's source and schema stay in `workers/beta-case-record-cleanup.js` and `migrations-beta/` until both are retired in Cloudflare.
-
 ## Checks before inviting more people
 
 - Signed out, open the beta, a preview and their `pages.dev` addresses. Each should ask for a code and show no site content.

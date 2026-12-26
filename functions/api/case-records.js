@@ -1,6 +1,7 @@
 /**
  * Cloudflare Pages Function: /api/case-records
- * Keeps records that were encrypted in the browser. Opening one takes its recovery code.
+ * Keeps records that were encrypted in the browser. Opening or deleting one takes an
+ * access token that case-vault.js makes from the recovery code. The code itself never arrives here.
  * Records expire after 30 days.
  */
 import { hasExactKeys, json, methodNotAllowed, readJson } from '../_shared/http.js';
