@@ -69,3 +69,22 @@ window.CT_RESOURCE_RECORDS = [
   { id: 'ct-utility-hardship', name: 'Winter Shutoff Protection & Matching Payment Program', provider: 'CT Heating Help, Eversource & United Illuminating', category: 'utilities', categoryLabel: 'Utilities & energy', providerType: 'government', description: 'Financial hardship coding stops electric and gas heat shutoffs from November 1 through May 1 (CGS § 16-262c). Hardship customers $100+ past due can also enroll in the Matching Payment Program. Call Eversource (800-286-2828) or UI (800-722-5584).', audience: ['Utility customers', 'Households'], coverage: 'Connecticut statewide', access: 'Phone and utility portals', url: 'https://portal.ct.gov/heatinghelp/knowledge-base/articles/winter-moratorium-details', keywords: 'winter shutoff protection moratorium hardship matching payment eversource ui electric gas', reviewedOn: '2026-12-04' },
   { id: 'ct-small-claims', name: 'Small Claims Court & Court Service Centers', provider: 'Connecticut Judicial Branch & CTLawHelp', category: 'civic_rights', categoryLabel: 'Consumer, legal & civic rights', providerType: 'government', description: 'Recover money claims up to $5,000 (or up to $15,000 for home improvement disputes, plus double security deposits) without needing a lawyer ($95 fee, fee waiver Form JD-CV-120). Walk-in Court Service Centers offer free form help and notarization.', audience: ['Everyone', 'Consumers', 'Tenants'], coverage: 'Connecticut statewide courthouses', access: 'Courthouses and website', url: 'https://ctlawhelp.org/files/pamphlets/consumer/small-claims-EN-ltr.pdf', keywords: 'small claims court service center self help forms lawsuit notarization magistrate', reviewedOn: '2026-12-24' },
 ];
+
+/*
+ * Short choices for "Who it may help", in place of every audience tag above.
+ * Tags that fit nearly anyone go in CT_RESOURCE_GENERAL_AUDIENCES and get no choice.
+ */
+window.CT_RESOURCE_AUDIENCE_GROUPS = {
+  families: { label: 'Parents, children, and pregnancy', tags: ['Families', 'Pregnant people', 'Parents and caregivers', 'Young children', 'Children', 'Youth'] },
+  older: { label: 'Older adults and Medicare', tags: ['Older adults', 'Medicare recipients'] },
+  disability: { label: 'People with disabilities and caregivers', tags: ['People with disabilities', 'Caregivers'] },
+  renters: { label: 'Renters and home seekers', tags: ['Tenants', 'Home seekers'] },
+  owners: { label: 'Homeowners and landlords', tags: ['Homeowners', 'Landlords'] },
+  work: { label: 'Workers, job seekers, and students', tags: ['Workers', 'Job seekers', 'Unemployment claimants', 'Students'] },
+  veterans: { label: 'Veterans and military families', tags: ['Veterans', 'Military families'] },
+  immigrants: { label: 'Immigrants and refugees', tags: ['Immigrants', 'Refugees'] },
+};
+window.CT_RESOURCE_GENERAL_AUDIENCES = [
+  'Everyone', 'Individuals', 'Adults', 'Households', 'Income-qualified residents', 'Utility customers',
+  'Patients', 'Consumers', 'Drivers', 'Anyone in crisis', 'People experiencing domestic violence',
+];

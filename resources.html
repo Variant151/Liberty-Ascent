@@ -66,13 +66,21 @@
             </div>
             <button id="open-filters" class="button button-outline" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/><rect x="7" y="4" width="3" height="4" rx="1" fill="currentColor"/><rect x="14" y="10" width="3" height="4" rx="1" fill="currentColor"/><rect x="9" y="16" width="3" height="4" rx="1" fill="currentColor"/></svg> Filters <span class="filter-count" id="active-filter-count" hidden></span></button>
           </div>
-          <div class="topic-chips" id="topic-chips" role="group" aria-label="Filter services by topic"></div>
-          <div class="library-results-bar">
-            <p id="resource-count" aria-live="polite">Loading resources…</p>
-            <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg> Search stays on this device</span>
+          <p class="library-private"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg> Search stays on this device</p>
+          <div id="topic-picker">
+            <h3 class="topic-picker-title" id="topic-picker-title">What do you need help with?</h3>
+            <ul class="topic-tiles" id="topic-tiles" aria-labelledby="topic-picker-title"></ul>
+            <button class="text-button" id="list-all-resources" type="button">See all in one list</button>
           </div>
-          <div id="resource-list" class="resource-listing"></div>
-          <div id="no-resources" class="no-resources" hidden><strong>No resources match.</strong><p>Try a broader search or reset your filters.</p><button class="button button-outline" id="empty-reset" type="button">Clear search and filters</button></div>
+          <div id="resource-results" hidden>
+            <div class="topic-chips" id="topic-chips" role="group" aria-label="Filter services by topic"></div>
+            <div class="library-results-bar">
+              <p id="resource-count" aria-live="polite"></p>
+              <div class="list-sort"><label for="sort-resources">Sort by</label><select id="sort-resources"><option value="relevance">Suggested</option><option value="name">Name A–Z</option><option value="topic">Topic</option><option value="provider">Who runs it</option></select></div>
+            </div>
+            <div id="resource-list" class="resource-listing"></div>
+            <div id="no-resources" class="no-resources" hidden><strong>No resources match.</strong><p>Try a broader search or reset your filters.</p><button class="button button-outline" id="empty-reset" type="button">Clear search and filters</button></div>
+          </div>
           <dialog class="filter-dialog" id="service-filters" aria-labelledby="filter-title">
             <form method="dialog" class="filter-form">
               <div class="filter-head"><h2 id="filter-title">Filter services</h2><button class="icon-button" aria-label="Close filters" value="close" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -80,7 +88,6 @@
                 <div class="field"><label for="category-filter">Topic</label><select id="category-filter"><option value="all">All topics</option></select></div>
                 <div class="field"><label for="provider-filter">Provider type</label><select id="provider-filter"><option value="all">All providers</option><option value="government">Government</option><option value="nonprofit">Nonprofit or community</option><option value="directory">Referral directory</option></select></div>
                 <div class="field"><label for="audience-filter">Who it may help</label><select id="audience-filter"><option value="all">Everyone</option></select></div>
-                <div class="field"><label for="sort-resources">Sort by</label><select id="sort-resources"><option value="relevance">Best match</option><option value="name">Name A–Z</option></select></div>
               </div>
               <div class="filter-actions"><button id="reset-filters" class="text-button" type="button">Reset filters</button><button class="button button-dark" id="show-filter-results" value="results">Show results</button></div>
             </form>
@@ -96,7 +103,8 @@
             </div>
             <div class="field form-topic"><label class="sr-only" for="form-category">Form topic</label><select id="form-category"><option value="all">All topics</option></select></div>
           </div>
-          <div class="library-results-bar"><p id="form-count" aria-live="polite">Loading forms…</p><a href="toolkit.html">Open prefillable letters and worksheets</a></div>
+          <div class="library-results-bar"><p id="form-count" aria-live="polite">Loading forms…</p><div class="list-sort"><label for="sort-forms">Sort by</label><select id="sort-forms"><option value="relevance">Suggested</option><option value="name">Name A–Z</option><option value="topic">Topic</option></select></div></div>
+          <p class="library-private"><a href="toolkit.html">Open prefillable letters and worksheets</a></p>
           <details class="disclosure form-guidance"><summary>Using a court form?</summary><p>Check the exact form, instructions, and current requirements with the court or a qualified legal helper before filing.</p></details>
           <div id="form-list" class="resource-listing"></div>
           <div id="no-forms" class="no-resources" hidden><strong>No forms match.</strong><p>Try another search or choose all topics.</p></div>
@@ -161,7 +169,7 @@
     <script src="use-cases.js"></script>
     <script src="resources-data.js"></script>
     <script src="forms-data.js"></script>
-    <script src="forms.js"></script>
-    <script src="resources.js"></script>
+    <script type="module" src="forms.js"></script>
+    <script type="module" src="resources.js"></script>
   </body>
 </html>

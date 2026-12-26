@@ -15,6 +15,8 @@ Read this before changing code. The site is one product with several tools, so a
 | --- | --- | --- |
 | Codes the site counts, regions, program keys | `shared/codes.mjs` | Pages, `functions/api`, `/admin` |
 | Passing answers between tools | `shared/handoff.mjs` | Screener, calculator, letters |
+| Short lists: sorting, counts, "Show more" | `shared/list-view.mjs` | Library, forms, letters |
+| Icons drawn by scripts | `shared/icons.mjs` | Screener, library |
 | Money and pay periods | `shared/money.mjs` | Every tool |
 | Benefit figures | `backend/ct_policy_2026.json`, then `npm run sync:policy` | Rules engine, Python backend |
 | Benefit rules | `benefits/ct-rules-engine.mjs`, matched by `backend/ct_rules.py` | Screener, calculator, PDFs |
@@ -32,6 +34,7 @@ Read this before changing code. The site is one product with several tools, so a
 ## Adding something
 
 - **A letter or worksheet:** add one entry to `toolkit/tools.mjs`. If it needs a new detail, add it to `toolkit/facts.mjs` so the screener can fill it.
+- **A library resource:** add it to `resources-data.js`. A new audience tag also goes in a group there, or in the general list.
 - **Something to count:** add the code to `shared/codes.mjs`, send it from the page only after the visitor opts in, then add it to a report. Never send free text, names or towns.
 - **An endpoint:** use `readJson()` and `siteDatabases()`. If it only adds one to a monthly total, use `countChoice()`.
 - **A link that carries answers to another tool:** add it to `shared/handoff.mjs`. Do not use `sessionStorage` directly.

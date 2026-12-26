@@ -20,7 +20,7 @@
 .prefill-actions { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
 
 .toolkit-filter { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; margin-block: 22px 14px; }
-.toolkit-filter p { flex: none; color: var(--ink-soft); font-size: .875rem; }
+.toolkit-filter p { flex: none; margin-left: auto; color: var(--ink-soft); font-size: .875rem; }
 .tool-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .tool-card {
   display: flex;
@@ -104,6 +104,7 @@ fieldset > :is(.tool-hint, .tool-origin) { margin-block: 0 7px; }
   .prefill-panel { align-items: flex-start; flex-direction: column; }
   .toolkit-filter { align-items: flex-start; flex-direction: column; }
   .toolkit-filter .topic-chips { max-width: 100%; }
+  .toolkit-filter p { margin-left: 0; }
   .tool-form { grid-template-columns: minmax(0, 1fr); }
 }
 

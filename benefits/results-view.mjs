@@ -4,7 +4,7 @@
  */
 import { usd } from '../shared/money.mjs';
 import { element } from './fields.mjs';
-import { icon } from './icons.mjs';
+import { icon } from '../shared/icons.mjs';
 import { known } from './validation.mjs';
 
 export function link(label, url) {

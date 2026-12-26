@@ -1,6 +1,7 @@
 /** Page controller for toolkit.html. All state stays in this tab (see facts.mjs). */
 import { EXPENSES, clearToolkit, emptyToolkit, loadToolkit, saveToolkit } from './facts.mjs';
 import { EXISTING_FORMS, TOOLS, TOPICS, buildDocument, fieldValue, findTool, toolValues } from './tools.mjs';
+import { byText, shortList } from '../shared/list-view.mjs';
 import { renderPreview, toPdf, toText } from './render.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -63,7 +64,17 @@ function card(item, reason) {
   return entry;
 }
 
-function renderList() {
+const toolSort = $('#sort-tools');
+const SORTS = {
+  // Array sort is stable, so the catalog order holds within each group.
+  suggested: (a, b) => a.rank - b.rank,
+  name: byText(({ item }) => item.title),
+  kind: byText(({ item }) => item.kind),
+};
+const toolList = shortList({ list: $('#tool-cards'), count: $('#tool-count'), create: ({ item, reason }) => card(item, reason), one: 'tool', many: 'tools' });
+
+/** Coming back from a tool keeps the list as it was. A new topic or order starts it over. */
+function renderList({ keep = true } = {}) {
   renderSummary();
   const items = [...TOOLS, ...EXISTING_FORMS]
     .filter(item => topic === 'all' || item.topic === topic)
@@ -71,18 +82,17 @@ function renderList() {
       const reason = item.suggest?.(toolkit.facts) ?? '';
       return { item, reason, rank: item.urgent?.(toolkit.facts) ? 0 : reason ? 1 : 2 };
     });
-  // Array sort is stable, so the catalog order holds within each group.
-  items.sort((a, b) => a.rank - b.rank);
-  $('#tool-cards').replaceChildren(...items.map(({ item, reason }) => card(item, reason)));
-  $('#tool-count').textContent = `${items.length} ${items.length === 1 ? 'tool' : 'tools'}`;
+  toolList.show(items.sort(SORTS[toolSort.value]), { keep });
   for (const chip of $('#toolkit-topics').children) chip.setAttribute('aria-pressed', String(chip.dataset.topic === topic));
 }
 
 for (const [id, label] of Object.entries({ all: 'All', ...TOPICS })) {
-  const chip = button(label, 'topic-chip', () => { topic = id; renderList(); });
+  const chip = button(label, 'topic-chip', () => { topic = id; renderList({ keep: false }); });
   chip.dataset.topic = id;
   $('#toolkit-topics').append(chip);
 }
+
+toolSort.addEventListener('change', () => renderList({ keep: false }));
 
 $('#prefill-clear').addEventListener('click', () => {
   cleared = toolkit;
