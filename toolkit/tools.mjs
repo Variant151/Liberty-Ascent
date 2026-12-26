@@ -5,14 +5,17 @@
  *           `from` works out a starting value from the shared details.
  *   build   turns the current values into document blocks (see render.mjs).
  *   suggest returns a short reason to show the tool first, or nothing.
+ *   next    links to the tool that usually comes after this one.
  *   urgent  puts a suggested tool ahead of the other suggestions.
  *
  * Rules for new entries: never state a legal conclusion, a deadline, or an
  * eligibility decision. Link the source for every claim in `tips`. Health and
  * disability details go in a letter only when the person adds them there.
  * Sources below were checked on 2026-12-24, and those for the application tracker,
- * hours log and security deposit letter on 2026-12-25.
+ * hours log and security deposit letter on 2026-12-25, and for medical bills on
+ * 2026-12-26.
  */
+import { COVERAGE, RECEIVED, checkBill, hasInsurerShare, showDate } from './bill-check.mjs';
 import { EXPENSES, FREQUENCIES, PROGRAMS, monthly, toAmount } from './facts.mjs';
 
 export const TOPICS = {
@@ -33,6 +36,11 @@ const SOURCES = {
   winter: ['CT Heating Help: Winter Protection Program', 'https://portal.ct.gov/heatinghelp/winter-protection-program'],
   pura: ['PURA: Customer rights and responsibilities', 'https://portal.ct.gov/pura/consumer-services/customer-rights--responsibilities'],
   hospital: ['Office of the Healthcare Advocate: Hospital assistance', 'https://portal.ct.gov/oha/get-help/hospital-assistance'],
+  billErrors: ['CMS: Check your medical bill for errors', 'https://www.cms.gov/medical-bill-rights/help/guides/bill-errors'],
+  billDispute: ['CMS: Dispute a medical bill', 'https://www.cms.gov/medical-bill-rights/help/dispute-a-bill'],
+  ohaBills: ['Office of the Healthcare Advocate: Help with medical bills', 'https://portal.ct.gov/oha/knowledge-base/articles/health-insurance/medical-bills-and-debt/need-help-with-medical-bills'],
+  surpriseBills: ['CT Insurance Department: Surprise bills', 'https://portal.ct.gov/cid/knowledge-base/articles/no-surprise-act'],
+  huskyContact: ['HUSKY Health: Contact us', 'https://portal.ct.gov/husky/how-to-contact-us'],
   repairs: ['CTLawHelp: Getting repairs', 'https://ctlawhelp.org/files/pamphlets/housing/repairs-EN-ltr.pdf'],
   eviction: ['CTLawHelp: Evictions', 'https://ctlawhelp.org/files/pamphlets/housing/evictions-EN-tfold.pdf'],
   chro: ['CHRO: Fair housing if you have a disability', 'https://portal.ct.gov/CHRO/Complaint-Process/Fair-Housing/If-you-have-a-disability'],
@@ -66,6 +74,10 @@ const CLIENT = { id: 'clientId', fact: 'clientId', label: 'DSS client ID', optio
 const LANDLORD = { id: 'landlord', fact: 'landlord', label: 'Landlord or property manager' };
 const LANDLORD_ADDRESS = { id: 'landlordAddress', fact: 'landlordAddress', label: 'Their mailing address', type: 'textarea', rows: 2, optional: true, wide: true };
 const DATE = { id: 'date', label: 'Date on the letter', placeholder: 'Leave blank to fill in by hand', optional: true };
+// Shared by the bill checker and the letters it leads to.
+const BILL_PROVIDER = { id: 'billProvider', fact: 'billProvider', label: 'Hospital or provider' };
+const BILL_ACCOUNT = { id: 'billAccount', fact: 'billAccount', label: 'Account or bill number', optional: true };
+const BILL_OWED = { id: 'billOwed', fact: 'billOwed', label: 'Amount due on the bill', type: 'money' };
 const PEOPLE = {
   id: 'people', fact: 'people', label: 'People in your home', type: 'rows', wide: true, add: 'Add a person',
   columns: [{ id: 'label', label: 'Person' }, { id: 'age', label: 'Age' }, { id: 'relationship', label: 'Relationship to you' }],
@@ -749,15 +761,132 @@ export const TOOLS = [
     sources: [SOURCES.chro],
   },
   {
+    id: 'bill-check', topic: 'health', kind: 'Checker', title: 'Medical bill checker',
+    summary: 'Compare a bill with your insurer\u2019s paperwork and find repeats, math that\u2019s off, and charges to question.',
+    suggest: facts => (facts.hospitalBill ? 'You mentioned an unpaid hospital bill' : ''),
+    next: facts => ({ tool: 'bill-dispute', label: checkBill(facts).findings.length ? 'Write a letter about this' : 'Write to the billing office' }),
+    fields: [
+      BILL_PROVIDER, BILL_ACCOUNT,
+      { id: 'billCoverage', fact: 'billCoverage', label: 'How were you covered?', type: 'select', options: COVERAGE, wide: true },
+      { id: 'billTotal', fact: 'billTotal', label: 'Total charges on the bill', type: 'money', hint: 'Before insurance and discounts.' },
+      { id: 'billCredits', fact: 'billCredits', label: 'Insurance payments and discounts', type: 'money', hint: 'Add up the ones shown on the bill. Enter 0 if there are none.' },
+      { id: 'billPaid', fact: 'billPaid', label: 'What you\u2019ve already paid', type: 'money', optional: true, hint: 'Include copays. Check your receipts.' },
+      BILL_OWED,
+      {
+        id: 'billShare', fact: 'billShare', label: 'Your share, from your insurer', type: 'money', wide: true, when: v => hasInsurerShare(v.billCoverage),
+        hint: 'Find it on the explanation of benefits for the same provider and dates. It may say \u201cyou may owe\u201d or \u201cpatient responsibility.\u201d',
+      },
+      {
+        id: 'billEstimate', fact: 'billEstimate', label: 'Good faith estimate', type: 'money', wide: true, when: v => v.billCoverage === 'none',
+        hint: 'The written estimate this provider gave you before your care.',
+      },
+      {
+        id: 'billLines', fact: 'billLines', label: 'Charges on the bill', type: 'rows', wide: true, add: 'Add a charge',
+        hint: 'Copy these from an itemized bill. If yours only shows a total, ask the billing office for one.',
+        columns: [
+          { id: 'service', label: 'Service' }, { id: 'date', label: 'Date of care', type: 'date' },
+          { id: 'code', label: 'Billing code, if shown' }, { id: 'charge', label: 'Charge', type: 'money' },
+          { id: 'received', label: 'Did you get this?', type: 'select', options: RECEIVED },
+        ],
+      },
+    ],
+    build(v) {
+      const { lines: charges, sum, findings, passed, todo } = checkBill(v);
+      const started = charges.length > 0 || [v.billTotal, v.billOwed].some(value => toAmount(value) != null);
+      const amounts = [
+        ['Total charges', v.billTotal], ['Insurance payments and discounts', v.billCredits], ['Already paid', v.billPaid], ['Amount due', v.billOwed],
+        ...(hasInsurerShare(v.billCoverage) ? [['Your share, from your insurer', v.billShare]] : []),
+        ...(v.billCoverage === 'none' ? [['Good faith estimate', v.billEstimate]] : []),
+      ].map(([label, value]) => [label, money(value)]).filter(([, value]) => value);
+      return {
+        kind: 'worksheet',
+        blocks: [
+          ...(started ? [
+            h(findings.length ? `${findings.length} ${findings.length === 1 ? 'thing' : 'things'} to ask about` : passed.length ? 'Nothing stood out so far' : 'Keep going'),
+            findings.length
+              ? list(findings.map(({ text }) => text))
+              : p(passed.length ? 'The checks we could run matched.' : 'Add a little more from your bill to see results.'),
+          ] : [p('Enter the amounts from your bill to start. Results show here as you type.')]),
+          passed.length > 0 && h('What matched'), passed.length > 0 && list(passed),
+          started && todo.length > 0 && h('Still to check'), started && todo.length > 0 && checks(todo),
+          started && h('Your bill'),
+          started && (v.billProvider || v.billAccount) && { type: 'lines', lines: [v.billProvider, v.billAccount && `Account ${v.billAccount}`].filter(Boolean) },
+          amounts.length > 0 && table(['Detail', 'Amount'], amounts),
+          charges.length > 0 && table(['Service', 'Date', 'Code', 'Charge', 'Note'],
+            charges.map(line => [line.service || '', showDate(line.date), line.code || '', money(line.charge), line.notes.join('. ')]),
+            ['Total', '', '', money(sum / 100), '']),
+          h('When you call the billing office'),
+          checks([
+            'Ask for an itemized bill if you don\u2019t have one.',
+            ...(hasInsurerShare(v.billCoverage) ? ['Ask whether they billed your insurer, and check your name, birth date, and member ID.'] : []),
+            ...(v.billCoverage === 'husky' ? ['Tell them you have HUSKY and give them your member ID.'] : []),
+            'Ask them to hold the bill while they look into your questions.',
+            'Ask about financial assistance if you can\u2019t afford it.',
+          ]),
+          { type: 'lines', lines: ['Date and who I spoke with: ______________________________', 'What they said: ______________________________', 'Reference number: ______________________________'] },
+        ].filter(Boolean),
+      };
+    },
+    tips: [
+      'A result here is a question to ask. It doesn\u2019t mean the bill is wrong, and a bill can have errors this can\u2019t see.',
+      'An explanation of benefits isn\u2019t a bill. It shows what your insurer paid and what it says you owe.',
+      'If you have HUSKY, call Member Engagement Services at 1-800-859-9889 before you pay.',
+      'The Office of the Healthcare Advocate helps with medical bills and insurance problems for free: 1-866-466-4446.',
+      'For plans it regulates, the Insurance Department says out-of-network emergency providers can\u2019t bill you beyond your in-network share. Call 1-800-203-3447 with questions.',
+      'If you didn\u2019t use insurance and one provider charged at least $400 over its good faith estimate, CMS has a dispute process. It costs $25, and the first bill must be dated within the last 120 days.',
+    ],
+    sources: [SOURCES.billErrors, SOURCES.billDispute, SOURCES.ohaBills, SOURCES.surpriseBills, SOURCES.huskyContact],
+  },
+  {
+    id: 'bill-dispute', topic: 'health', kind: 'Letter', title: 'Question a medical bill',
+    summary: 'Ask the billing office to fix or explain each charge. Starts with what the bill checker found.',
+    suggest: facts => (checkBill(facts).findings.length ? 'Your bill check found something to ask about' : ''),
+    fields: [
+      NAME, ADDRESS, PHONE, DATE, BILL_PROVIDER, BILL_ACCOUNT, BILL_OWED,
+      { id: 'billed', label: 'Date on the bill', optional: true },
+      {
+        id: 'issues', label: 'What looks wrong?', type: 'textarea', rows: 7, wide: true, hint: 'One question per line.',
+        from: facts => checkBill(facts).findings.map(({ ask }) => ask).join('\n'),
+      },
+      { id: 'proof', label: 'Copies you are enclosing', optional: true, wide: true, placeholder: 'For example, the bill and my explanation of benefits' },
+    ],
+    build(v) {
+      const issues = lines(v.issues);
+      return letter(v, {
+        to: [blank(v.billProvider, 'Hospital or provider'), 'Billing Office'],
+        subject: `Questions about my bill, account ${blank(v.billAccount, 'account number')}`,
+        body: [
+          p('To the Billing Office:'),
+          p(`I am writing about my bill${v.billed ? ` dated ${v.billed}` : ''}${money(v.billOwed) ? ` for ${money(v.billOwed)}` : ''}. Please review:`),
+          list(issues.length ? issues : ['[Describe each charge or amount you are questioning]']),
+          p('Please:'),
+          list([
+            'Send me an itemized bill with the date, billing code, and charge for each service.',
+            'Correct any errors and send me a new bill, or explain in writing why each charge is right.',
+            'Pause billing and collection on this account while you review it.',
+          ]),
+          p('I am keeping a copy of this letter.'),
+        ],
+        enclosures: v.proof,
+      });
+    },
+    tips: [
+      'Send copies and keep the originals. Write down the day you sent it.',
+      'If a charge doesn\u2019t match your explanation of benefits, call your insurer too. It may be able to fix it with the provider.',
+      'Don\u2019t ignore the bill while you wait. Call if you haven\u2019t heard back.',
+      'Stuck? The Office of the Healthcare Advocate helps for free: 1-866-466-4446.',
+    ],
+    sources: [SOURCES.billErrors, SOURCES.ohaBills],
+  },
+  {
     id: 'hospital-aid', topic: 'health', kind: 'Letter', title: 'Ask a hospital for financial assistance',
     summary: 'Ask for the hospital\u2019s assistance application and for time while they review it.',
     suggest: facts => (facts.hospitalBill ? 'You mentioned an unpaid hospital bill' : ''),
     fields: [
       NAME, ADDRESS, PHONE, DATE,
-      { id: 'hospital', label: 'Hospital' },
-      { id: 'account', label: 'Account or bill number', optional: true },
+      { ...BILL_PROVIDER, label: 'Hospital' }, BILL_ACCOUNT,
       { id: 'service', label: 'Date of care', optional: true },
-      { id: 'owed', label: 'Amount billed', type: 'money', optional: true },
+      { ...BILL_OWED, optional: true },
       {
         id: 'share', label: 'Include my household size and income', type: 'check', wide: true,
         hint: 'Hospitals use these to decide. You can leave them out now and give them on the application.',
@@ -768,11 +897,11 @@ export const TOOLS = [
     build(v) {
       const income = incomeSummary(v.incomes);
       return letter(v, {
-        to: [blank(v.hospital, 'Hospital'), 'Financial Assistance Office'],
-        subject: `Request for financial assistance, account ${blank(v.account, 'account number')}`,
+        to: [blank(v.billProvider, 'Hospital'), 'Financial Assistance Office'],
+        subject: `Request for financial assistance, account ${blank(v.billAccount, 'account number')}`,
         body: [
           p('To the Financial Assistance Office:'),
-          p(`I received a bill${money(v.owed) ? ` for ${money(v.owed)}` : ''}${v.service ? ` for care on ${v.service}` : ''} that I can\u2019t afford to pay. I would like to apply for financial assistance, including free or discounted care.`),
+          p(`I received a bill${money(v.billOwed) ? ` for ${money(v.billOwed)}` : ''}${v.service ? ` for care on ${v.service}` : ''} that I can\u2019t afford to pay. I would like to apply for financial assistance, including free or discounted care.`),
           v.share && (v.householdSize || income.total > 0) && p([
             v.householdSize && `There ${v.householdSize === '1' ? 'is 1 person' : `are ${v.householdSize} people`} in my household.`,
             income.total > 0 && `Our income before taxes is about ${dollars.format(income.total)} per month.`,

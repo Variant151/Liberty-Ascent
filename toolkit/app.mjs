@@ -275,6 +275,12 @@ function refresh() {
   }
   renderPreview(preview, buildDocument(current, toolkit));
   renderSources(values);
+  const next = current.next?.(toolkit.facts);
+  $('#tool-next').hidden = !next;
+  if (next) {
+    $('#tool-next').href = `#tool=${next.tool}`;
+    $('#tool-next').textContent = next.label;
+  }
   status.textContent = '';
 }
 

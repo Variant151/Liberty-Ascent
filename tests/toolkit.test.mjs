@@ -8,6 +8,7 @@ import {
   loadToolkit, mergeFacts, monthly, saveToolkit, toAmount,
 } from '../toolkit/facts.mjs';
 import { EXISTING_FORMS, TOOLS, TOPICS, buildDocument, findTool } from '../toolkit/tools.mjs';
+import { checkBill } from '../toolkit/bill-check.mjs';
 import { toPdf, toText, wrap } from '../toolkit/render.mjs';
 import { FORM_FIELDS } from '../toolkit/prefill-forms.mjs';
 
@@ -166,6 +167,60 @@ test('budget totals skip one-time payments and say so', () => {
   assert.match(text, /Income before taxes: \$2,600\.00/);
   assert.match(text, /Left over: \$546\.17/);
   assert.match(text, /not in the monthly total/);
+});
+
+const cleanBill = {
+  billCoverage: 'insured', billTotal: '300.30', billCredits: '200.10', billPaid: '20', billOwed: '80.20', billShare: '100.20',
+  billLines: [
+    { service: 'Office visit', date: '2026-11-03', code: '99213', charge: '200.10', received: 'yes' },
+    { service: 'Blood test', date: '2026-11-03', code: '80053', charge: '100.20', received: 'yes' },
+  ],
+};
+
+test('a bill that matches raises nothing', () => {
+  const result = checkBill(cleanBill);
+  assert.deepEqual(result.findings, []);
+  assert.deepEqual(result.todo, []);
+  assert.equal(result.passed.length, 5);
+});
+
+test('the bill checker finds repeats, bad math, and a gap with the insurer', () => {
+  const texts = change => checkBill({ ...cleanBill, ...change }).findings.map(({ text }) => text).join('\n');
+  const [visit, lab] = cleanBill.billLines;
+  assert.match(texts({ billTotal: '400.50', billLines: [visit, lab, { ...lab, service: 'Lab work' }] }), /Blood test on 11\/3\/2026 is listed twice/);
+  assert.doesNotMatch(texts({ billLines: [visit, lab, { ...lab, code: '80053-91' }] }), /twice/, 'a different code is a different service');
+  assert.doesNotMatch(texts({ billLines: [visit, lab, { ...lab, date: '2026-11-04' }] }), /twice/);
+  assert.match(texts({ billLines: [visit] }), /add up to \$200\.10, but the bill\u2019s total is \$300\.30/);
+  assert.match(texts({ billOwed: '100.20' }), /\$80\.20 should be left, but the bill asks for \$100\.20/);
+  assert.match(texts({ billPaid: '150' }), /\$49\.80 more than the charges/);
+  assert.match(texts({ billShare: '50' }), /comes to \$100\.20\. Your insurer says your share is \$50\.00, which is \$50\.20 less/);
+  assert.match(texts({ billLines: [visit, { ...lab, received: 'no' }] }), /Blood test on 11\/3\/2026 for \$100\.20 as care you didn\u2019t get/);
+});
+
+test('the estimate check follows the $400 line and only runs without insurance', () => {
+  const over = (billOwed, billCoverage = 'none') => checkBill({ billCoverage, billOwed, billEstimate: '500' }).findings.map(({ text }) => text).join();
+  assert.match(over('900'), /CMS has a dispute process/);
+  assert.match(over('899.99'), /below the \$400/);
+  assert.equal(over('500'), '');
+  assert.equal(over('900', 'insured'), '');
+});
+
+test('missing or unclear amounts are left to check, never guessed', () => {
+  const { findings, todo } = checkBill({ ...cleanBill, billCredits: '', billShare: 'about 50', billLines: [{ service: 'X-ray', charge: '' }] });
+  assert.deepEqual(findings, []);
+  assert.match(todo.join('\n'), /Add an amount for X-ray/);
+  assert.equal(checkBill({ billCoverage: 'husky', billOwed: '900', billShare: '5', billEstimate: '5' }).findings.length, 0);
+});
+
+test('bill results carry into the letters and survive a reload', () => {
+  const storage = memoryStorage();
+  const billLines = Array.from({ length: 60 }, (_, index) => ({ ...cleanBill.billLines[0], code: String(index) }));
+  saveToolkit({ ...emptyToolkit(), facts: { ...cleanBill, billLines, billProvider: 'Example Hospital', billShare: '50' } }, storage);
+  const toolkit = loadToolkit(storage);
+  assert.equal(toolkit.facts.billLines.length, 60);
+  assert.match(toText(buildDocument(findTool('bill-dispute'), toolkit)), /Example Hospital[^]*my share is \$50\.00/);
+  assert.match(toText(buildDocument(findTool('hospital-aid'), toolkit)), /Example Hospital[^]*for \$80\.20/);
+  for (const tool of TOOLS) if (tool.next) assert.ok(findTool(tool.next({}).tool), tool.id);
 });
 
 test('PDF keeps accented names and long words inside the page', async () => {
