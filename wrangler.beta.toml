@@ -1,0 +1,35 @@
+# Standalone Beta Site Configuration (Separate Cloudflare Pages Project + Separate D1 Databases)
+#
+# Provisioning steps:
+#   1. Create separate D1 databases:
+#        npx wrangler d1 create liberty-ascent-beta-analytics
+#        npx wrangler d1 create liberty-ascent-beta-calculator-analytics
+#   2. Paste the returned database_id values below (never reuse production IDs).
+#   3. Apply migrations:
+#        npm run beta:db:migrate
+#   4. Create the separate Pages project (once):
+#        npx wrangler pages project create liberty-ascent-beta --production-branch=beta
+#   5. Deploy the standalone beta site:
+#        npm run deploy:beta-standalone
+
+name = "liberty-ascent-beta"
+compatibility_date = "2026-12-03"
+pages_build_output_dir = "./dist"
+
+[vars]
+SITE_ENV = "beta"
+BETA_ENABLED = "false"
+
+# Separate Beta Site Analytics & Encrypted Case Vault D1 Database
+[[d1_databases]]
+binding = "DB"
+database_name = "liberty-ascent-beta-analytics"
+database_id = "REPLACE_WITH_BETA_ANALYTICS_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Separate Beta Calculator & Questionnaire Analytics D1 Database
+[[d1_databases]]
+binding = "CALC_ANALYTICS_DB"
+database_name = "liberty-ascent-beta-calculator-analytics"
+database_id = "REPLACE_WITH_BETA_CALC_ANALYTICS_D1_DATABASE_ID"
+migrations_dir = "migrations-calculator"
