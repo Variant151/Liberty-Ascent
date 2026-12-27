@@ -48,6 +48,15 @@ test('pages load nothing from other sites', () => {
   }
 });
 
+test('every page allows only its own scripts and links to the privacy page', async () => {
+  for (const [name, html] of Object.entries({ ...pages, 'beta-notice.html': await read('beta-notice.html') })) {
+    const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
+    assert.ok(policy?.startsWith("default-src 'none'"), `${name} has no security policy`);
+    assert.doesNotMatch(policy, /script-src(?! 'self';)/, name);
+    if (name !== 'beta-notice.html') assert.match(html, /href="\/?privacy\.html">Privacy and terms</, name);
+  }
+});
+
 const family = {
   annual_gross_income: 38000, adults: 1, children_infant_toddler: 1, children_school_age: 1, town: 'hartford', region: 'north_central',
   monthly_rent_mortgage: 1550, utility_type: 'heat_cool', uses_childcare: true,

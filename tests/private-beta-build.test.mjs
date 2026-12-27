@@ -9,7 +9,7 @@ const siteFiles = [
   'index.html', 'resources.html', 'styles.css', 'holiday-theme.css', 'app.js', 'resources.js',
   'resources-data.js', 'forms.js', 'forms-data.js', 'use-cases.js', 'case-vault.js',
   'assets/image.webp', 'forms/form.pdf', 'vendor/fonts/font.ttf',
-  'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
+  'privacy.html', 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
   'embed-widget.js', 'admin.css', 'benefits/wizard.mjs', 'toolkit.html', 'toolkit.css', 'toolkit/app.mjs', 'shared/codes.mjs', '_headers',
 ];
 const schemaPath = 'specs/questionnaire.json';

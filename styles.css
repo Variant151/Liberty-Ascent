@@ -1243,6 +1243,14 @@ body:has(.filter-dialog[open]) { overflow: hidden; }
 .not-found h1 + p { max-width: 52ch; margin-block: 14px 24px; color: var(--ink-soft); }
 .not-found-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
+.plain-page { max-width: 760px; padding-block: clamp(32px, 6vw, 64px); }
+.plain-page h1 { color: var(--navy-deep); font: 600 clamp(2.2rem, 5vw, 3.2rem)/1.08 var(--display-font); letter-spacing: -.03em; }
+.plain-page h2 { margin-block: 34px 10px; font-size: clamp(1.35rem, 2.6vw, 1.7rem); }
+.plain-page p, .plain-page li { line-height: 1.6; }
+.plain-page p { margin-block: 12px; }
+.plain-page .plain-lede { font-size: 1.125rem; }
+.plain-page ul { display: grid; gap: 10px; margin: 0; padding-left: 1.2em; }
+
 @media (max-width: 840px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
   .launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

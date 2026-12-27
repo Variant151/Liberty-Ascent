@@ -18,6 +18,7 @@ export const PAGES = {
   'calculator.html': { nav: 'calculator' },
   'toolkit.html': { nav: 'toolkit' },
   'resources.html': { nav: 'library' },
+  'privacy.html': {},
   // Shown at any address, so its links start from the site root.
   '404.html': { base: '/' },
 };
@@ -74,6 +75,7 @@ export function chrome(page) {
       <div class="footer-about">
         <a class="brand brand-footer" href="${href('index.html#top')}" aria-label="Liberty Ascent home">${MARK}<strong>Liberty Ascent</strong></a>
         <p>Free, plain-language help with Connecticut benefits. We are not a government agency or a law firm, and this is not legal advice.</p>
+        <p><a href="${href('privacy.html')}">Privacy and terms</a></p>
       </div>
       <nav class="footer-links" aria-label="More on this site">
         <div>

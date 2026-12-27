@@ -56,11 +56,13 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install latest rclone
+      # Go checks this exact version against its public checksum log. Nothing runs as root.
+      - name: Install rclone
         if: steps.check_secret.outputs.configured == 'true'
         run: |
-          curl -fsSL https://rclone.org/install.sh | sudo bash
-          rclone version
+          go install github.com/rclone/rclone@v1.76.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          "$(go env GOPATH)/bin/rclone" version
 
       - name: Sync Liberty Ascent folder from Google Drive to Proton Drive
         if: steps.check_secret.outputs.configured == 'true'
