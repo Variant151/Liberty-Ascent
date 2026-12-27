@@ -1,9 +1,10 @@
 /** Builds the /admin/analytics page. */
 import { REGIONS } from '../../shared/codes.mjs';
 import {
-  NONE, PERIODS, REPORTS, SMALLEST_GROUP, TOOLS, buildHeadlines, buildTables, buildTrends,
+  NONE, PERIODS, REPORTS, TOOLS, buildHeadlines, buildTables, buildTrends,
 } from './admin-analytics.js';
 import { NOTHING, adminPage, columnChart, escapeHtml as e, nameOf, number, tile } from './admin-ui.js';
+import { SMALLEST_GROUP } from './summary-groups.js';
 
 const UNAVAILABLE = '<p class="admin-empty">This report could not be read. See the databases under Site status on the admin page.</p>';
 const HIDDEN = '<span class="admin-hidden">Too few</span>';
@@ -67,6 +68,10 @@ export function renderAnalytics(options, data, style) {
     const notes = [];
     if (key === 'topics') notes.push(`Counted by calendar month${days === 'all' ? '' : `, from ${new Date(`${options.since}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`}. The tool and region choices don't apply here.`);
     if (key === 'funnel' && region !== 'all') notes.push('This covers every region, because a start is counted before the region is known.');
+    if (key === 'permanent') {
+      notes.push(`Each month and year is added the next time someone shares a result after it ends, and stays after single results are deleted at 36 months. Groups with fewer than ${SMALLEST_GROUP} results are left out. The period, tool and region choices don't apply here.`);
+      notes.push(`<a href="/admin/permanent-totals?site=${site}">Download every breakdown as CSV</a>`);
+    }
     return `<details class="admin-report" open><summary><h2>${title}</h2></summary>${notes.map((note) => `<p>${note}</p>`).join('')}
       <div class="admin-grid">${charts}${tables.filter((table) => table.report === key).map(tableCard).join('')}</div></details>`;
   }).join('');

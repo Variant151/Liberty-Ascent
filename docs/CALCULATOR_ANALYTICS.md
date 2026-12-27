@@ -18,7 +18,9 @@ Names, towns, rent, exact amounts, topics, and answers about pregnancy, disabili
 
 The privacy page and consent boxes say the data is used for research, published findings, improving the tools and building Liberty Ascent, and that we never try to identify anyone (Chandler, 2026-12-26). Any other use needs new wording and fresh consent first. Share only totals outside the company.
 
-Summaries, program results and events are deleted 36 months after the day they were shared (Chandler, 2026-12-26). `functions/_shared/retention.js` does this each time a new summary or event is stored. Daily and monthly totals are kept. If nobody shares anything, nothing is deleted until the next share.
+Summaries, program results and events are deleted 36 months after the day they were shared (Chandler, 2026-12-26). `functions/_shared/retention.js` does this when a new summary or event is stored. If nobody shares anything, nothing is deleted until the next share.
+
+Before anything is deleted, `functions/_shared/permanent-totals.js` counts each finished month and year into `permanent_totals` and `permanent_program_totals`, which are kept for good. Each share counts at most one waiting period, and deletion waits until none are left. Groups with fewer than 5 results are not kept, and averages are rounded to the nearest $1,000 ($100 for program values), so that totals can't be used to work out one household. Years include pairs such as region and income. Months keep only single breakdowns. The totals are on `/admin/analytics` under "Totals kept for good", with a CSV of every breakdown at `/admin/permanent-totals`. Both databases need `0003_permanent_totals.sql`. Until it is applied, summaries are still saved and nothing is deleted. Daily and monthly counts of actions are also kept.
 
 The API refuses unexpected fields, unrounded amounts, unknown codes, oversized bodies and other origins. It stores the day, not the time. The origin check guards browsers; it does not stop a script from posting made-up numbers, so add a Cloudflare rate limiting rule for `/api/calculator/*` before launch.
 

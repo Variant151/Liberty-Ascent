@@ -13,12 +13,13 @@ const origin = 'https://liberty.example';
 const migration = (name) => readFileSync(new URL(`../migrations-calculator/${name}`, import.meta.url), 'utf8');
 const original = migration('0001_calculator_analytics.sql');
 const optIn = migration('0002_opt_in_analytics.sql');
+const permanent = migration('0003_permanent_totals.sql');
 const event = { source: 'questionnaire', event_type: 'assessment_started', assessment_mode: 'quick', ct_region: 'unknown' };
 
 function database(t) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  db.exec(original + optIn);
+  db.exec(original + optIn + permanent);
   const prepare = (sql, args = []) => ({
     bind: (...values) => prepare(sql, values),
     all: async () => ({ results: db.prepare(sql).all(...args) }),
@@ -136,6 +137,11 @@ test('summaries and events are deleted after 36 months, and totals are kept', as
   const tables = ['shared_summaries', 'shared_program_results', 'shared_events'];
   const second = { ...summary(), id: '22222222-2222-4222-8222-222222222222' };
 
+  // These periods are already counted, so expired records can go.
+  for (let month = 0; month < 40; month += 1) {
+    db.exec(`INSERT OR IGNORE INTO permanent_periods VALUES (strftime('%Y-%m', 'now', 'start of month', '-${month} months'), '');
+      INSERT OR IGNORE INTO permanent_periods VALUES (strftime('%Y', 'now', 'start of month', '-${month} months'), '')`);
+  }
   await post(submissions, env, summary());
   await post(events, env, event);
   for (const table of ['shared_summaries', 'shared_events', 'shared_daily_counts']) age(table, "'-36 months'");
@@ -151,6 +157,50 @@ test('summaries and events are deleted after 36 months, and totals are kept', as
   await post(events, env, event);
   assert.deepEqual(tables.map(count), [0, 0, 1], 'a new event clears old summaries too');
   assert.equal(db.prepare('SELECT SUM(event_count) AS n FROM shared_daily_counts').get().n, 5);
+});
+
+test('finished months and years become permanent totals before anything is deleted', async (t) => {
+  const { db, env } = database(t);
+  const all = (sql) => db.prepare(sql).all().map((row) => ({ ...row }));
+  const id = (n) => `${String(n).padStart(8, '0')}-1111-4111-8111-111111111111`;
+  // Six eastern results and one northwest result, all from March four years ago.
+  const year = new Date().getUTCFullYear() - 4;
+  for (let n = 1; n <= 7; n += 1) {
+    await post(submissions, env, { ...summary(54000, n === 7 ? { region: 'northwest' } : {}), id: id(n) });
+  }
+  db.exec(`UPDATE shared_summaries SET day_utc = '${year}-03-31'`);
+
+  let shares = 0;
+  while (all("SELECT * FROM shared_summaries WHERE day_utc < '2100' AND day_utc LIKE '%-03-31'").length && shares < 80) {
+    await post(events, env, event);
+    shares += 1;
+    if (shares === 1) assert.deepEqual(all('SELECT period FROM permanent_periods'), [{ period: `${year}-03` }]);
+  }
+  assert.ok(shares > 1 && shares < 80, 'expired results go once every period is counted');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM shared_program_results').get().n, 0);
+
+  const totals = (period) => all(`SELECT breakdown, group_name, results FROM permanent_totals WHERE period = '${period}' AND breakdown LIKE '%region%' ORDER BY breakdown`);
+  assert.deepEqual(totals(`${year}-03`), [{ breakdown: 'region', group_name: 'eastern', results: 6 }]);
+  assert.deepEqual(totals(year), [
+    { breakdown: 'region', group_name: 'eastern', results: 6 },
+    { breakdown: 'region+household_size', group_name: 'eastern+3', results: 6 },
+    { breakdown: 'region+income', group_name: 'eastern+35k_to_50k', results: 6 },
+  ]);
+  const [whole] = all(`SELECT * FROM permanent_totals WHERE period = '${year}' AND breakdown = 'all'`);
+  assert.equal(whole.results, 7);
+  assert.equal(whole.avg_income, 38000);
+  assert.ok(Number.isInteger(whole.avg_net_change / 1000));
+  assert.equal(all(`SELECT * FROM permanent_program_totals WHERE period = '${year}' AND breakdown = 'all'`).length, 6);
+  assert.equal(db.prepare('SELECT MIN(results) AS n FROM permanent_program_totals').get().n, 6);
+});
+
+test('summaries are still saved, and none are deleted, before the totals tables exist', async (t) => {
+  const { db, env } = database(t);
+  t.mock.method(console, 'error', () => {});
+  await post(submissions, env, summary());
+  db.exec("UPDATE shared_summaries SET day_utc = '2020-01-01'; DROP TABLE permanent_periods");
+  assert.equal((await post(submissions, env, { ...summary(), id: '22222222-2222-4222-8222-222222222222' })).status, 201);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM shared_summaries').get().n, 2);
 });
 
 test('reports need their own verified sign-in and stay closed when it is not configured', async (t) => {
@@ -242,7 +292,10 @@ test('the opt-in migration removes the tables that old deployments read and writ
   db.exec(optIn);
   db.exec(optIn);
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
-  assert.deepEqual(tables.map(({ name }) => name), ['shared_daily_counts', 'shared_events', 'shared_program_results', 'shared_summaries']);
+  assert.deepEqual(tables.map(({ name }) => name), [
+    'permanent_periods', 'permanent_program_totals', 'permanent_totals',
+    'shared_daily_counts', 'shared_events', 'shared_program_results', 'shared_summaries',
+  ]);
   assert.equal(db.prepare("SELECT event_count FROM shared_daily_counts WHERE day_utc = '2026-12-04'").get().event_count, 7);
   assert.equal(db.prepare('SELECT total_runs FROM v_region_cliff_summary').get().total_runs, 1);
 });

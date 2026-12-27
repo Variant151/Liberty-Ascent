@@ -8,6 +8,7 @@ import { onRequest as analytics } from '../functions/admin/analytics.js';
 import { onRequest as exportCsv } from '../functions/admin/export.js';
 import { onRequest as font } from '../functions/admin/fonts/[name].js';
 import { onRequest as page } from '../functions/admin/index.js';
+import { onRequest as permanentCsv } from '../functions/admin/permanent-totals.js';
 import { isAnalyticsAdmin, isInvitedBetaUser } from '../functions/_shared/beta-access.js';
 import { previewUrl } from '../functions/_shared/admin-status.js';
 
@@ -81,7 +82,7 @@ test('admin pages open only for a valid admin sign-in', async (t) => {
   const sign = await signer(t);
   const past = Math.floor(Date.now() / 1000) - 60;
   for (const token of [undefined, 'x.y.z', await sign({ aud: ['b'.repeat(64)] }), await sign({ exp: past }), await sign({ iss: 'https://other.cloudflareaccess.com' })]) {
-    for (const handler of [page, exportCsv, analytics, analyticsCsv]) {
+    for (const handler of [page, exportCsv, analytics, analyticsCsv, permanentCsv]) {
       const response = await visit(env, '/admin', token, handler);
       assert.equal(response.status, 403);
       assert.doesNotMatch(await response.text(), /Screeners|day_utc|measure/);
@@ -103,7 +104,7 @@ test("Claude's key opens the admin pages but not the downloads", async (t) => {
   const token = await sign(key);
   assert.equal((await visit(env, '/admin', token)).status, 200);
   assert.equal((await visit(env, '/admin/analytics', token, analytics)).status, 200);
-  for (const [path, handler] of [['/admin/export', exportCsv], ['/admin/analytics-export', analyticsCsv],
+  for (const [path, handler] of [['/admin/export', exportCsv], ['/admin/analytics-export', analyticsCsv], ['/admin/permanent-totals', permanentCsv],
     ['/admin//export', exportCsv], ['/admin/%65xport', exportCsv], ['/admin/anything-new', page]]) {
     assert.equal((await visit(env, path, token, handler)).status, 403, path);
   }
@@ -265,4 +266,19 @@ test('admin pages need nothing from outside /admin, which has a different sign-i
   }
   assert.equal((await visit(env, '/admin/fonts/DMSans.woff2', undefined, font)).status, 403);
   assert.equal((await visit(env, '/admin/fonts/..%2fx', token, font)).status, 404);
+});
+
+test('permanent totals show on the analytics page and download in full', async (t) => {
+  const env = environment(t);
+  env.BETA_CALC_ANALYTICS_DB = database(t, 'migrations-calculator', `
+    INSERT INTO permanent_totals VALUES ('2027', 'all', 'all', 40, 10, 38000, 9000, 4000), ('2027-03', 'all', 'all', 8, 2, 41000, 7000, 3000),
+      ('2027', 'region+income', 'eastern+under_20k', 6, 1, 15000, 12000, 5000);
+    INSERT INTO permanent_program_totals VALUES ('2027', 'all', 'all', 'snap', 40, 20, 3, 4, 3100)`);
+  const token = await (await signer(t))();
+  const html = await (await visit(env, '/admin/analytics?report=permanent', token, analytics)).text();
+  assert.match(html, /Results by year[\s\S]*2027[\s\S]*25%[\s\S]*\$38,000/);
+  assert.match(html, /Mar 2027/);
+  const csv = await (await visit(env, '/admin/permanent-totals?site=beta', token, permanentCsv)).text();
+  assert.match(csv, /2027,region\+income,eastern\+under_20k,,6,1,15000,12000,5000,,,,/);
+  assert.match(csv, /2027,all,all,snap,40,,,,,20,3,4,3100/);
 });
