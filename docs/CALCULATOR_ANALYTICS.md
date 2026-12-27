@@ -16,6 +16,8 @@ After opting in, the browser sends:
 
 Names, towns, rent, exact amounts, topics, and answers about pregnancy, disability or marital status are never sent. Program status is an estimated result, so it can hint at household makeup, for example WIC. The consent text says program results are shared.
 
+The privacy page and consent boxes say the data is used for research, published findings, improving the tools and building Liberty Ascent, and that we never try to identify anyone (Chandler, 2026-12-26). Any other use needs new wording and fresh consent first. Share only totals outside the company.
+
 Summaries, program results and events are deleted 36 months after the day they were shared (Chandler, 2026-12-26). `functions/_shared/retention.js` does this each time a new summary or event is stored. Daily and monthly totals are kept. If nobody shares anything, nothing is deleted until the next share.
 
 The API refuses unexpected fields, unrounded amounts, unknown codes, oversized bodies and other origins. It stores the day, not the time. The origin check guards browsers; it does not stop a script from posting made-up numbers, so add a Cloudflare rate limiting rule for `/api/calculator/*` before launch.
