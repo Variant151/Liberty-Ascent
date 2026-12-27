@@ -5,6 +5,7 @@
  */
 import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
 import { json, methodNotAllowed, readJson } from '../../_shared/http.js';
+import { deleteExpired } from '../../_shared/retention.js';
 import { siteDatabases } from '../../_shared/site-databases.js';
 import { EVENTS, EVENT_SOURCES, MODES, REGIONS } from '../../../shared/codes.mjs';
 
@@ -49,6 +50,7 @@ export async function onRequest({ request, env }) {
        ON CONFLICT(day_utc, source, event_type, dimension_key)
        DO UPDATE SET event_count = event_count + 1`,
     ).bind(day, body.source, body.event_type, body.assessment_mode),
+    ...deleteExpired(db),
   ]);
   return json({ ok: true }, 201);
 }

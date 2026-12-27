@@ -129,6 +129,30 @@ test('events reach the funnel report', async (t) => {
   assert.equal(funnel.completions, 1);
 });
 
+test('summaries and events are deleted after 36 months, and totals are kept', async (t) => {
+  const { db, env } = database(t);
+  const age = (table, when) => db.exec(`UPDATE ${table} SET day_utc = date('now', ${when})`);
+  const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+  const tables = ['shared_summaries', 'shared_program_results', 'shared_events'];
+  const second = { ...summary(), id: '22222222-2222-4222-8222-222222222222' };
+
+  await post(submissions, env, summary());
+  await post(events, env, event);
+  for (const table of ['shared_summaries', 'shared_events', 'shared_daily_counts']) age(table, "'-36 months'");
+  await post(events, env, event);
+  assert.deepEqual(tables.map(count), [1, 6, 2], 'records are kept for the full 36 months');
+
+  for (const table of ['shared_summaries', 'shared_events']) age(table, "'-36 months', '-1 day'");
+  await post(submissions, env, second);
+  assert.deepEqual(tables.map(count), [1, 6, 0]);
+  assert.equal(db.prepare('SELECT id FROM shared_summaries').get().id, second.id);
+
+  age('shared_summaries', "'-37 months'");
+  await post(events, env, event);
+  assert.deepEqual(tables.map(count), [0, 0, 1], 'a new event clears old summaries too');
+  assert.equal(db.prepare('SELECT SUM(event_count) AS n FROM shared_daily_counts').get().n, 5);
+});
+
 test('reports need their own verified sign-in and stay closed when it is not configured', async (t) => {
   const { env } = database(t);
   await post(submissions, env, summary());

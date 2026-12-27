@@ -5,6 +5,7 @@
  */
 import { isAnalyticsAdmin } from '../../_shared/beta-access.js';
 import { hasExactKeys, json, methodNotAllowed, readJson } from '../../_shared/http.js';
+import { deleteExpired } from '../../_shared/retention.js';
 import { siteDatabases } from '../../_shared/site-databases.js';
 import { MODES, PROGRAM_KEYS, PROGRAM_STATUSES, REGIONS, RESULT_SOURCES } from '../../../shared/codes.mjs';
 
@@ -105,6 +106,7 @@ export async function onRequest({ request, env }) {
     ...body.programs.map((program) => db.prepare(
       'INSERT INTO shared_program_results (submission_id, program_key, status, annual_value) VALUES (?, ?, ?, ?)',
     ).bind(body.id, program.key, program.status, program.annual_value)),
+    ...deleteExpired(db),
   ]);
   return json({ ok: true }, 201);
 }
