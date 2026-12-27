@@ -31,7 +31,7 @@ test("beta-only deployments reject stable pages, assets and API writes", async (
     assert.equal(response.status, 404, path);
     assert.equal(response.headers.get("Cache-Control"), "private, no-store");
   }
-  assert.equal((await route("/api/case-records", { bindings, options: { method: "POST" } })).status, 404);
+  assert.equal((await route("/api/use-cases", { bindings, options: { method: "POST" } })).status, 404);
   assert.equal((await route("/beta/", { bindings })).status, 403);
 });
 
@@ -44,7 +44,6 @@ test("entry points, assets and API writes are gated even with the beta enabled",
     ["/beta/styles.css", "GET"],
     ["/beta/api/interest", "POST"],
     ["/beta/api/use-cases", "POST"],
-    ["/beta/api/case-records", "POST"],
   ];
   for (const [path, method] of cases) {
     const disabled = await route(path, { bindings: {}, options: { method } });

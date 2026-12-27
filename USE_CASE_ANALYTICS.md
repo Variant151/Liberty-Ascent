@@ -21,8 +21,6 @@ Document selection analytics use a separate `document_upload_counts` table and e
 
 The pre-existing optional interest poll is separate and continues to count its selected reason only after a visitor clicks a poll option.
 
-The opt-in encrypted case-record vault is separate from this analytics feature. Saving a JD-HM-5 case record does not turn on analytics and does not create an analytics event. The case-record D1 table stores encrypted payloads under a random record ID; do not query or export those ciphertexts as usage metrics.
-
 ## Database
 
 Migrations: `migrations/0002_use_case_counts.sql` and `migrations/0004_document_upload_counts.sql`
@@ -35,7 +33,6 @@ The use-case table primary key is `(month_utc, event_type, path, topic, issue)`.
 - `queries/use_case_topics.sql`: matched program and issue counts
 - `queries/resource_interest.sql`: resource directory category opens
 - `queries/document_upload_totals.sql`: monthly local document selection counts by method, file type, and local validation result
-- `queries/encrypted_case_record_counts.sql`: monthly case-record saves, counted without decryption
 
 Run these with Wrangler against the D1 database configured as `DB`. Keep the results aggregate; do not add individual event logging, session identifiers, or free-text data to improve attribution.
 

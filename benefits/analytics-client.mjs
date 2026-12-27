@@ -87,7 +87,7 @@ export function mountAnalyticsConsent(container) {
   const title = document.createElement('strong');
   title.textContent = 'Optional: share a rounded summary to help improve this tool';
   const detail = document.createElement('small');
-  detail.textContent = 'If checked, we store your region (not your town), household size, income rounded to the nearest $1,000, estimated program results, and which buttons you use here. We never send your name, town, exact amounts, rent, or your answers about pregnancy or disability. Leave it unchecked and nothing is shared. Unchecking stops future sharing. The hosting provider may process basic connection data.';
+  detail.textContent = 'If checked, we store your region (not your town), household size, income rounded to the nearest $1,000, estimated program results, and which buttons you use here. We never send your name, town, exact amounts, rent, or your answers about pregnancy or disability, but program results such as WIC can hint at them. Leave it unchecked and nothing is shared. Unchecking stops future sharing. The hosting provider may process basic connection data.';
   text.append(title, detail);
   label.append(input, text);
   container.replaceChildren(label);

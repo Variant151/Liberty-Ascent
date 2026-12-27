@@ -99,16 +99,10 @@ npx wrangler d1 create liberty-ascent-analytics
 npx wrangler d1 execute liberty-ascent-analytics --remote --file=migrations/0001_interest_counts.sql
 ```
 
-Apply any pending database migrations, including the encrypted-case-record table:
+Apply any pending database migrations:
 
 ```sh
 npx wrangler d1 migrations apply liberty-ascent-analytics --remote
-```
-
-Deploy the case-record cleanup Worker once so Cloudflare physically deletes expired encrypted records each day. Later Pages deploys do not update this separate Worker:
-
-```sh
-npx wrangler deploy --config wrangler.case-vault-cleanup.toml
 ```
 
 ## Product guardrails

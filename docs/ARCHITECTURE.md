@@ -35,6 +35,8 @@ Read this before changing code. The site is one product with several tools, so a
 
 ## Adding something
 
+Form answers stay in the browser. The site stopped saving eviction answers on 2026-12-26, so do not add server storage for them without the owner's decision.
+
 - **A letter or worksheet:** add one entry to `toolkit/tools.mjs`. If it needs a new detail, add it to `toolkit/facts.mjs` so the screener can fill it.
 - **A library resource:** add it to `resources-data.js`. A new audience tag also goes in a group there, or in the general list.
 - **Something to count:** add the code to `shared/codes.mjs`, send it from the page only after the visitor opts in, then add it to a report. Never send free text, names or towns. Update `privacy.html` and its date in the same change.
@@ -49,4 +51,3 @@ Read this before changing code. The site is one product with several tools, so a
 
 - **Home page forms.** The hearing letter, housing packet and eviction answer are built in `app.js`. They take contact details from the toolkit but are not toolkit entries.
 - **Two consent boxes.** The home page and library use `use-cases.js`. The screener and calculator use `benefits/analytics-client.mjs`.
-- **Encrypted case records.** Beta and main both save these in the main database.

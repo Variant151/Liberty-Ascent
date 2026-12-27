@@ -28,7 +28,7 @@ If the project uses Workers Free, set **Runtime > Fail open / closed** to **Fail
 
 ## Databases
 
-`functions/_shared/site-databases.js` picks the database by address, so beta and preview visits never reach the main site's counts. Encrypted case records are the exception: both sites save them in the main database.
+`functions/_shared/site-databases.js` picks the database by address, so beta and preview visits never reach the main site's counts.
 
 ## Checks before inviting more people
 

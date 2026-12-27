@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 const siteFiles = [
   'index.html', 'resources.html', 'styles.css', 'holiday-theme.css', 'app.js', 'resources.js',
-  'resources-data.js', 'forms.js', 'forms-data.js', 'use-cases.js', 'case-vault.js',
+  'resources-data.js', 'forms.js', 'forms-data.js', 'use-cases.js',
   'assets/image.webp', 'forms/form.pdf', 'vendor/fonts/font.ttf',
   'privacy.html', 'benefits.html', 'benefits.css', 'calculator.html', 'calculator.css',
   'embed-widget.js', 'admin.css', 'benefits/wizard.mjs', 'toolkit.html', 'toolkit.css', 'toolkit/app.mjs', 'shared/codes.mjs', '_headers',
