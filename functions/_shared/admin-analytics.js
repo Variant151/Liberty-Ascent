@@ -6,9 +6,10 @@
  * cell is { value, as }, NONE when there is nothing to divide, or null when the group is too
  * small to show.
  */
-import { LIKELY_STATUSES, REGIONS, REPORT_EVENTS, SCREENER_MODES } from '../../shared/codes.mjs';
+import { REGIONS, REPORT_EVENTS, SCREENER_MODES } from '../../shared/codes.mjs';
 import { nameOf } from './admin-ui.js';
 import { databasesFor } from './site-databases.js';
+import { GROUPS, LIKELY, SMALLEST_GROUP } from './summary-groups.js';
 
 export const REPORTS = {
   all: 'Everything',
@@ -19,16 +20,14 @@ export const REPORTS = {
   programs: 'Programs',
   regions: 'Regions',
   topics: 'Reasons and topics',
+  permanent: 'Totals kept for good',
 };
 export const PERIODS = { 7: 'Last 7 days', 30: 'Last 30 days', 90: 'Last 90 days', 365: 'Last 12 months', all: 'All time' };
 export const TOOLS = {
   all: 'Screener and calculator', screener: 'Screener, any length', quick: 'Quick screener', full: 'Full screener', deep: 'Deep screener', calculator: 'Calculator',
 };
-/** Averages and rates for fewer results than this could describe one household, so they stay hidden. */
-export const SMALLEST_GROUP = 5;
-
 const DAY = 86_400_000;
-const LIKELY = `('${LIKELY_STATUSES.join("', '")}')`;
+const monthLabel = (month) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const isoDay = (time) => new Date(time).toISOString().slice(0, 10);
 
 export function analyticsOptions(request, env, release) {
@@ -83,15 +82,12 @@ export async function readAnalytics({ databases, report, tool, region, since, be
        WHERE day_utc >= ?${toolFilter(tool)} GROUP BY day_utc, source, event_type, assessment_mode`,
       before,
     )],
-    raises: ['money', () => grouped(`CASE WHEN proposed_income <= current_income THEN 0
-      WHEN proposed_income - current_income <= 5000 THEN 1 WHEN proposed_income - current_income <= 10000 THEN 2
-      WHEN proposed_income - current_income <= 20000 THEN 3 ELSE 4 END`, " AND source = 'calculator'")],
-    kept: ['money', () => grouped('CASE WHEN emtr_pct < 25 THEN 0 WHEN emtr_pct < 50 THEN 1 WHEN emtr_pct < 100 THEN 2 ELSE 3 END', ' AND proposed_income > current_income')],
-    incomes: ['money,households', () => grouped(`CASE WHEN current_income < 20000 THEN 0 WHEN current_income < 35000 THEN 1
-      WHEN current_income < 50000 THEN 2 WHEN current_income < 75000 THEN 3 WHEN current_income < 100000 THEN 4 ELSE 5 END`)],
-    sizes: ['households', () => grouped('MIN(household_size, 6)')],
-    poverty: ['households', () => grouped('CASE WHEN fpl_pct < 100 THEN 0 WHEN fpl_pct < 200 THEN 1 WHEN fpl_pct < 300 THEN 2 WHEN fpl_pct < 400 THEN 3 ELSE 4 END')],
-    regions: ['regions', () => grouped('ct_region')],
+    raises: ['money', () => grouped(GROUPS.raise, " AND source = 'calculator'")],
+    kept: ['money', () => grouped(GROUPS.raise_kept, ' AND proposed_income > current_income')],
+    incomes: ['money,households', () => grouped(GROUPS.income)],
+    sizes: ['households', () => grouped(GROUPS.household_size)],
+    poverty: ['households', () => grouped(GROUPS.poverty)],
+    regions: ['regions', () => grouped(GROUPS.region)],
     programs: ['programs,regions', () => results(
       `SELECT p.program_key AS name, s.ct_region AS region, COUNT(*) AS total,
          SUM(p.status IN ${LIKELY}) AS likely, SUM(p.status = 'near_cliff') AS near, SUM(p.status = 'phase_out') AS phasing,
@@ -99,6 +95,11 @@ export async function readAnalytics({ databases, report, tool, region, since, be
          SUM(p.status IN ${LIKELY} AND p.annual_value > 0) AS valued
        FROM (SELECT id, ct_region FROM shared_summaries WHERE CHOSEN) s
        JOIN shared_program_results p ON p.submission_id = s.id GROUP BY p.program_key, s.ct_region`,
+    )],
+    permanent: ['permanent', () => query(
+      databases.calculator,
+      `SELECT period AS name, results AS total, cliffs, avg_income AS income, avg_benefits AS benefits
+       FROM permanent_totals WHERE breakdown = 'all' ORDER BY period`,
     )],
     reasons: ['topics', () => monthly('SELECT category AS name, SUM(selections) AS total FROM interest_counts WHERE month_utc >= ? GROUP BY name ORDER BY total DESC, name')],
     actions: ['topics', () => monthly('SELECT event_type AS name, SUM(selections) AS total FROM use_case_counts WHERE month_utc >= ? GROUP BY name ORDER BY total DESC, name')],
@@ -167,7 +168,7 @@ export function buildTrends(data, { since, today, days }) {
   const keys = new Set();
   for (let time = Date.parse(start); time <= Date.parse(today); time += DAY) keys.add(keyOf(isoDay(time)));
   const label = (key) => (long
-    ? new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+    ? monthLabel(key)
     : `${unit === 'week' ? 'Week of ' : ''}${new Date(`${key}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`);
   const series = (title, rows) => {
     const totals = new Map([...keys].map((key) => [key, 0]));
@@ -275,7 +276,10 @@ function programTables({ programs }) {
   }];
 }
 
-const INCOMES = { 0: 'Under $20,000', 1: '$20,000 to $34,999', 2: '$35,000 to $49,999', 3: '$50,000 to $74,999', 4: '$75,000 to $99,999', 5: '$100,000 or more' };
+const INCOMES = {
+  under_20k: 'Under $20,000', '20k_to_35k': '$20,000 to $34,999', '35k_to_50k': '$35,000 to $49,999',
+  '50k_to_75k': '$50,000 to $74,999', '75k_to_100k': '$75,000 to $99,999', '100k_and_up': '$100,000 or more',
+};
 
 export function buildTables(data, options) {
   const listed = (rows, title, head) => (rows
@@ -288,13 +292,13 @@ export function buildTables(data, options) {
     if (options.tool === 'all' || options.tool === 'calculator') {
       tables.push(groupTable({
         report: 'money', title: 'Size of the raise people try', note: 'From the calculator, where visitors choose the new income.', head: 'Raise',
-        names: { 0: 'No raise, or a pay cut', 1: 'Up to $5,000', 2: '$5,001 to $10,000', 3: '$10,001 to $20,000', 4: 'More than $20,000' },
+        names: { none: 'No raise, or a pay cut', up_to_5k: 'Up to $5,000', '5k_to_10k': '$5,001 to $10,000', '10k_to_20k': '$10,001 to $20,000', over_20k: 'More than $20,000' },
         rows: data.raises, columns: ['cliffs', 'net'],
       }));
     }
     tables.push(groupTable({
       report: 'money', title: 'How much of a raise people keep', note: 'After lost benefits and taxes. The screener always tests a raise of $10,000.', head: 'Result',
-      names: { 0: 'Keep more than 75%', 1: 'Keep 51% to 75%', 2: 'Keep 1% to 50%', 3: 'Keep nothing, or lose money' },
+      names: { over_75_pct: 'Keep more than 75%', '51_to_75_pct': 'Keep 51% to 75%', '1_to_50_pct': 'Keep 1% to 50%', nothing: 'Keep nothing, or lose money' },
       rows: data.kept, columns: ['net', 'income'],
     }));
     tables.push(groupTable({ report: 'money', title: 'Benefits cliffs by income', head: 'Yearly income', names: INCOMES, rows: data.incomes, columns: ['cliffs', 'net'] }));
@@ -308,7 +312,9 @@ export function buildTables(data, options) {
       }),
       groupTable({
         report: 'households', title: 'Income against the poverty level', head: 'Federal poverty level', rows: data.poverty, columns: ['cliffs', 'benefits'],
-        names: { 0: 'Under 100%', 1: '100% to 199%', 2: '200% to 299%', 3: '300% to 399%', 4: '400% or more' },
+        names: {
+          under_100_pct: 'Under 100%', '100_to_199_pct': '100% to 199%', '200_to_299_pct': '200% to 299%', '300_to_399_pct': '300% to 399%', '400_pct_and_up': '400% or more',
+        },
       }),
     );
   }
@@ -324,6 +330,15 @@ export function buildTables(data, options) {
       listed(data.reasons, 'Reasons for visiting', 'Reason'), listed(data.topics, 'Topics', 'Topic'), listed(data.issues, 'Problems people came with', 'Problem'),
       listed(data.actions, 'What people did', 'Action'), listed(data.uploads, 'Document photos and files', 'File'),
     );
+  }
+  if (wanted('permanent')) {
+    for (const [title, length] of [['Results by year', 4], ['Results by month', 7]]) {
+      const rows = data.permanent?.filter((row) => row.name.length === length);
+      tables.push(rows ? {
+        report: 'permanent', title, bar: true, head: [length === 4 ? 'Year' : 'Month', 'Results', 'Benefits cliff', 'Avg. income', 'Avg. yearly benefits'],
+        rows: rows.map((row) => [length === 4 ? row.name : monthLabel(row.name), count(row.total), share(row.cliffs, row.total), money(row.income), money(row.benefits)]),
+      } : { report: 'permanent', title, error: true });
+    }
   }
   return tables.filter((table) => wanted(table.report));
 }

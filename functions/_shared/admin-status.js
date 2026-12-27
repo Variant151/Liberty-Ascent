@@ -4,7 +4,8 @@ const PREVIEW_HOST = 'liberty-ascent-pages.pages.dev';
 const MAIN_SITE = 'https://libertyascent.org/';
 const TABLES = {
   counts: ['interest_counts', 'use_case_counts', 'document_upload_counts'],
-  calculator: ['shared_summaries', 'shared_program_results', 'shared_events', 'shared_daily_counts'],
+  calculator: ['shared_summaries', 'shared_program_results', 'shared_events', 'shared_daily_counts',
+    'permanent_totals', 'permanent_program_totals', 'permanent_periods'],
 };
 
 /** Cloudflare Pages lowercases a branch, swaps other characters for hyphens and keeps 28 characters. */

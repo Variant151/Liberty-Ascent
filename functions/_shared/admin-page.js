@@ -1,6 +1,7 @@
 /** Builds the /admin page. It is plain HTML with no scripts. */
 import { REPORT_EVENTS, SCREENER_MODES } from '../../shared/codes.mjs';
-import { REPORTS, SMALLEST_GROUP } from './admin-analytics.js';
+import { REPORTS } from './admin-analytics.js';
+import { SMALLEST_GROUP } from './summary-groups.js';
 import { RANGES } from './admin-reports.js';
 import { REPOSITORY, previewUrl } from './admin-status.js';
 import {
