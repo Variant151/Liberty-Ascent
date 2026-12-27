@@ -99,13 +99,11 @@ body,
 .benefit-match,
 .result,
 .need-results,
-.privacy-note,
-.hm5-vault {
+.privacy-note {
   background: linear-gradient(180deg, #e0f2fe 0%, #f3f9fd 100%);
   border-color: #93c5fd;
   color: var(--ink);
 }
-.hm5-vault h3 { color: var(--navy-deep); }
 
 .library-tabs {
   background: #e0f2fe;

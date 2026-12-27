@@ -413,7 +413,7 @@
 
             <div id="eviction-answer-route" hidden>
               <div class="route-source"><strong>Connecticut Judicial Branch · JD-HM-5, Rev. 1-26</strong><p>This is the Summary Process (Eviction) Answer to Complaint. It responds to numbered allegations and asks you to select any defense you believe applies. The app will put only your choices and words into a local copy of the fillable PDF. It will not decide which answers or defenses to select, give legal advice, sign, or file the form. Ask a Connecticut housing lawyer or advocate to review it before filing.</p><a href="https://www.jud.ct.gov/webforms/forms/hm005.pdf" target="_blank" rel="noreferrer">Compare with the Judicial Branch’s current form and instructions ↗</a></div>
-              <div class="privacy-note response-privacy"><span class="privacy-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><span><strong>Local by default</strong><br />This form can include your identity, legal position, household disability or age information, and contact details. By default, answers stay in this browser and are not sent to analytics. A separate, unchecked opt-in below can save an encrypted copy with Liberty Ascent for up to 30 days. Leave any answer blank if you are unsure. Clear the page on a shared device.</span></div>
+              <div class="privacy-note response-privacy"><span class="privacy-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><span><strong>Private on this device</strong><br />This form can include your identity, legal position, household disability or age information, and contact details. Your answers stay in this browser and are not sent to us, so download the PDF before you leave this page. Leave any answer blank if you are unsure. Clear the page on a shared device.</span></div>
               <div class="housing-fields hm5-fields">
                 <div class="field"><label for="hm5-case-name">Name of case <span class="optional-label">as shown on court papers</span></label><input id="hm5-case-name" autocomplete="off" /></div>
                 <div class="field"><label for="hm5-docket-number">Docket number</label><input id="hm5-docket-number" autocomplete="off" /></div>
@@ -435,14 +435,6 @@
               </div>
               <div class="draft-actions"><p>Review every field in the downloaded PDF, compare it with your court papers, and sign it yourself. This app does not file it with the court.</p><div><button class="button button-dark" id="download-hm5" type="button">Fill and download JD-HM-5</button><button class="button button-outline" id="clear-hm5" type="button">Clear all answers</button></div></div>
               <p class="form-status" id="hm5-status" aria-live="polite"></p>
-              <section class="hm5-vault" aria-labelledby="hm5-vault-title">
-                <h3 id="hm5-vault-title">Save an encrypted case record? <span class="optional-label">optional</span></h3>
-                <p>The form includes sensitive legal, contact, and possibly health or age details. By default, answers stay only in this browser. If you choose to save them, your browser locks the answers before sending them, and Liberty Ascent stores only the locked copy. The recovery code is what unlocks it. That code is never sent to us, so we cannot read your answers or replace a lost code. Anyone who has the code can open or delete the record, so keep it somewhere private. The record stops opening after 30 days and is then deleted.</p>
-                <label class="check-label hm5-vault-consent"><input id="hm5-vault-consent" type="checkbox" /> I want to save this form’s answers as an encrypted case record for up to 30 days, and I understand that I must keep the recovery code to retrieve or delete it.</label>
-                <button class="button button-outline" id="save-hm5-record" type="button" disabled>Save encrypted record</button>
-                <div id="hm5-vault-result" class="vault-result" hidden><strong>Save the recovery code now. It is shown only on this page and is not stored by the site.</strong><textarea id="hm5-recovery-code" rows="2" readonly aria-label="Case record recovery code"></textarea><div><button class="button button-outline" id="copy-hm5-recovery" type="button">Copy recovery code</button><button class="button button-outline" id="download-hm5-recovery" type="button">Download recovery code</button></div><p id="hm5-vault-expiry"></p></div>
-                <details class="hm5-vault-retrieve"><summary>Retrieve or delete a saved case record</summary><label for="hm5-recovery-input">Recovery code</label><textarea id="hm5-recovery-input" rows="2" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste the code you saved"></textarea><div><button class="button button-outline" id="load-hm5-record" type="button">Unlock and load answers</button><button class="button button-outline" id="delete-hm5-record" type="button">Delete saved record</button></div><p id="hm5-retrieve-status" class="form-status" aria-live="polite"></p></details>
-              </section>
             </div>
 
             <div id="other-route" hidden>
@@ -517,7 +509,6 @@
     <script src="use-cases.js"></script>
     <script src="resources-data.js"></script>
     <script src="forms-data.js"></script>
-    <script src="case-vault.js"></script>
     <script src="app.js"></script>
     <script type="module" src="benefits/resume-link.mjs"></script>
     <script type="module" src="toolkit/prefill-forms.mjs"></script>

@@ -597,12 +597,7 @@ function clearHm5Answers() {
     else field.value = '';
   });
   document.querySelectorAll('input[name^="hm5-paragraph-"]').forEach((input) => { input.checked = false; });
-  // The recovery code opens a saved copy of the same answers, so it must not stay on a shared device.
-  document.querySelector('#hm5-recovery-code').value = '';
-  document.querySelector('#hm5-recovery-input').value = '';
-  document.querySelector('#hm5-retrieve-status').textContent = '';
-  document.querySelector('#hm5-vault-result').hidden = true;
-  document.querySelector('#hm5-status').textContent = 'All JD-HM-5 answers and any recovery code were cleared from this page. A record you saved stays saved until it expires or you delete it with its code.';
+  document.querySelector('#hm5-status').textContent = 'All JD-HM-5 answers were cleared from this page.';
 }
 
 document.querySelector('#clear-hm5').addEventListener('click', clearHm5Answers);
@@ -653,107 +648,6 @@ document.querySelector('#download-hm5').addEventListener('click', async () => {
     status.textContent = 'The PDF could not be filled. Your answers remain on this device. Open the official form source or try again after confirming the PDF copy is available.';
   } finally {
     button.disabled = false;
-  }
-});
-
-const hm5VaultConsent = document.querySelector('#hm5-vault-consent');
-const saveHm5Record = document.querySelector('#save-hm5-record');
-hm5VaultConsent.addEventListener('change', () => { saveHm5Record.disabled = !hm5VaultConsent.checked; });
-
-function collectHm5Answers() {
-  const fieldMap = window.CT_FORM_FIELD_MAPS['ct-jd-hm-5-rev-1-26-v1'];
-  const answers = Object.fromEntries(fieldMap.fieldGroups.map(({ key, selector }) => {
-    const input = document.querySelector(selector);
-    return [key, input.type === 'checkbox' ? input.checked : input.value.trim()];
-  }));
-  for (const group of fieldMap.responseGroups) answers[group.key] = document.querySelector(group.selector)?.value || '';
-  return answers;
-}
-
-function applyHm5Answers(answers) {
-  const fieldMap = window.CT_FORM_FIELD_MAPS['ct-jd-hm-5-rev-1-26-v1'];
-  for (const { key, selector } of fieldMap.fieldGroups) {
-    if (!Object.hasOwn(answers, key)) continue;
-    const input = document.querySelector(selector);
-    if (input.type === 'checkbox') input.checked = answers[key] === true;
-    else input.value = String(answers[key] || '').slice(0, input.maxLength > 0 ? input.maxLength : 4000);
-  }
-  for (const group of fieldMap.responseGroups) {
-    const answer = answers[group.key];
-    if (['agree', 'disagree', 'unknown'].includes(answer)) {
-      const questionNumber = group.key.slice('paragraph_'.length);
-      const input = [...document.querySelectorAll(`input[name="hm5-paragraph-${questionNumber}"]`)].find((option) => option.value === answer);
-      if (input) input.checked = true;
-    }
-  }
-}
-
-saveHm5Record.addEventListener('click', async () => {
-  const status = document.querySelector('#hm5-status');
-  const result = document.querySelector('#hm5-vault-result');
-  if (!hm5VaultConsent.checked || !window.LAFormVault) return;
-  saveHm5Record.disabled = true;
-  status.textContent = 'Encrypting and saving the case record…';
-  try {
-    const record = await window.LAFormVault.save({ schemaVersion: 1, formId: 'JD-HM-5', revision: '1-26', answers: collectHm5Answers() });
-    document.querySelector('#hm5-recovery-code').value = record.recoveryCode;
-    document.querySelector('#hm5-vault-expiry').textContent = `This encrypted record expires ${new Date(record.expiresAt * 1000).toLocaleString()}. Save the recovery code now; the site does not keep a copy.`;
-    result.hidden = false;
-    status.textContent = 'Encrypted case record saved. It was not included in analytics.';
-    hm5VaultConsent.checked = false;
-  } catch (error) {
-    status.textContent = error.message || 'The encrypted case record could not be saved. Your answers remain in this browser.';
-  } finally {
-    saveHm5Record.disabled = !hm5VaultConsent.checked;
-  }
-});
-
-document.querySelector('#copy-hm5-recovery').addEventListener('click', async () => {
-  const code = document.querySelector('#hm5-recovery-code').value;
-  try {
-    await navigator.clipboard.writeText(code);
-    document.querySelector('#hm5-vault-expiry').textContent = 'Recovery code copied. Store it somewhere private; the site does not keep a copy.';
-  } catch {
-    document.querySelector('#hm5-vault-expiry').textContent = 'Copy is unavailable here. Select the recovery code and copy it manually.';
-  }
-});
-
-document.querySelector('#download-hm5-recovery').addEventListener('click', () => {
-  const code = document.querySelector('#hm5-recovery-code').value;
-  if (!code) return;
-  const url = URL.createObjectURL(new Blob([`Liberty Ascent encrypted case recovery code\n\n${code}\n\nKeep this code private. Anyone with it can decrypt the case record. It expires after 30 days.\n`], { type: 'text/plain;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'liberty-ascent-case-recovery-code.txt';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-document.querySelector('#load-hm5-record').addEventListener('click', async () => {
-  const code = document.querySelector('#hm5-recovery-input').value;
-  const status = document.querySelector('#hm5-retrieve-status');
-  status.textContent = 'Unlocking encrypted record…';
-  try {
-    const saved = await window.LAFormVault.load(code);
-    if (saved.payload.schemaVersion !== 1 || saved.payload.formId !== 'JD-HM-5' || !saved.payload.answers) throw new Error('That recovery code is for a different form version or record.');
-    applyHm5Answers(saved.payload.answers);
-    status.textContent = `Answers decrypted in this browser. Review every field before using it. Record expires ${new Date(saved.expiresAt * 1000).toLocaleString()}.`;
-  } catch (error) {
-    status.textContent = error.message || 'The case record could not be unlocked.';
-  }
-});
-
-document.querySelector('#delete-hm5-record').addEventListener('click', async () => {
-  const code = document.querySelector('#hm5-recovery-input').value;
-  const status = document.querySelector('#hm5-retrieve-status');
-  if (!code || !window.confirm('Permanently delete the encrypted case record? This cannot be undone.')) return;
-  status.textContent = 'Deleting the encrypted record…';
-  try {
-    await window.LAFormVault.remove(code);
-    document.querySelector('#hm5-recovery-input').value = '';
-    status.textContent = 'The encrypted case record was deleted.';
-  } catch (error) {
-    status.textContent = error.message || 'The case record could not be deleted.';
   }
 });
 
