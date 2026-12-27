@@ -27,6 +27,7 @@ Read this before changing code. The site is one product with several tools, so a
 | Medical bill checks | `toolkit/bill-check.mjs` | Bill checker and its letter |
 | Menu and footer | `scripts/sync-chrome.mjs`, then `npm run sync:chrome` | Every page |
 | Request checks and replies | `functions/_shared/http.js` | Every API endpoint |
+| How long shared summaries are kept | `functions/_shared/retention.js` | Calculator APIs |
 | Which database to use | `functions/_shared/site-databases.js` | APIs and `/admin` |
 | What the site stores and shares, in plain words | `privacy.html` | Linked from every footer |
 | What gets published | `scripts/build.mjs` and `site-release.json` | Beta, main, previews |
