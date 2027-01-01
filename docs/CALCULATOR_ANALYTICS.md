@@ -12,6 +12,7 @@ Nothing is sent until a visitor checks the consent box on the calculator or scre
 After opting in, the browser sends:
 
 - **Events:** a fixed code for a button or step, with the assessment length and Care 4 Kids region. Each code counts once per run.
+- **After-screener tools opened:** the tool's code and whether it was opened from the screener results, sent to `/api/tool-opens`. It adds one to a daily total in `shared_daily_counts` (`tool_opened`), with no row for the visit. The home page, library and letters page count these too, each with its own box. To count another tool, add its id to `TOOL_OPENS` in `shared/codes.mjs`.
 - **One summary per run:** region, household size, income to the nearest $1,000, benefit and net resource estimates to the nearest $500, percentages to the nearest 5, whether the change is a benefits cliff, and the estimated status of each program. Later changes in the same run replace the summary. The calculator's untouched example households are never sent.
 
 Names, towns, rent, exact amounts, topics, and answers about pregnancy, disability or marital status are never sent. Program status is an estimated result, so it can hint at household makeup, for example WIC. The consent text says program results are shared.

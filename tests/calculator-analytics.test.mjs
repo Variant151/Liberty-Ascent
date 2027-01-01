@@ -8,6 +8,7 @@ import { onRequest as analytics } from '../functions/api/calculator/analytics.js
 import { onRequest as events } from '../functions/api/calculator/events.js';
 import { onRequest as exportRows } from '../functions/api/calculator/export.js';
 import { onRequest as submissions } from '../functions/api/calculator/submissions.js';
+import { onRequest as toolOpens } from '../functions/api/tool-opens.js';
 
 const origin = 'https://liberty.example';
 const migration = (name) => readFileSync(new URL(`../migrations-calculator/${name}`, import.meta.url), 'utf8');
@@ -119,6 +120,19 @@ test('unrounded, unexpected, oversized and cross-site data is refused', async (t
   for (const table of ['shared_summaries', 'shared_events', 'shared_daily_counts']) {
     assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
   }
+});
+
+test('tool opens add to a daily total and keep no row for the visit', async (t) => {
+  const { db, env } = database(t);
+  const open = { tool: 'bill-check', source: 'questionnaire' };
+  for (let i = 0; i < 2; i++) assert.equal((await post(toolOpens, env, open)).status, 201);
+  for (const body of [{ ...open, tool: 'monthly-budget' }, { ...open, source: 'x' }, { ...open, town: 'hartford' }]) {
+    assert.equal((await post(toolOpens, env, body)).status, 400);
+  }
+  const { day_utc: day, ...row } = db.prepare('SELECT * FROM shared_daily_counts').get();
+  assert.match(day, /^\d{4}-\d\d-\d\d$/);
+  assert.deepEqual(row, { source: 'questionnaire', event_type: 'tool_opened', dimension_key: 'bill-check', event_count: 2 });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM shared_events').get().n, 0);
 });
 
 test('events reach the funnel report', async (t) => {

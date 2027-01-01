@@ -6,6 +6,7 @@ import { siteDatabases } from '../functions/_shared/site-databases.js';
 import { onRequest as events } from '../functions/api/calculator/events.js';
 import { onRequest as documentUploads } from '../functions/api/document-uploads.js';
 import { onRequest as interest } from '../functions/api/interest.js';
+import { onRequest as toolOpens } from '../functions/api/tool-opens.js';
 import { onRequest as useCases } from '../functions/api/use-cases.js';
 
 const root = new URL('../', import.meta.url);
@@ -43,6 +44,7 @@ const writes = [
   [interest, 'counts', 'interest_counts', { category: 'explore' }],
   [useCases, 'counts', 'use_case_counts', { event: 'path_selected', path: 'benefits', topic: 'none', issue: 'none' }],
   [documentUploads, 'counts', 'document_upload_counts', { method: 'upload', file_type: 'pdf', outcome: 'accepted' }],
+  [toolOpens, 'calculator', 'shared_daily_counts', { tool: 'hours-log', source: 'site' }],
   [events, 'calculator', 'shared_events', { source: 'questionnaire', event_type: 'assessment_started', assessment_mode: 'quick', ct_region: 'unknown' }],
 ];
 

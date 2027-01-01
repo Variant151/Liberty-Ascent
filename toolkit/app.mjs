@@ -2,6 +2,7 @@
 import { EXPENSES, clearToolkit, emptyToolkit, loadToolkit, saveToolkit } from './facts.mjs';
 import { EXISTING_FORMS, TOOLS, TOPICS, buildDocument, enterValue, fieldValue, findTool, toolValues } from './tools.mjs';
 import { leadRank } from '../shared/next-steps.mjs';
+import { countToolOpen, takeCounted } from '../shared/tool-opens.mjs';
 import { byText, shortList } from '../shared/list-view.mjs';
 import { renderPreview, toPdf, toText } from './render.mjs';
 
@@ -353,8 +354,18 @@ function renderSend(values) {
   } else $('#tool-email').removeAttribute('href');
 }
 
+/** Each tool counts once per visit to this page, and only while the box is checked. */
+const counted = new Set([takeCounted()]);
+function countOpen() {
+  if (!current || !$('#tool-consent').checked || counted.has(current.id)) return;
+  counted.add(current.id);
+  void countToolOpen(current.id);
+}
+$('#tool-consent').addEventListener('change', countOpen);
+
 function openTool(tool) {
   current = tool;
+  countOpen();
   $('#tool-kind').textContent = `${TOPICS[tool.topic]} \u00b7 ${tool.kind}`;
   $('#tool-title').textContent = tool.title;
   $('#tool-summary').textContent = tool.summary;

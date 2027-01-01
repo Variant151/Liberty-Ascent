@@ -181,6 +181,7 @@ function analyticsSeed() {
     ...[1, 1, 1, 1, 0].map((cliff, i) => result(`now${i}`, daysAgo(i), { cliff, status: i ? 'eligible' : 'near_cliff' })),
     result('now5', daysAgo(2), { source: 'questionnaire', mode: 'quick', region: 'southwest', raise: 10000, status: 'ineligible' }),
     ...Array.from({ length: 10 }, (_, i) => result(`old${i}`, daysAgo(35))),
+    `INSERT INTO shared_daily_counts VALUES ('${today}', 'questionnaire', 'tool_opened', 'hours-log', 3), ('${today}', 'site', 'tool_opened', 'hours-log', 1);`,
     ...Array.from({ length: 8 }, () => event(today, 'assessment_started')),
     ...Array.from({ length: 6 }, () => event(today, 'assessment_completed')),
     ...Array.from({ length: 4 }, () => event(daysAgo(40), 'assessment_started')),
@@ -211,8 +212,12 @@ test('advanced analytics compares periods and reports the right totals', async (
     'Income and household size,Household size,3 people,Results,6,count',
     'Programs,Program results,SNAP,Likely,5,count', 'Programs,Program results,SNAP,Close to the limit,1,count',
     'Regions,Likely programs by region,SNAP,Eastern,100,percent',
+    'Reasons and topics,After-screener tools opened,Work hours log,Opened,4,count',
+    'Reasons and topics,After-screener tools opened,Work hours log,From screener results,3,count',
   ]) assert.ok(lines.split('\n').includes(line), `${line}\nmissing from\n${lines}`);
 
+  const { env } = await advanced(t);
+  assert.match(await (await visit(env, '/admin?days=7', await (await signer(t))())).text(), /Work hours log<\/th>[^]*?<td>4</);
   const page = await html('?days=30');
   assert.match(page, /Screeners started<\/span><strong>8<\/strong><small>Up 100% from 4 in the 30 days before/);
   assert.doesNotMatch(page, /could not be read|NaN|undefined|Infinity/);

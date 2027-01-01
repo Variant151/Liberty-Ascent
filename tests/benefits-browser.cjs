@@ -189,10 +189,38 @@ async function detailedPath(browser) {
   assert.deepEqual(t.errors, []);
 }
 
+/** Opens are counted only with the box checked, and once for each tool. */
+async function toolCounts(browser) {
+  const t = await open(browser, { width: 1280, height: 800 });
+  const { page } = t;
+  const sent = [];
+  await page.route('**/api/tool-opens', route => { sent.push(route.request().postDataJSON()); return route.fulfill({ status: 201, body: '{}' }); });
+  const log = { tool: 'hours-log', source: 'site' };
+  const card = page.getByRole('link', { name: /^Log my work hours/ });
+  const box = page.getByRole('checkbox', { name: /count the tools you open/ });
+  await page.goto(origin);
+  await card.click();
+  await box.waitFor();
+  assert.deepEqual(sent, []);
+  await box.check();
+  await page.waitForTimeout(100);
+  assert.deepEqual(sent, [log]);
+
+  await page.goto(origin);
+  await page.getByText('Privacy and optional analytics').click();
+  await page.locator('#use-case-consent').check();
+  await card.click();
+  await box.check();
+  await page.goto(`${page.url().split('#')[0]}#tool=bill-check`);
+  await page.waitForTimeout(100);
+  assert.deepEqual(sent, [log, log, { tool: 'bill-check', source: 'site' }]);
+  assert.deepEqual(t.errors, []);
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM_BIN ? { executablePath: process.env.CHROMIUM_BIN } : {});
   try {
-    await Promise.all([quickPath(browser), detailedPath(browser), roommatePath(browser)]);
+    await Promise.all([quickPath(browser), detailedPath(browser), roommatePath(browser), toolCounts(browser)]);
     console.log('Browser checks passed.');
   } finally {
     await browser.close();

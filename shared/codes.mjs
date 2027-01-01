@@ -34,6 +34,11 @@ export const EVENTS = [
 /** The events that mean someone kept a copy of their results. */
 export const REPORT_EVENTS = ['report_downloaded', 'report_printed', 'pdf_exported'];
 
+/** The tools that come after the screener: /api/tool-opens. Each is an id in toolkit/tools.mjs. */
+export const TOOL_OPENS = ['hours-log', 'dss-cover-sheet', 'change-report', 'bill-check', 'bill-dispute'];
+/** How those daily totals are labeled in shared_daily_counts. */
+export const TOOL_OPENED = 'tool_opened';
+
 /** The home page poll: /api/interest. */
 export const INTERESTS = ['understand_notice', 'find_benefits', 'prepare_response', 'find_help', 'explore'];
 

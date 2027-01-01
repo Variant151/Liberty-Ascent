@@ -5,6 +5,7 @@ const NAMES = {
   eastern: 'Eastern', north_central: 'North Central', northwest: 'Northwest', south_central: 'South Central', southwest: 'Southwest',
   quick: 'Quick', full: 'Full', detailed: 'Detailed', deep: 'Deep',
   understand_notice: 'Understand a notice', find_benefits: 'Find benefits', prepare_response: 'Prepare a response', find_help: 'Find help', explore: 'Just looking',
+  'hours-log': 'Work hours log', 'dss-cover-sheet': 'DSS cover sheet', 'change-report': 'Report a change', 'bill-check': 'Medical bill checker', 'bill-dispute': 'Medical bill dispute',
   husky: 'HUSKY', legal_help: 'Legal help', housing_utilities: 'Housing and utilities', income_work: 'Income and work',
   family_safety: 'Family and safety', basic_needs: 'Basic needs',
   upload_accepted: 'File chosen, accepted', upload_rejected: 'File chosen, refused', camera_accepted: 'Photo taken, accepted', camera_rejected: 'Photo taken, refused',
