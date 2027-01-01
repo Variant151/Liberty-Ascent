@@ -4,6 +4,7 @@
  *   fields  what the page asks for. `fact` shares a value with every other tool,
  *           `from` works out a starting value from the shared details.
  *   build   turns the current values into document blocks (see render.mjs).
+ *           A `rows` field can set `nextRow` to fill in the row the Add button makes.
  *   suggest returns a short reason to show the tool first, or nothing.
  *   next    links to the tool that usually comes after this one.
  *   urgent  puts a suggested tool ahead of the other suggestions.
@@ -13,9 +14,10 @@
  * disability details go in a letter only when the person adds them there.
  * Sources below were checked on 2026-12-24, and those for the application tracker,
  * hours log and security deposit letter on 2026-12-25, and for medical bills on
- * 2026-12-26.
+ * 2026-12-26. The work rules were checked again on 2027-01-01.
  */
 import { COVERAGE, RECEIVED, checkBill, hasInsurerShare, showDate } from './bill-check.mjs';
+import { mayNeedHours } from '../shared/next-steps.mjs';
 import { EXPENSES, FREQUENCIES, PROGRAMS, monthly, toAmount } from './facts.mjs';
 
 export const TOPICS = {
@@ -49,6 +51,8 @@ const SOURCES = {
   snapHours: ['CT DSS: SNAP work rules', 'https://portal.ct.gov/dss/knowledge-base/articles/snap/abawd-work-rules'],
   workRules: ['CT DSS: SNAP and HUSKY D work rule changes', 'https://portal.ct.gov/dss/all-programs/dss-benefits-and-hr1/hr1-for-members/hr1-work-rule-changes'],
   huskyHours: ['Access Health CT: New HUSKY D work rules', 'https://help.accesshealthct.com/work-rules'],
+  huskyCheck: ['HUSKY Health: HUSKY D work rules pre-screener', 'https://portal.ct.gov/husky/huskydprescreener'],
+  huskyTiming: ['CT DSS: HUSKY D changes, guide for community groups (PDF)', 'https://cthosp.org/webfoo/wp-content/uploads/Providers-and-Community-Based-Organization-HUSKY-D-Resource-Materials-5.18.26.pdf'],
   deposit: ['CT Department of Banking: Rental security deposits', 'https://portal.ct.gov/dob/rental-security-deposits/rental-security-deposits/rental-security-deposits'],
   legal: ['Connecticut Legal Services: Get help', 'https://ctlegal.org/get-help/'],
 };
@@ -259,10 +263,12 @@ const APPLICATION_STATUS = { todo: 'Not started', sent: 'Sent', proof: 'They ask
 const WORK_ACTIVITIES = { work: 'Work', training: 'Job training', volunteer: 'Volunteering', school: 'School' };
 /** The monthly target in the SNAP and HUSKY D work rules. */
 export const HOURS_TARGET = 80;
+/** The monthly income DSS lists as another way to meet the HUSKY D rule. */
+const HUSKY_D_INCOME = 580;
+const weekRow = (week, last) => ({ date: `Week ${week}`, activity: last?.activity ?? 'work', place: last?.place ?? '', hours: '' });
 export function hoursTotal(rows = []) {
   return Math.round(rows.reduce((sum, row) => sum + (toAmount(row.hours) ?? 0), 0) * 100) / 100;
 }
-const hasYoungChild = facts => (facts.people ?? []).some(({ age }) => /^(under 5|5 to 12)$/i.test(age) || (/^\d+$/.test(age) && Number(age) < 14));
 const AGENCIES = {
   dss: { label: 'DSS Benefits Center', phone: '1-855-626-6632', ask: 'SNAP, cash assistance, or HUSKY', id: true },
   ahct: { label: 'Access Health CT', phone: '1-855-805-4325', ask: 'HUSKY or a marketplace plan' },
@@ -391,14 +397,17 @@ export const TOOLS = [
   {
     id: 'hours-log', topic: 'benefits', kind: 'Worksheet', title: 'Work and volunteer hours log',
     summary: 'Add up your hours for the SNAP and HUSKY D work rules, with a line for someone to confirm them.',
-    suggest: facts => ([...(facts.programs ?? []), ...(facts.receiving ?? [])].some(id => ['snap', 'husky'].includes(id)) && !hasYoungChild(facts)
-      ? 'Some adults on SNAP or HUSKY D need this' : ''),
+    suggest: facts => (mayNeedHours(facts) ? 'Some adults on SNAP or HUSKY D need this' : ''),
+    next: () => ({ tool: 'dss-cover-sheet', label: 'Mailing SNAP proof? Make a cover sheet' }),
     fields: [
       NAME, CLIENT,
       { id: 'month', label: 'Month and year', placeholder: 'For example, January 2027' },
       { id: 'pay', label: 'Pay before taxes this month', type: 'money', optional: true, hint: 'Pay can count too. See the notes under the preview.' },
       {
         id: 'hours', label: 'Your hours', type: 'rows', wide: true, add: 'Add hours',
+        hint: 'One line a week is enough. Each new line keeps the same employer. You can also print it blank and fill it in by hand.',
+        from: () => [weekRow(1)],
+        nextRow: rows => weekRow(rows.length + 1, rows.at(-1)),
         columns: [
           { id: 'date', label: 'Day or week' },
           { id: 'activity', label: 'What you did', type: 'select', options: WORK_ACTIVITIES, initial: 'work' },
@@ -409,7 +418,9 @@ export const TOOLS = [
       { id: 'contact', label: 'Someone who can confirm your hours', optional: true, wide: true, placeholder: 'Name, role, and phone number' },
     ],
     build(v) {
-      const rows = (v.hours ?? []).filter(row => row.date || row.place || row.hours);
+      const used = (v.hours ?? []).filter(row => row.place || row.hours || (row.date && !/^Week \d+$/.test(row.date)));
+      // An empty log prints five blank weeks to fill in by hand.
+      const rows = used.length ? used : [1, 2, 3, 4, 5].map(week => weekRow(week));
       const total = hoursTotal(rows);
       return {
         kind: 'worksheet',
@@ -418,13 +429,12 @@ export const TOOLS = [
             ['Name', v.name || ''], ['DSS client ID', v.clientId || ''], ['Month', v.month || ''], ['Pay before taxes this month', money(v.pay)],
           ]),
           h('Hours'),
-          rows.length
-            ? table(['Day or week', 'Activity', 'Where', 'Hours'], rows.map(row => [row.date || '', WORK_ACTIVITIES[row.activity] ?? '', row.place || '', row.hours || '']),
-              ['Total', '', '', String(total)])
-            : p('No hours added yet.'),
-          rows.length && p(total >= HOURS_TARGET
+          table(['Day or week', 'Activity', 'Where', 'Hours'], rows.map(row => [row.date || '', used.length ? WORK_ACTIVITIES[row.activity] ?? '' : '', row.place || '', row.hours || '']),
+              ['Total', '', '', total ? String(total) : '']),
+          total > 0 && p(total >= HOURS_TARGET
             ? `This adds up to ${HOURS_TARGET} hours or more for the month.`
             : `${Math.round((HOURS_TARGET - total) * 100) / 100} more hours would bring this month to ${HOURS_TARGET}.`),
+          toAmount(v.pay) >= HUSKY_D_INCOME && p(`This month\u2019s pay is $${HUSKY_D_INCOME} or more. DSS lists that as another way to meet the HUSKY D rule.`),
           h('Confirmed by'),
           { type: 'lines', lines: [v.contact || 'Name, role, and phone: ______________________________', '', 'Signature: ______________________________  Date: ____________'] },
         ].filter(Boolean),
@@ -432,22 +442,25 @@ export const TOOLS = [
     },
     tips: [
       'SNAP: DSS says adults 18 to 64 who don\u2019t live with a child under 14 may need 80 hours a month of work, training, or volunteering, or pay of at least $217.50 a week.',
-      'HUSKY D: starting January 1, 2027, DSS says adults 19 to 64 who don\u2019t live with a child under 14 may need 80 hours a month, at least half-time school, or income of at least $580 a month.',
-      'Many people are exempt, including people who are pregnant, have a health condition that keeps them from working, or care for someone who is ill or disabled. Ask before you assume the rule applies to you.',
-      'Send SNAP proof through MyDSS. Send HUSKY D proof to Access Health CT, 1-855-805-4325. Keep pay stubs and sign-in sheets with this log.',
+      'HUSKY D: since January 1, 2027, DSS says adults 19 to 64 who don\u2019t live with a child under 14 may need 80 hours a month, at least half-time school, or income of at least $580 a month.',
+      'HUSKY D timing: new applicants may be asked about the month before they apply. If you already have HUSKY D, it can come up when you renew in 2027, for at least one month out of the last six.',
+      'Many people are exempt, including people who are pregnant, have a health condition that keeps them from working, or care for someone who is ill or disabled. Use the HUSKY D pre-screener below, or ask, before you assume the rule applies to you.',
+      'Send SNAP proof to DSS, through MyDSS if you can. Send HUSKY D proof to Access Health CT, 1-855-805-4325. Keep pay stubs and sign-in sheets with this log.',
     ],
-    sources: [SOURCES.workRules, SOURCES.snapHours, SOURCES.huskyHours],
+    sources: [SOURCES.workRules, SOURCES.snapHours, SOURCES.huskyHours, SOURCES.huskyCheck, SOURCES.huskyTiming],
   },
   {
     id: 'dss-cover-sheet', topic: 'benefits', kind: 'Cover sheet', title: 'DSS document cover sheet',
     summary: 'A cover sheet for papers you mail or drop off, with your client ID and a list of what\u2019s inside.',
-    suggest: facts => (facts.dssNotice ? 'You have paperwork from DSS' : ''),
+    suggest: facts => (facts.dssNotice ? 'You have paperwork from DSS' : mayNeedHours(facts) ? 'For proof you mail to DSS' : ''),
+    warning: 'Sending HUSKY D work rule proof? Send it to Access Health CT, not to DSS. Upload it at AccessHealthCT.com or call 1-855-805-4325.',
     fields: [
       NAME, CLIENT, { id: 'caseNumber', label: 'DSS case number', optional: true }, PHONE, ADDRESS,
       {
         id: 'programs', label: 'Which benefits are these papers for?', type: 'checks', wide: true,
         options: { snap: 'SNAP', husky: 'HUSKY Health', cash: 'Cash assistance' },
-        from: facts => [...new Set([...(facts.receiving ?? []), ...(facts.programs ?? [])])].filter(id => ['snap', 'husky'].includes(id)),
+        // HUSKY isn't ticked ahead of time because many HUSKY papers go to Access Health CT.
+        from: facts => ([...(facts.receiving ?? []), ...(facts.programs ?? [])].includes('snap') ? ['snap'] : []),
       },
       {
         id: 'reason', label: 'Why are you sending them?', type: 'select',
@@ -475,7 +488,7 @@ export const TOOLS = [
       };
     },
     tips: ['DSS says uploading through MyDSS gets papers processed sooner than mail.', 'Write your client ID on every page in case the pages get separated.', 'Keep a copy of everything, and note the day you sent it.'],
-    sources: [SOURCES.dssApply, SOURCES.mydss],
+    sources: [SOURCES.dssApply, SOURCES.mydss, SOURCES.workRules],
   },
   {
     id: 'change-report', topic: 'benefits', kind: 'Letter', title: 'Report a change to DSS',

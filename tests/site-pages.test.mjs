@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { NEXT_STEPS, nextSteps } from '../shared/next-steps.mjs';
 import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { findDrops } from '../benefits/cliff-chart.mjs';
@@ -112,6 +113,39 @@ test('the hours log adds hours and suggests itself only where it could apply', (
   assert.match(toText(buildDocument(log, toolkit)), /60\.5 more hours would bring this month to 80/);
   assert.ok(log.suggest({ programs: ['snap'], people: [{ age: '34' }] }));
   for (const age of ['Under 5', '5 to 12', '13']) assert.equal(log.suggest({ programs: ['snap'], people: [{ age }] }), '');
+  assert.equal(log.suggest({ programs: ['husky'], people: [{ age: '65 or older' }] }), '');
+  assert.ok(log.suggest({ programs: ['husky'], people: [{ age: '65 or older' }, { age: '18 to 64' }] }));
+});
+
+test('a blank hours log prints five empty weeks, and unused weeks drop out once one is filled', () => {
+  const log = findTool('hours-log');
+  const blank = toText(buildDocument(log, emptyToolkit()));
+  assert.match(blank, /Week 1[^]*Week 5/);
+  assert.doesNotMatch(blank, /more hours would bring|Work/);
+  const field = log.fields.find(({ id }) => id === 'hours');
+  const hours = [{ ...field.from()[0], place: 'Library', hours: '20' }];
+  assert.deepEqual(field.nextRow(hours), { date: 'Week 2', activity: 'work', place: 'Library', hours: '' });
+  hours.push({ date: 'Week 2', activity: 'work', place: '', hours: '' });
+  const text = toText(buildDocument(log, { ...emptyToolkit(), tools: { 'hours-log': { hours, pay: '600' } } }));
+  assert.match(text, /Week 1/);
+  assert.doesNotMatch(text, /Week 2/);
+  assert.match(text, /60 more hours[^]*\$580 or more/);
+});
+
+test('every page leads with the same after-screener tools', async () => {
+  for (const { tool } of NEXT_STEPS) assert.ok(findTool(tool), tool);
+  const home = await read('index.html');
+  const section = home.slice(home.indexOf('id="after-you-apply"'), home.indexOf('id="start-here"'));
+  assert.deepEqual([...section.matchAll(/#tool=([\w-]+)/g)].map(match => match[1]), NEXT_STEPS.map(step => step.tool));
+  assert.deepEqual(nextSteps({}).map(step => step.tool), ['bill-check']);
+  assert.equal(nextSteps({ programs: ['snap'], people: [{ age: '18 to 64' }] })[0].tool, 'hours-log');
+  assert.equal(nextSteps({ programs: ['snap'], people: [{ age: 'Under 5' }] })[0].tool, 'dss-cover-sheet');
+});
+
+test('the DSS cover sheet never assumes HUSKY papers belong at DSS', () => {
+  const sheet = findTool('dss-cover-sheet');
+  assert.match(sheet.warning, /Access Health CT/);
+  assert.deepEqual(sheet.fields.find(field => field.id === 'programs').from({ programs: ['husky', 'snap'] }), ['snap']);
 });
 
 test('the deposit letter goes out under the new address', () => {

@@ -16,7 +16,9 @@ import { icon } from '../shared/icons.mjs';
 import { townPicker } from './town-picker.mjs';
 import * as progressStore from './progress.mjs';
 import { clearPrefill, savePrefill } from './prefill.mjs';
-import { financesPanel, link, noticePanel, programIcons, resultCard, resultGroup } from './results-view.mjs';
+import { nextSteps } from '../shared/next-steps.mjs';
+import { factsFromScreener } from '../toolkit/facts.mjs';
+import { financesPanel, link, nextStepsPanel, noticePanel, programIcons, resultCard, resultGroup } from './results-view.mjs';
 import { openTool } from '../shared/handoff.mjs';
 
 const wizard = document.querySelector('#wizard');
@@ -742,13 +744,16 @@ function renderResults() {
   wizard.append(...resultGroup('Apply for these first', 'Your answers fit these programs. They are in the order we would start.', groups.matches));
   wizard.append(...resultGroup('Worth asking about', 'You asked about these or may fit them. We need more to estimate an amount.', groups.explore));
 
+  const programs = [...groups.matches, ...groups.explore].map(({ id }) => id);
+  const openToolkit = (hash = '') => {
+    savePrefill(state, programs);
+    openTool('toolkit', 'questionnaire', hash);
+  };
+  wizard.append(nextStepsPanel(nextSteps(factsFromScreener(snapshot, programs)), tool => openToolkit(`#tool=${tool}`)));
+
   const tools = element('section', null, 'next-tools');
   tools.append(element('h3', 'Use your answers'));
   const toolRow = element('div', null, 'assessment-actions');
-  const openToolkit = (hash = '') => {
-    savePrefill(state, [...groups.matches, ...groups.explore].map(({ id }) => id));
-    openTool('toolkit', 'questionnaire', hash);
-  };
   toolRow.append(button('Fill in my letters and worksheets', () => openToolkit(), 'dark'),
     button('Plan and track my applications', () => openToolkit('#tool=application-tracker')));
   toolRow.append(button('See what a raise would change', () => {

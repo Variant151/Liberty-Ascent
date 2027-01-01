@@ -16,6 +16,7 @@ Read this before changing code. The site is one product with several tools, so a
 | Codes the site counts, regions, program keys | `shared/codes.mjs` | Pages, `functions/api`, `/admin` |
 | Passing answers between tools | `shared/handoff.mjs` | Screener, calculator, letters |
 | Short lists: sorting, counts, "Show more" | `shared/list-view.mjs` | Library, forms, letters |
+| What comes after the screener, in the order every page leads with | `shared/next-steps.mjs` | Home page, screener results, letters |
 | Icons drawn by scripts | `shared/icons.mjs` | Screener, library |
 | Money and pay periods | `shared/money.mjs` | Every tool |
 | Benefit figures | `backend/ct_policy_2026.json`, then `npm run sync:policy` | Rules engine, Python backend |
