@@ -1,6 +1,6 @@
 /** Page controller for toolkit.html. All state stays in this tab (see facts.mjs). */
 import { EXPENSES, clearToolkit, emptyToolkit, loadToolkit, saveToolkit } from './facts.mjs';
-import { EXISTING_FORMS, TOOLS, TOPICS, buildDocument, fieldValue, findTool, toolValues } from './tools.mjs';
+import { EXISTING_FORMS, TOOLS, TOPICS, buildDocument, enterValue, fieldValue, findTool, toolValues } from './tools.mjs';
 import { leadRank } from '../shared/next-steps.mjs';
 import { byText, shortList } from '../shared/list-view.mjs';
 import { renderPreview, toPdf, toText } from './render.mjs';
@@ -116,21 +116,30 @@ $('#prefill-undo').addEventListener('click', () => {
 
 function setValue(field, value) {
   cleared = undefined;
-  if (field.fact) {
-    toolkit.facts[field.fact] = value;
-    delete toolkit.origins[field.fact];
-  } else {
-    (toolkit.tools[current.id] ??= {})[field.id] = value;
-  }
+  enterValue(toolkit, current, field, value);
   save();
   refresh();
 }
 
-function control({ type = 'text', options, rows, placeholder, inputmode, autocomplete, initial }, value, change) {
+/** Options are `{ value: label }`, or `[group, { value: label }]` pairs for a grouped list. */
+function fillOptions(select, options, empty = 'Choose one') {
+  const choices = entries => Object.entries(entries).map(([key, label]) => new Option(label, key));
+  const nodes = Array.isArray(options) ? options.map(([label, entries]) => {
+    const group = element('optgroup');
+    group.label = label;
+    group.append(...choices(entries));
+    return group;
+  }) : choices(options);
+  select.replaceChildren(...(empty ? [new Option(empty, '')] : []), ...nodes);
+}
+
+/** Some lists depend on another answer, such as the offices in a chosen town. */
+const fieldOptions = ({ options }, values) => (typeof options === 'function' ? options(values, toolkit.facts) : options);
+
+function control({ type = 'text', options, rows, placeholder, inputmode, autocomplete, initial, empty }, value, change) {
   const input = element(type === 'textarea' ? 'textarea' : type === 'select' ? 'select' : 'input');
   if (type === 'select') {
-    if (!initial) input.append(new Option('Choose one', ''));
-    for (const [key, label] of Object.entries(options)) input.append(new Option(label, key));
+    fillOptions(input, options, initial ? '' : empty);
   } else if (type === 'textarea') {
     input.rows = rows ?? 3;
   } else {
@@ -145,13 +154,15 @@ function control({ type = 'text', options, rows, placeholder, inputmode, autocom
   return input;
 }
 
+const filledNote = ({ filled = 'Filled in from your details' }) => (typeof filled === 'function' ? filled(toolValues(current, toolkit)) : filled);
+
 function originNote(field) {
   const value = fieldValue(current, field, toolkit);
   if (value == null || value === '' || (Array.isArray(value) && !value.length)) return '';
   if (field.fact) return ORIGINS[toolkit.origins[field.fact]] ?? '';
   // Only say so when the starting value came from the person's own details.
   const typed = Object.hasOwn(toolkit.tools[current.id] ?? {}, field.id);
-  return !typed && field.from && JSON.stringify(field.from({})) !== JSON.stringify(value) ? 'Filled in from your details' : '';
+  return !typed && field.from && JSON.stringify(field.from({}, {})) !== JSON.stringify(value) ? filledNote(field) : '';
 }
 
 function rowsControl(field, group) {
@@ -255,7 +266,8 @@ function fieldNode(field) {
   const label = element('label', field.label);
   label.htmlFor = id;
   if (field.optional) label.append(' ', element('span', 'optional', 'optional-label'));
-  const input = control(field, fieldValue(current, field, toolkit), value => setValue(field, value));
+  const options = field.type === 'select' ? fieldOptions(field, toolValues(current, toolkit)) : undefined;
+  const input = control({ ...field, options }, fieldValue(current, field, toolkit), value => setValue(field, value));
   input.id = id;
   input.setAttribute('aria-describedby', described.join(' '));
   wrapper.append(label, input, ...(hint ? [hint] : []), origin);
@@ -278,12 +290,30 @@ function renderSources(values) {
   }));
 }
 
+/** Brings a control up to date after another field changed its value or its choices. */
+function syncControl(field, wrapper, values) {
+  const input = wrapper.querySelector(`#field-${field.id}`);
+  if (!input || field.type === 'check') return;
+  if (typeof field.options === 'function') {
+    const options = fieldOptions(field, values);
+    const key = JSON.stringify(options);
+    if (wrapper.dataset.options !== key) {
+      wrapper.dataset.options = key;
+      fillOptions(input, options, field.empty);
+      input.value = values[field.id] || '';
+    }
+  }
+  const value = values[field.id] || field.initial || '';
+  if (input !== document.activeElement && input.value !== value) input.value = value;
+}
+
 /** Updates everything that depends on values without rebuilding inputs, so typing keeps focus. */
 function refresh() {
   const values = toolValues(current, toolkit);
   for (const field of current.fields) {
     const wrapper = form.querySelector(`[data-field="${field.id}"]`);
     if (field.when) wrapper.hidden = !field.when(values);
+    syncControl(field, wrapper, values);
     wrapper.querySelector('.tool-origin').textContent = originNote(field);
   }
   renderPreview(preview, buildDocument(current, toolkit));
@@ -319,7 +349,7 @@ function renderSend(values) {
   if (ready) {
     // The subject stays general because it can show on a locked phone.
     const body = toText(buildDocument(current, toolkit)).replace(/\n/g, '\r\n');
-    $('#tool-email').href = `mailto:${encodeURIComponent(email).replace('%40', '@')}?subject=${encodeURIComponent('Letter about my account')}&body=${encodeURIComponent(body)}`;
+    $('#tool-email').href = `mailto:${encodeURIComponent(email).replace('%40', '@')}?subject=${encodeURIComponent(current.emailSubject ?? 'Letter about my account')}&body=${encodeURIComponent(body)}`;
   } else $('#tool-email').removeAttribute('href');
 }
 

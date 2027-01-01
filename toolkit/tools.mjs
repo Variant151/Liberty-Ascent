@@ -4,6 +4,9 @@
  *   fields  what the page asks for. `fact` shares a value with every other tool,
  *           `from` works out a starting value from the shared details.
  *   build   turns the current values into document blocks (see render.mjs).
+ *           `from` also gets what the person typed in this tool, so one field can follow
+ *           another. `resets` lists fields that go back to their starting value when this one
+ *           changes, and `filled` says where a filled-in value came from. `options` can be a function when the choices depend on another field.
  *           A `rows` field can set `nextRow` to fill in the row the Add button makes.
  *   suggest returns a short reason to show the tool first, or nothing.
  *   send    says how to send it: steps, links to official forms, and whether the
@@ -16,16 +19,18 @@
  * disability details go in a letter only when the person adds them there.
  * Sources below were checked on 2026-12-24, and those for the application tracker,
  * hours log and security deposit letter on 2026-12-25, and for medical bills on
- * 2026-12-26. Dispute routes and the work rules were checked again on 2027-01-01.
+ * 2026-12-26. Dispute routes, the work rules and the office and hospital directory
+ * (places.mjs) were checked on 2027-01-01.
  */
 import { INSURERS, PROBLEMS, disputeRoute, startingProblem } from './bill-dispute.mjs';
 import { blank, checks, dollars, h, letter, lines, list, money, p, sentence, table } from './blocks.mjs';
 import { COVERAGE, RECEIVED, checkBill, hasInsurerShare, showDate } from './bill-check.mjs';
+import { TOWN_NAMES, findHospital, findOffice, hospitalGroups, officeGroups, townOfficeGroups } from './places.mjs';
 import { mayNeedHours } from '../shared/next-steps.mjs';
 import { EXPENSES, FREQUENCIES, PROGRAMS, monthly, toAmount } from './facts.mjs';
 
 export const TOPICS = {
-  benefits: 'Benefits', money: 'Money', housing: 'Housing', utilities: 'Utilities', health: 'Health bills',
+  benefits: 'Benefits', money: 'Money', housing: 'Housing', utilities: 'Utilities', health: 'Health bills', offices: 'Town and state offices',
 };
 
 const SOURCES = {
@@ -74,6 +79,18 @@ const DATE = { id: 'date', label: 'Date on the letter', placeholder: 'Leave blan
 const BILL_PROVIDER = { id: 'billProvider', fact: 'billProvider', label: 'Hospital or provider' };
 const BILL_ACCOUNT = { id: 'billAccount', fact: 'billAccount', label: 'Account or bill number', optional: true };
 const BILL_OWED = { id: 'billOwed', fact: 'billOwed', label: 'Amount due on the bill', type: 'money' };
+// Choosing a hospital fills in its name everywhere and its address in the letter being written.
+const HOSPITAL = {
+  id: 'hospital', fact: 'billProvider', label: 'Pick a Connecticut hospital', type: 'select', wide: true, empty: 'Choose one, or type a name below',
+  options: (_, facts) => hospitalGroups(facts.town), resets: ['billAddress'],
+};
+const BILL_ADDRESS = {
+  id: 'billAddress', label: 'Where the letter goes', type: 'textarea', rows: 2, optional: true, wide: true,
+  from: facts => findHospital(facts.billProvider)?.address ?? '', filled: 'The hospital\u2019s street address',
+  hint: 'If your bill shows a different address for letters or questions, use that one.',
+};
+const OFFICE_TOWN = { id: 'officeTown', label: 'Which town or city?', type: 'select', options: TOWN_NAMES, from: facts => (Object.hasOwn(TOWN_NAMES, facts.town ?? '') ? facts.town : '') };
+const officeTown = (facts, saved) => saved.officeTown ?? OFFICE_TOWN.from(facts);
 const PEOPLE = {
   id: 'people', fact: 'people', label: 'People in your home', type: 'rows', wide: true, add: 'Add a person',
   columns: [{ id: 'label', label: 'Person' }, { id: 'age', label: 'Age' }, { id: 'relationship', label: 'Relationship to you' }],
@@ -247,8 +264,21 @@ const AGENCIES = {
   211: { label: '2-1-1 Connecticut', phone: '2-1-1', ask: 'local food, housing, heating, or other help' },
   utility: { label: 'My utility company', phone: '', ask: 'my bill' },
   legal: { label: 'Statewide Legal Services', phone: '1-800-453-3320', ask: 'free legal advice' },
+  town: { label: 'A town or city office', phone: '', ask: '' },
+  hospital: { label: 'A hospital, about a bill', phone: '', ask: 'financial assistance or my bill' },
   other: { label: 'Another office', phone: '', ask: '' },
 };
+
+/** Who the call planner is calling, with the number when an official list gives one. */
+function callee({ agency, officeTown: town, office: id, hospital: name }) {
+  const base = AGENCIES[agency] ?? AGENCIES.other;
+  const office = agency === 'town' && findOffice(town, id);
+  if (office) return { ...base, label: office.to[0], phone: office.phone };
+  const hospital = agency === 'hospital' && findHospital(name);
+  if (hospital) return { ...base, label: `${hospital.name}, financial assistance`, phone: hospital.phone };
+  return base;
+}
+const startingAgency = facts => (facts.shutoffNotice ? 'utility' : 'dss');
 
 export const TOOLS = [
   {
@@ -503,20 +533,28 @@ export const TOOLS = [
     summary: 'What to say, what to have ready, and space to write down what they told you.',
     suggest: () => '',
     fields: [
-      { id: 'agency', label: 'Who are you calling?', type: 'select', options: Object.fromEntries(Object.entries(AGENCIES).map(([id, { label }]) => [id, label])), from: facts => (facts.shutoffNotice ? 'utility' : 'dss') },
-      { id: 'number', label: 'Their number', type: 'tel', optional: true, hint: 'We fill this in for the offices we know.' },
+      { id: 'agency', label: 'Who are you calling?', type: 'select', options: Object.fromEntries(Object.entries(AGENCIES).map(([id, { label }]) => [id, label])), from: startingAgency, resets: ['number'] },
+      { ...OFFICE_TOWN, when: v => v.agency === 'town', resets: ['number'] },
+      {
+        id: 'office', label: 'Which department?', type: 'select', when: v => v.agency === 'town', options: v => townOfficeGroups(v.officeTown),
+        hint: 'Pick a town first to see its departments.', resets: ['number'],
+      },
+      { ...HOSPITAL, empty: undefined, when: v => v.agency === 'hospital', resets: ['billAddress', 'number'] },
+      {
+        id: 'number', label: 'Their number', type: 'tel', optional: true, hint: 'We fill this in for the offices we know.', filled: 'From an official list',
+        from: (facts, saved) => callee({ ...saved, agency: saved.agency ?? startingAgency(facts), officeTown: officeTown(facts, saved), hospital: facts.billProvider }).phone,
+      },
       NAME, CLIENT,
       { id: 'reason', label: 'Why are you calling?', type: 'textarea', rows: 3, wide: true },
       { id: 'questions', label: 'Questions to ask', type: 'textarea', rows: 4, wide: true, hint: 'One per line.', from: () => 'What do you need from me, and how should I send it?\nWhat happens next, and when should I hear back?\nCan you send me that in writing?' },
       { id: 'language', fact: 'language', label: 'Interpreter needed in', optional: true, placeholder: 'For example, Spanish' },
     ],
     build(v) {
-      const agency = AGENCIES[v.agency] ?? AGENCIES.other;
-      const number = v.number || agency.phone;
+      const agency = callee(v);
       return {
         kind: 'worksheet',
         blocks: [
-          { type: 'lines', lines: [`Calling: ${agency.label}`, `Number: ${blank(number, 'Phone number')}`] },
+          { type: 'lines', lines: [`Calling: ${agency.label}`, `Number: ${blank(v.number, 'Phone number')}`] },
           h('What to say'),
           p(`Hello, my name is ${blank(v.name, 'your name')}.${agency.id ? ` My client ID is ${blank(v.clientId, 'your client ID')}.` : ''}${v.language ? ` I need a ${v.language} interpreter, please.` : ''}`),
           p(`I am calling because ${blank(v.reason, agency.ask ? `your reason, such as a question about ${agency.ask}` : 'your reason')}`),
@@ -528,7 +566,10 @@ export const TOOLS = [
       };
     },
     tips: ['Have your latest notice or bill in front of you when you call.'],
-    sources: [SOURCES.dssApply, SOURCES.husky, SOURCES.repairs],
+    sources: v => [
+      SOURCES.dssApply, SOURCES.husky, SOURCES.repairs,
+      ...(v.agency === 'hospital' ? [SOURCES.hospital] : []), ...[v.agency === 'town' && findOffice(v.officeTown, v.office)?.source].filter(Boolean),
+    ],
   },
   {
     id: 'monthly-budget', topic: 'money', kind: 'Worksheet', title: 'Monthly budget',
@@ -614,6 +655,7 @@ export const TOOLS = [
     id: 'repair-request', topic: 'housing', kind: 'Letter', title: 'Ask your landlord for repairs',
     summary: 'A dated, written repair request that lists each problem and when it started.',
     suggest: facts => (facts.unsafeHome ? 'You mentioned a problem in your home' : ''),
+    next: () => ({ tool: 'office-letter', label: 'Not fixed? Write to your town' }),
     fields: [
       NAME, ADDRESS, PHONE, DATE, LANDLORD, LANDLORD_ADDRESS,
       { id: 'problems', label: 'What needs to be fixed?', type: 'textarea', rows: 4, wide: true, hint: 'One problem per line. Say which room.', from: facts => (facts.homeProblems ?? []).join('\n') },
@@ -751,7 +793,7 @@ export const TOOLS = [
     suggest: facts => (facts.hospitalBill ? 'You mentioned an unpaid hospital bill' : ''),
     next: facts => ({ tool: 'bill-dispute', label: checkBill(facts).findings.length ? 'Dispute this bill' : 'Dispute a bill' }),
     fields: [
-      BILL_PROVIDER, BILL_ACCOUNT,
+      HOSPITAL, BILL_PROVIDER, BILL_ACCOUNT,
       { id: 'billCoverage', fact: 'billCoverage', label: 'How were you covered?', type: 'select', options: COVERAGE, wide: true },
       { id: 'billTotal', fact: 'billTotal', label: 'Total charges on the bill', type: 'money', hint: 'Before insurance and discounts.' },
       { id: 'billCredits', fact: 'billCredits', label: 'Insurance payments and discounts', type: 'money', hint: 'Add up the ones shown on the bill. Enter 0 if there are none.' },
@@ -832,9 +874,10 @@ export const TOOLS = [
       { id: 'billCoverage', fact: 'billCoverage', label: 'Who turned it down?', type: 'select', options: INSURERS, wide: true, when: v => v.problem === 'denied' },
       NAME, ADDRESS, PHONE, DATE,
       { id: 'recipient', label: 'Name of the insurer or collector', when: v => disputeRoute(v).uses.includes('recipient') },
-      { id: 'recipientAddress', label: 'Where the letter goes', type: 'textarea', rows: 2, optional: true, wide: true, hint: 'Copy the mailing address from the bill or notice.', when: v => !disputeRoute(v).address },
+      HOSPITAL, { ...BILL_PROVIDER, label: 'Hospital or provider' },
+      { ...BILL_ADDRESS, when: v => disputeRoute(v).billing },
+      { id: 'recipientAddress', label: 'Where the letter goes', type: 'textarea', rows: 2, optional: true, wide: true, hint: 'Copy the mailing address from the bill or notice.', when: v => disputeRoute(v).uses.includes('recipient') && !disputeRoute(v).address },
       { id: 'recipientEmail', label: 'Their email, if they gave you one', type: 'email', optional: true, wide: true, when: v => !disputeRoute(v).address },
-      { ...BILL_PROVIDER, label: 'Hospital or provider' },
       { ...BILL_ACCOUNT, when: v => disputeRoute(v).uses.includes('account') },
       { ...BILL_OWED, label: 'Amount they\u2019re asking for', when: v => disputeRoute(v).uses.includes('amount') },
       { id: 'billEstimate', fact: 'billEstimate', label: 'Good faith estimate', type: 'money', when: v => disputeRoute(v).uses.includes('estimate') },
@@ -864,8 +907,8 @@ export const TOOLS = [
     summary: 'Ask for the hospital\u2019s assistance application and for time while they review it.',
     suggest: facts => (facts.hospitalBill ? 'You mentioned an unpaid hospital bill' : ''),
     fields: [
+      HOSPITAL, { ...BILL_PROVIDER, label: 'Hospital name' }, BILL_ACCOUNT, BILL_ADDRESS,
       NAME, ADDRESS, PHONE, DATE,
-      { ...BILL_PROVIDER, label: 'Hospital' }, BILL_ACCOUNT,
       { id: 'service', label: 'Date of care', optional: true },
       { ...BILL_OWED, optional: true },
       {
@@ -878,7 +921,7 @@ export const TOOLS = [
     build(v) {
       const income = incomeSummary(v.incomes);
       return letter(v, {
-        to: [blank(v.billProvider, 'Hospital'), 'Financial Assistance Office'],
+        to: [blank(v.billProvider, 'Hospital'), 'Financial Assistance Office', ...lines(v.billAddress)],
         subject: `Request for financial assistance, account ${blank(v.billAccount, 'account number')}`,
         body: [
           p('To the Financial Assistance Office:'),
@@ -897,11 +940,91 @@ export const TOOLS = [
         ],
       });
     },
+    send(v) {
+      const hospital = findHospital(v.billProvider);
+      return {
+        steps: [
+          hospital
+            ? `Call the hospital\u2019s financial help line at ${hospital.phone}. Ask where to send this letter, because it may not be the street address.`
+            : 'Call the number on your bill and ask where to send this letter.',
+          'Fill out the hospital\u2019s own application too. This letter asks for one if you don\u2019t have it.',
+          'Write down the day you sent it. Mail with a tracking number gives you proof.',
+        ],
+        links: [
+          hospital?.apply && ['Open the hospital\u2019s application', hospital.apply],
+          hospital?.info && ['See the hospital\u2019s financial help page', hospital.info],
+          !hospital && ['Find your hospital\u2019s application', SOURCES.hospital[1]],
+        ].filter(Boolean),
+      };
+    },
     tips: [
       'Each hospital has its own application. The Office of the Healthcare Advocate page links to every one of them.',
       'Don\u2019t ignore the bill while you wait. Call the hospital if you haven\u2019t heard back.',
     ],
     sources: [SOURCES.hospital, ['Hospital assistance screener', 'https://hfa-screener.ct.gov/']],
+  },
+  {
+    id: 'office-letter', topic: 'offices', kind: 'Letter', title: 'Write to a town or state office',
+    summary: 'Pick your town and the department. We fill in who it goes to, the address and the phone number.',
+    suggest: () => '',
+    emailSubject: 'Letter from a resident',
+    fields: [
+      { ...OFFICE_TOWN, wide: true, resets: ['recipient', 'recipientAddress'] },
+      {
+        id: 'office', label: 'Which office?', type: 'select', wide: true, options: v => officeGroups(v.officeTown), resets: ['recipient', 'recipientAddress'],
+        hint: 'Your town\u2019s departments come first, then state offices.',
+      },
+      {
+        id: 'recipient', label: 'Who the letter goes to', wide: true, filled: 'From an official list',
+        from: (facts, saved) => findOffice(officeTown(facts, saved), saved.office)?.to.join('\n') ?? '',
+      },
+      {
+        id: 'recipientAddress', label: 'Their mailing address', type: 'textarea', rows: 3, wide: true,
+        filled: v => (findOffice(v.officeTown, v.office)?.hall ? 'The town hall\u2019s address. Call to check it.' : 'From an official list'),
+        from: (facts, saved) => findOffice(officeTown(facts, saved), saved.office)?.address ?? '',
+      },
+      { id: 'recipientEmail', label: 'Their email, if they gave you one', type: 'email', optional: true, wide: true },
+      NAME, ADDRESS, PHONE, DATE,
+      { id: 'about', label: 'What is this about?', wide: true, placeholder: 'For example, no heat in my apartment, or my car tax bill' },
+      { id: 'details', label: 'What happened?', type: 'textarea', rows: 4, wide: true, hint: 'Include dates and the address of the problem, if there is one.' },
+      { id: 'ask', label: 'What do you want them to do?', type: 'textarea', rows: 3, wide: true, hint: 'One request per line.' },
+      { id: 'reference', label: 'Case, account or bill number', optional: true },
+      { id: 'proof', label: 'Copies you are enclosing', optional: true },
+    ],
+    build(v) {
+      const asks = lines(v.ask);
+      return letter(v, {
+        to: [blank(v.recipient, 'Name of the office'), ...lines(v.recipientAddress)],
+        subject: `${blank(v.about, 'What this is about')}${v.reference ? `, number ${v.reference}` : ''}`,
+        body: [
+          p(`To the ${blank(v.recipient, 'office')}:`),
+          p(sentence(blank(v.details, 'Describe what happened, with dates'))),
+          p('Please:'),
+          list([...(asks.length ? asks : ['[What you want them to do]']), 'Tell me in writing what you decide or what happens next.']),
+          p('If this isn\u2019t the right office, please tell me which one is. I am keeping a copy of this letter.'),
+        ],
+        enclosures: v.proof,
+      });
+    },
+    send(v) {
+      const office = findOffice(v.officeTown, v.office);
+      return {
+        steps: [
+          office?.phone ? `Call ${office.phone} first. Ask if this is the right office and the best address for letters.` : 'Call the office first. Ask if it\u2019s the right one and the best address for letters.',
+          office?.hall && 'The state\u2019s list gives only a phone number for this office, so we filled in the town hall\u2019s address.',
+          office && !office.address && 'We couldn\u2019t confirm a mailing address for this office, so we left it blank. Ask when you call.',
+          office?.dropOff && 'DSS Resource Centers take papers in person. To mail a letter, pick Department of Social Services under State offices.',
+          'Write down the day you sent it or dropped it off, and keep a copy.',
+        ].filter(Boolean),
+        links: [],
+      };
+    },
+    tips: [
+      'If someone is in danger right now, call 9-1-1. Don\u2019t wait for a letter.',
+      'Sending papers to DSS for a case you already have? The DSS cover sheet is made for that.',
+      'Not sure which office handles your problem? Call 2-1-1.',
+    ],
+    sources: v => [findOffice(v.officeTown, v.office)?.source ?? ['211 Connecticut', 'https://www.211ct.org/']],
   },
 ];
 
@@ -917,9 +1040,23 @@ export const findTool = id => TOOLS.find(tool => tool.id === id);
 /** The value a field shows now: what the person typed, or else a starting value from the shared details. */
 export function fieldValue(tool, field, toolkit) {
   if (field.fact) return toolkit.facts[field.fact];
-  const saved = toolkit.tools[tool.id];
-  if (saved && Object.hasOwn(saved, field.id)) return saved[field.id];
-  return field.from?.(toolkit.facts);
+  const saved = toolkit.tools[tool.id] ?? {};
+  if (Object.hasOwn(saved, field.id)) return saved[field.id];
+  return field.from?.(toolkit.facts, saved);
+}
+
+/** Records what the person entered, and lets the fields that follow it start over. */
+export function enterValue(toolkit, tool, field, value) {
+  if (field.fact) {
+    toolkit.facts[field.fact] = value;
+    delete toolkit.origins[field.fact];
+  } else {
+    (toolkit.tools[tool.id] ??= {})[field.id] = value;
+  }
+  // A shared detail can feed the same field in several tools, so an old address can't linger in one.
+  for (const saved of field.fact ? Object.values(toolkit.tools) : [toolkit.tools[tool.id]]) {
+    for (const id of field.resets ?? []) delete saved?.[id];
+  }
 }
 
 export function toolValues(tool, toolkit) {

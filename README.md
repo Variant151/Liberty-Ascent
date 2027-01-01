@@ -45,6 +45,7 @@ The header, phone menu and footer come from `scripts/sync-chrome.mjs`. Edit that
 - `toolkit/tools.mjs` is the catalog. To add a letter or worksheet, add one entry there. The rules for new entries are at the top of the file.
 - `toolkit/bill-check.mjs` compares a medical bill with its own math, the insurer's explanation of benefits and a good faith estimate. The bill letter starts from its results.
 - `toolkit/bill-dispute.mjs` holds the letter, address, steps and official links for each kind of bill dispute. The site never sends a dispute itself.
+- `toolkit/places.mjs` is the directory of town offices, state offices and hospitals, with the addresses and phone numbers in `toolkit/places-data.mjs`. Choosing a town and department, or a hospital, fills in the recipient. The official lists it came from are named at the top of the data file. Recheck it against them at least once a year, leave out anything the lists don't confirm, and never add staff names, emails or a volunteer's address.
 - Nothing in `toolkit/` sends details anywhere, and there are no analytics on the page.
 
 ## Level 1 benefits discovery

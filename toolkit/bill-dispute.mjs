@@ -1,8 +1,9 @@
 /**
  * Where each kind of medical bill dispute goes. A route holds the letter, the address when
- * there is one official address, and the steps and links for sending it. The person sends
- * it: nothing here contacts anyone. Time limits are quoted from the linked source, never
- * worked out for the person. Checked on 2027-01-01.
+ * there is one official address, and the steps and links for sending it. A `billing` route
+ * goes to the hospital or provider's own billing office. The person sends it: nothing here
+ * contacts anyone. Time limits are quoted from the linked source, never worked out for the
+ * person. Checked on 2027-01-01.
  */
 import { blank, lines, list, money, p, sentence } from './blocks.mjs';
 import { checkBill } from './bill-check.mjs';
@@ -51,12 +52,13 @@ const amount = v => (money(v.billOwed) ? ` for ${money(v.billOwed)}` : '');
 const care = v => (v.service ? ` for this care: ${sentence(v.service)}` : '.');
 const why = v => (v.why ? p(sentence(v.why)) : null);
 const copy = p('I am keeping a copy of this letter.');
-const billingOffice = v => [provider(v), 'Billing Office', ...lines(v.recipientAddress)];
+const billingOffice = v => [provider(v), 'Billing Office', ...lines(v.billAddress)];
 const HOLD = 'Pause billing and collection on this account while you review it.';
 const KEEP = 'Write down the day you sent it. Mail with a tracking number gives you proof.';
 
 const ROUTES = {
   error: {
+    billing: true,
     uses: ['account', 'amount', 'issues'],
     letter: v => ({
       to: billingOffice(v), subject: `Dispute of my bill, account ${account(v)}`,
@@ -168,6 +170,7 @@ const ROUTES = {
     sources: [LINKS.external, LINKS.externalForm, LINKS.ohaAppeal],
   },
   surprise: {
+    billing: true,
     uses: ['account', 'amount', 'service', 'why'],
     letter: v => ({
       to: billingOffice(v), subject: `Dispute of an out-of-network bill, account ${account(v)}`,
@@ -196,6 +199,7 @@ const ROUTES = {
     sources: [LINKS.surprise, LINKS.cmsComplaint, LINKS.cidComplaint],
   },
   estimate: {
+    billing: true,
     uses: ['account', 'amount', 'estimate', 'service', 'why'],
     letter: v => ({
       to: billingOffice(v), subject: `Bill above my good faith estimate, account ${account(v)}`,
@@ -218,6 +222,7 @@ const ROUTES = {
     sources: [LINKS.cmsDispute, LINKS.cmsForm],
   },
   husky: {
+    billing: true,
     uses: ['account', 'amount', 'member', 'service'],
     letter: v => ({
       to: billingOffice(v), subject: `HUSKY Health member billed, account ${account(v)}`,
