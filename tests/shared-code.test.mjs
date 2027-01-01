@@ -6,8 +6,11 @@ import { CT_TOWNS, townToRegion } from '../benefits/ct-towns.mjs';
 import { loadCalculatorHandoff, saveCalculatorHandoff } from '../benefits/profile-bridge.mjs';
 import { readJson } from '../functions/_shared/http.js';
 import { PAGES } from '../scripts/sync-chrome.mjs';
-import { DOCUMENT_CHOICES, EVENTS, INTERESTS, PROGRAM_KEYS, PROGRAM_STATUSES, REGIONS, USE_CASES } from '../shared/codes.mjs';
+import { DOCUMENT_CHOICES, EVENTS, INTERESTS, PROGRAM_KEYS, PROGRAM_STATUSES, REGIONS, TOOL_OPENS, USE_CASES } from '../shared/codes.mjs';
 import { CALCULATOR_KEY, PAGES as TOOL_PAGES, clearTab, readTab, writeTab } from '../shared/handoff.mjs';
+import { NEXT_STEPS } from '../shared/next-steps.mjs';
+import { countToolLink, countToolOpen, takeCounted } from '../shared/tool-opens.mjs';
+import { findTool } from '../toolkit/tools.mjs';
 import { usd } from '../shared/money.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -59,6 +62,23 @@ test('the build publishes every file the pages load', async () => {
   }
   assert.ok(seen.has('shared/handoff.mjs') && seen.has('shared/codes.mjs'));
   for (const page of Object.values(TOOL_PAGES)) assert.ok(Object.hasOwn(PAGES, page), page);
+});
+
+test('tool opens send only a known tool, and a counted link is not counted twice', async (t) => {
+  for (const id of TOOL_OPENS) assert.ok(findTool(id), id);
+  for (const { tool } of NEXT_STEPS) assert.ok(TOOL_OPENS.includes(tool), tool);
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => { sent.push([url, options.body]); return new Response(null, { status: 201 }); });
+  const values = new Map();
+  globalThis.sessionStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  try {
+    assert.equal(await countToolOpen('monthly-budget'), false);
+    assert.equal(await countToolLink('hours-log', 'questionnaire'), true);
+    assert.deepEqual(sent, [['/api/tool-opens', '{"tool":"hours-log","source":"questionnaire"}']]);
+    assert.deepEqual([takeCounted(), takeCounted()], ['hours-log', undefined]);
+  } finally {
+    delete globalThis.sessionStorage;
+  }
 });
 
 test('a handoff is read once, and blocked storage never stops a tool', () => {

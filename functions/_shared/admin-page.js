@@ -1,5 +1,5 @@
 /** Builds the /admin page. It is plain HTML with no scripts. */
-import { REPORT_EVENTS, SCREENER_MODES } from '../../shared/codes.mjs';
+import { REPORT_EVENTS, SCREENER_MODES, TOOL_OPENED, TOOL_OPENS } from '../../shared/codes.mjs';
 import { REPORTS } from './admin-analytics.js';
 import { SMALLEST_GROUP } from './summary-groups.js';
 import { RANGES } from './admin-reports.js';
@@ -65,6 +65,12 @@ function lengths({ daily }) {
   return `<table class="admin-table"><thead><tr><th scope="col">Length</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Went on to calculator</th></tr></thead><tbody>${
     rows.map((row) => `<tr><th scope="row">${nameOf(row.mode)}</th><td>${number(row.started)}</td><td>${number(row.finished)}<small>${percent(row.finished, row.started)}</small></td><td>${number(row.handoffs)}</td></tr>`).join('')
   }</tbody></table>`;
+}
+
+function toolOpens({ daily }) {
+  if (daily.error) return UNAVAILABLE;
+  const rows = TOOL_OPENS.map((name) => ({ name, total: sum(daily.rows, (row) => row.event_type === TOOL_OPENED && row.dimension_key === name) }));
+  return bars({ rows }, 'After-screener tools opened');
 }
 
 function check(state, label, text) {
@@ -143,9 +149,10 @@ export function renderAdmin({ options, report, status, style }) {
         <a class="button button-outline" href="/admin/export?site=${site}&amp;days=${days}">Download CSV</a>
       </div>
       ${tiles(report)}
-      ${card('Activity by day', trend(report, options), 'Every recorded action on the screener and calculator.')}
+      ${card('Activity by day', trend(report, options), 'Every recorded action on the screener, calculator and after-screener tools.')}
       <div class="admin-grid">
         ${card('Screener by length', lengths(report))}
+        ${card('After-screener tools opened', toolOpens(report), 'From the results, home, library and letters pages.')}
         ${card('Programs people may qualify for', bars(report.programs, 'Results showing each program'), 'How many shared results showed each one.')}
         ${card('Regions', bars(report.regions, 'Shared results by region', (row) => (row.total < SMALLEST_GROUP ? '' : `${percent(row.cliffs, row.total)} cliff`)), 'Shared results by Care 4 Kids region.')}
         ${card('Reasons for visiting', bars(report.interest, 'Reasons visitors chose'), monthly)}

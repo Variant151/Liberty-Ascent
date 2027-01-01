@@ -6,7 +6,7 @@
  * cell is { value, as }, NONE when there is nothing to divide, or null when the group is too
  * small to show.
  */
-import { REGIONS, REPORT_EVENTS, SCREENER_MODES } from '../../shared/codes.mjs';
+import { REGIONS, REPORT_EVENTS, SCREENER_MODES, TOOL_OPENED, TOOL_OPENS } from '../../shared/codes.mjs';
 import { nameOf } from './admin-ui.js';
 import { databasesFor } from './site-databases.js';
 import { GROUPS, LIKELY, SMALLEST_GROUP } from './summary-groups.js';
@@ -100,6 +100,12 @@ export async function readAnalytics({ databases, report, tool, region, since, be
       databases.calculator,
       `SELECT period AS name, results AS total, cliffs, avg_income AS income, avg_benefits AS benefits
        FROM permanent_totals WHERE breakdown = 'all' ORDER BY period`,
+    )],
+    opens: ['topics', () => query(
+      databases.calculator,
+      `SELECT dimension_key AS name, SUM(event_count) AS total, SUM(CASE WHEN source = 'questionnaire' THEN event_count ELSE 0 END) AS results
+       FROM shared_daily_counts WHERE day_utc >= ? AND event_type = '${TOOL_OPENED}' GROUP BY name`,
+      since,
     )],
     reasons: ['topics', () => monthly('SELECT category AS name, SUM(selections) AS total FROM interest_counts WHERE month_utc >= ? GROUP BY name ORDER BY total DESC, name')],
     actions: ['topics', () => monthly('SELECT event_type AS name, SUM(selections) AS total FROM use_case_counts WHERE month_utc >= ? GROUP BY name ORDER BY total DESC, name')],
@@ -326,7 +332,13 @@ export function buildTables(data, options) {
   }
   if (wanted('programs') || wanted('regions')) tables.push(...programTables(data));
   if (wanted('topics')) {
+    const opens = TOOL_OPENS.map((name) => data.opens?.find((row) => row.name === name) ?? { name, total: 0, results: 0 });
     tables.push(
+      data.opens ? {
+        report: 'topics', title: 'After-screener tools opened', note: 'Counted by day, unlike the other tables here.', bar: true,
+        head: ['Tool', 'Opened', 'Share', 'From screener results'],
+        rows: opens.map((row) => [nameOf(row.name), count(row.total), share(row.total, add(opens)), count(row.results)]),
+      } : { report: 'topics', title: 'After-screener tools opened', error: true },
       listed(data.reasons, 'Reasons for visiting', 'Reason'), listed(data.topics, 'Topics', 'Topic'), listed(data.issues, 'Problems people came with', 'Problem'),
       listed(data.actions, 'What people did', 'Action'), listed(data.uploads, 'Document photos and files', 'File'),
     );

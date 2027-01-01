@@ -3,7 +3,7 @@ import schema from '../specs/questionnaire-data.mjs';
 import { activeState, catalog, getAnswer, initialState, recordEntries, removePerson, reviewEntries, setAnswer, statewide, steps } from './state.mjs';
 import { known, skipped, valid } from './validation.mjs';
 import { buildAnalyticsPayload, saveCalculatorHandoff } from './profile-bridge.mjs';
-import { mountAnalyticsConsent, recordAnalyticsEvent, recordAnalyticsSubmission, resetAnalyticsRun } from './analytics-client.mjs';
+import { hasConsent, mountAnalyticsConsent, recordAnalyticsEvent, recordAnalyticsSubmission, resetAnalyticsRun } from './analytics-client.mjs';
 import { noticeHelp } from './reporting.mjs';
 import { clearOnLeave } from './privacy.mjs';
 import { downloadScreenerPdf } from './pdf-export.mjs';
@@ -17,6 +17,7 @@ import { townPicker } from './town-picker.mjs';
 import * as progressStore from './progress.mjs';
 import { clearPrefill, savePrefill } from './prefill.mjs';
 import { nextSteps } from '../shared/next-steps.mjs';
+import { countToolLink } from '../shared/tool-opens.mjs';
 import { factsFromScreener } from '../toolkit/facts.mjs';
 import { financesPanel, link, nextStepsPanel, noticePanel, programIcons, resultCard, resultGroup } from './results-view.mjs';
 import { openTool } from '../shared/handoff.mjs';
@@ -749,7 +750,10 @@ function renderResults() {
     savePrefill(state, programs);
     openTool('toolkit', 'questionnaire', hash);
   };
-  wizard.append(nextStepsPanel(nextSteps(factsFromScreener(snapshot, programs)), tool => openToolkit(`#tool=${tool}`)));
+  wizard.append(nextStepsPanel(nextSteps(factsFromScreener(snapshot, programs)), tool => {
+    if (hasConsent()) void countToolLink(tool, 'questionnaire');
+    openToolkit(`#tool=${tool}`);
+  }));
 
   const tools = element('section', null, 'next-tools');
   tools.append(element('h3', 'Use your answers'));

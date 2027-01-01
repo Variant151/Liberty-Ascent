@@ -14,6 +14,8 @@ export const CALCULATOR_KEY = 'liberty_ascent_calculator_handoff_v1';
 export const PREFILL_KEY = 'liberty_ascent_prefill_v1';
 /** The toolkit's own working copy for this tab. */
 export const TOOLKIT_KEY = 'liberty_ascent_toolkit_v1';
+/** The tool whose opening the last page already counted, so the toolkit doesn't count it twice. */
+export const COUNTED_KEY = 'liberty_ascent_counted_tool_v1';
 
 const isObject = value => value != null && typeof value === 'object' && !Array.isArray(value);
 
