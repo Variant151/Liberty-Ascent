@@ -1,6 +1,7 @@
 /** Page controller for toolkit.html. All state stays in this tab (see facts.mjs). */
 import { EXPENSES, clearToolkit, emptyToolkit, loadToolkit, saveToolkit } from './facts.mjs';
 import { EXISTING_FORMS, TOOLS, TOPICS, buildDocument, fieldValue, findTool, toolValues } from './tools.mjs';
+import { leadRank } from '../shared/next-steps.mjs';
 import { byText, shortList } from '../shared/list-view.mjs';
 import { renderPreview, toPdf, toText } from './render.mjs';
 
@@ -66,8 +67,8 @@ function card(item, reason) {
 
 const toolSort = $('#sort-tools');
 const SORTS = {
-  // Array sort is stable, so the catalog order holds within each group.
-  suggested: (a, b) => a.rank - b.rank,
+  // Within each group, what comes after the screener leads. Then the catalog order holds.
+  suggested: (a, b) => a.rank - b.rank || leadRank(a.item.id) - leadRank(b.item.id),
   name: byText(({ item }) => item.title),
   kind: byText(({ item }) => item.kind),
 };
@@ -181,9 +182,11 @@ function rowsControl(field, group) {
     }));
   };
   const add = button(field.add, 'button button-outline', () => {
-    setValue(field, [...rows(), Object.fromEntries(field.columns.map(column => [column.id, column.initial ?? '']))]);
+    const blank = Object.fromEntries(field.columns.map(column => [column.id, column.initial ?? '']));
+    setValue(field, [...rows(), field.nextRow?.(rows()) ?? blank]);
     draw();
-    list.lastElementChild.querySelector('input').focus();
+    const inputs = [...list.lastElementChild.querySelectorAll('input')];
+    (inputs.find(input => !input.value) ?? inputs[0]).focus();
   });
   draw();
   group.append(list, add);

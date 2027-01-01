@@ -50,6 +50,7 @@ async function roommatePath(browser) {
   await press('Continue');
   await heading('Your results').waitFor();
   await heading('SNAP').waitFor();
+  assert.ok(await wizard.getByRole('button', { name: /^Log my work hours/ }).isVisible());
   assert.ok(await wizard.getByText('SNAP leaves out 1 adult who buys food separately.').isVisible());
 
   // The calculator keeps the split until the household changes.
@@ -120,12 +121,22 @@ async function quickPath(browser) {
 
   // The letters page opens with the answers filled in, and nothing outlives the tab.
   await page.emulateMedia({ media: 'screen' });
-  await press('Fill in my letters and worksheets');
-  await page.waitForURL(/toolkit\.html/);
+  assert.equal(await wizard.getByRole('button', { name: /^Log my work hours/ }).count(), 0);
+  await wizard.getByRole('button', { name: /^Send papers to DSS/ }).click();
+  await page.waitForURL(/toolkit\.html.*#tool=dss-cover-sheet/);
   await page.waitForFunction(() => sessionStorage.getItem('liberty_ascent_toolkit_v1'));
   const { facts } = JSON.parse(await page.evaluate(() => sessionStorage.getItem('liberty_ascent_toolkit_v1')));
   assert.equal(facts.town, 'Hartford');
   assert.equal(await page.evaluate(() => localStorage.length), 0);
+
+  // Each new week in the hours log keeps the employer, so only the hours are left to type.
+  await page.goto(`${origin}/toolkit.html#tool=hours-log`);
+  const hoursRow = name => page.getByRole('textbox', { name, exact: true });
+  await hoursRow('Employer or organization').fill('Library');
+  await page.getByRole('button', { name: 'Add hours' }).click();
+  assert.equal(await hoursRow('Employer or organization').nth(1).inputValue(), 'Library');
+  assert.equal(await hoursRow('Day or week').nth(1).inputValue(), 'Week 2');
+  assert.ok(await hoursRow('Hours').nth(1).evaluate(input => input === document.activeElement));
   assert.deepEqual(t.errors, []);
 }
 

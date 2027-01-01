@@ -91,6 +91,25 @@ export function resultGroup(title, description, rows, options) {
   return [section];
 }
 
+/** What to do after applying. `open` takes a tool id and carries the answers over. */
+export function nextStepsPanel(steps, open) {
+  const section = element('section', null, 'next-tools');
+  const list = element('ul', null, 'next-step-list');
+  for (const { tool, icon: name, title, text } of steps) {
+    const control = element('button', null, 'next-step');
+    control.type = 'button';
+    const copy = element('span');
+    copy.append(element('strong', title), element('small', text));
+    control.append(icon(name), copy, icon('arrow'));
+    control.addEventListener('click', () => open(tool));
+    const item = element('li');
+    item.append(control);
+    list.append(item);
+  }
+  section.append(element('h3', 'After you apply'), element('p', 'Keep the benefits you get. Each one fills in from your answers.'), list);
+  return section;
+}
+
 export function noticePanel(snapshot, outside) {
   const dssNotice = !outside && (!known(snapshot.answers.G002) || snapshot.answers.G002 === 'dss');
   const help = element('div', null, 'notice-assistance');
