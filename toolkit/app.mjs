@@ -288,6 +288,7 @@ function refresh() {
   }
   renderPreview(preview, buildDocument(current, toolkit));
   renderSources(values);
+  renderSend(values);
   const next = current.next?.(toolkit.facts);
   $('#tool-next').hidden = !next;
   if (next) {
@@ -295,6 +296,31 @@ function refresh() {
     $('#tool-next').textContent = next.label;
   }
   status.textContent = '';
+}
+
+/** How to send a letter. The person sends it from their own email, mail or an official site. */
+function renderSend(values) {
+  const send = current.send?.(values);
+  $('#tool-send').hidden = !send;
+  if (!send) return;
+  $('#tool-send-steps').replaceChildren(...send.steps.map(step => element('li', step)));
+  $('#tool-send-links').replaceChildren(...send.links.map(([label, url]) => {
+    const link = element('a', label, 'button button-outline');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    return link;
+  }));
+  const field = current.fields.find(({ id }) => id === 'recipientEmail');
+  const email = String(values.recipientEmail ?? '').trim();
+  const ready = (!field?.when || field.when(values)) && /^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(email);
+  $('#tool-email').hidden = !ready;
+  $('#tool-email-note').hidden = !ready;
+  if (ready) {
+    // The subject stays general because it can show on a locked phone.
+    const body = toText(buildDocument(current, toolkit)).replace(/\n/g, '\r\n');
+    $('#tool-email').href = `mailto:${encodeURIComponent(email).replace('%40', '@')}?subject=${encodeURIComponent('Letter about my account')}&body=${encodeURIComponent(body)}`;
+  } else $('#tool-email').removeAttribute('href');
 }
 
 function openTool(tool) {

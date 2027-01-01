@@ -89,6 +89,10 @@ fieldset > :is(.tool-hint, .tool-origin) { margin-block: 0 7px; }
 .tool-preview .doc-checks { padding: 0; list-style: none; }
 .doc-checks li { position: relative; padding-left: 26px; }
 .doc-checks li::before { content: ""; position: absolute; top: 4px; left: 0; width: 13px; height: 13px; border: 1.5px solid currentcolor; border-radius: 2px; }
+.tool-send { margin-top: 20px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--sage); }
+.tool-send h2 { font: 700 1.0625rem/1.4 var(--body-font); letter-spacing: 0; }
+.tool-send ol { margin: 8px 0 14px; padding-left: 22px; font-size: .9375rem; }
+.tool-send li + li { margin-top: 6px; }
 .tool-notes { margin-top: 20px; color: var(--ink-soft); font-size: .9rem; }
 .tool-notes h2 { margin-top: 16px; font: 700 .9375rem/1.4 var(--body-font); letter-spacing: 0; }
 .tool-notes ul { margin: 6px 0 0; padding-left: 20px; }

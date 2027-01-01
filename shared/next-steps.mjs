@@ -7,7 +7,7 @@ export const NEXT_STEPS = [
   { tool: 'hours-log', icon: 'work', title: 'Log my work hours', text: 'Add up a month of work, school, or volunteering for the SNAP and HUSKY D rules.' },
   { tool: 'dss-cover-sheet', icon: 'notice', title: 'Send papers to DSS', text: 'Make a cover sheet with your client ID and a list of what\u2019s inside.' },
   { tool: 'change-report', icon: 'people', title: 'Report a change', text: 'Tell DSS about a new job, lost income, a move, or a change at home.' },
-  { tool: 'bill-check', icon: 'tax', title: 'Check a medical bill', text: 'Look for mistakes, then write to the billing office.' },
+  { tool: 'bill-check', icon: 'tax', title: 'Check a medical bill', text: 'Look for mistakes, then dispute them with the right letter.' },
 ];
 
 /** Where a tool sits in a suggested list. Everything else comes after the steps above. */
