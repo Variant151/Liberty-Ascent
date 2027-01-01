@@ -36,6 +36,7 @@ const isDuplicate = (a, b) => {
 
 /**
  * `findings` are worth asking about: `text` speaks to the person and `ask` goes in a letter.
+ * `overEstimate` marks a gap big enough for the CMS dispute process.
  * `passed` lists checks that matched, and `todo` lists what is missing for the rest.
  */
 export function checkBill(bill = {}) {
@@ -133,6 +134,7 @@ export function checkBill(bill = {}) {
     if (estimate == null || asked == null) todo.push('Add the amount due and your good faith estimate to compare them. If you never got an estimate, ask the provider why.');
     else if (asked - estimate >= ESTIMATE_GAP * 100) {
       findings.push({
+        overEstimate: true,
         text: `The bill is ${show(asked - estimate)} over your good faith estimate. CMS has a dispute process for bills at least $${ESTIMATE_GAP} over. See the notes for its time limit.`,
         ask: `This bill is ${show(asked - estimate)} more than the good faith estimate of ${show(estimate)} I was given. Please lower it to the estimate or explain the difference.`,
       });

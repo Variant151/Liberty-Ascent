@@ -8,6 +8,7 @@ import {
   loadToolkit, mergeFacts, monthly, saveToolkit, toAmount,
 } from '../toolkit/facts.mjs';
 import { EXISTING_FORMS, TOOLS, TOPICS, buildDocument, findTool } from '../toolkit/tools.mjs';
+import { PROBLEMS, disputeRoute } from '../toolkit/bill-dispute.mjs';
 import { checkBill } from '../toolkit/bill-check.mjs';
 import { toPdf, toText, wrap } from '../toolkit/render.mjs';
 import { FORM_FIELDS } from '../toolkit/prefill-forms.mjs';
@@ -221,6 +222,31 @@ test('bill results carry into the letters and survive a reload', () => {
   assert.match(toText(buildDocument(findTool('bill-dispute'), toolkit)), /Example Hospital[^]*my share is \$50\.00/);
   assert.match(toText(buildDocument(findTool('hospital-aid'), toolkit)), /Example Hospital[^]*for \$80\.20/);
   for (const tool of TOOLS) if (tool.next) assert.ok(findTool(tool.next({}).tool), tool.id);
+});
+
+test('each kind of bill dispute goes to the right place', () => {
+  const write = (tools, facts = {}) => toText(buildDocument(findTool('bill-dispute'), { ...emptyToolkit(), facts, tools: { 'bill-dispute': tools } }));
+  for (const problem of Object.keys(PROBLEMS)) {
+    for (const billCoverage of ['', 'insured', 'medicare', 'husky', 'none']) {
+      const route = disputeRoute({ problem, billCoverage });
+      const text = write({ problem }, billCoverage ? { billCoverage } : {});
+      assert.doesNotMatch(text + route.send.steps.join(), /undefined|null|\[object|false|\u2014|\.\./, problem);
+      assert.ok(route.send.steps.length && route.sources.length);
+      for (const [label, url] of [...route.send.links, ...route.sources]) assert.ok(label && url.startsWith('https://'));
+    }
+  }
+  assert.match(write({ problem: 'denied', recipient: 'Example Plan' }), /Example Plan\nAppeals Department/);
+  assert.match(write({ problem: 'denied' }, { billCoverage: 'medicare' }), /redetermination/);
+  assert.match(write({ problem: 'denied' }, { billCoverage: 'husky' }), /55 Farmington Avenue[^]*asking for a hearing/);
+  assert.match(write({ problem: 'final' }), /External Review/);
+  assert.match(write({ problem: 'collector' }, { billOwed: '90' }), /I dispute the debt for \$90\.00/);
+});
+
+test('the dispute starts from what the bill checker found', () => {
+  const letter = facts => toText(buildDocument(findTool('bill-dispute'), { ...emptyToolkit(), facts }));
+  assert.match(letter({ billCoverage: 'none', billOwed: '900', billEstimate: '500' }), /good faith estimate you gave me was \$500\.00/);
+  assert.match(letter({ billCoverage: 'husky', billOwed: '900' }), /I have HUSKY Health/);
+  assert.match(letter({ ...cleanBill, billShare: '50' }), /I am disputing my bill for \$80\.20/);
 });
 
 test('PDF keeps accented names and long words inside the page', async () => {

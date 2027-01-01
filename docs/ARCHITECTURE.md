@@ -26,6 +26,7 @@ Read this before changing code. The site is one product with several tools, so a
 | Screener flow | `benefits/wizard.mjs`, with result cards in `benefits/results-view.mjs` | `benefits.html` |
 | Letters and worksheets | `toolkit/tools.mjs`, filled from `toolkit/facts.mjs` | `toolkit.html` |
 | Medical bill checks | `toolkit/bill-check.mjs` | Bill checker and its letter |
+| Medical bill dispute routes | `toolkit/bill-dispute.mjs` | Dispute letter, and how to send it |
 | Menu and footer | `scripts/sync-chrome.mjs`, then `npm run sync:chrome` | Every page |
 | Request checks and replies | `functions/_shared/http.js` | Every API endpoint |
 | Income, household and other result groups | `functions/_shared/summary-groups.js` | `/admin/analytics`, permanent totals |
@@ -41,7 +42,7 @@ Read this before changing code. The site is one product with several tools, so a
 
 Form answers stay in the browser. The site stopped saving eviction answers on 2026-12-26, so do not add server storage for them without the owner's decision.
 
-- **A letter or worksheet:** add one entry to `toolkit/tools.mjs`. If it needs a new detail, add it to `toolkit/facts.mjs` so the screener can fill it.
+- **A letter or worksheet:** add one entry to `toolkit/tools.mjs`. If it needs a new detail, add it to `toolkit/facts.mjs` so the screener can fill it. If it goes to an outside office, add `send` with the steps and official links. The person sends it, never this site.
 - **A library resource:** add it to `resources-data.js`. A new audience tag also goes in a group there, or in the general list.
 - **Something to count:** add the code to `shared/codes.mjs`, send it from the page only after the visitor opts in, then add it to a report. Never send free text, names or towns. Update `privacy.html` and its date in the same change.
 - **An endpoint:** use `readJson()` and `siteDatabases()`. If it only adds one to a monthly total, use `countChoice()`.

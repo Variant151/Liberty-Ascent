@@ -6,6 +6,8 @@
  *   build   turns the current values into document blocks (see render.mjs).
  *           A `rows` field can set `nextRow` to fill in the row the Add button makes.
  *   suggest returns a short reason to show the tool first, or nothing.
+ *   send    says how to send it: steps, links to official forms, and whether the
+ *           person can open the letter in their own email. Nothing is sent from here.
  *   next    links to the tool that usually comes after this one.
  *   urgent  puts a suggested tool ahead of the other suggestions.
  *
@@ -14,8 +16,10 @@
  * disability details go in a letter only when the person adds them there.
  * Sources below were checked on 2026-12-24, and those for the application tracker,
  * hours log and security deposit letter on 2026-12-25, and for medical bills on
- * 2026-12-26. The work rules were checked again on 2027-01-01.
+ * 2026-12-26. Dispute routes and the work rules were checked again on 2027-01-01.
  */
+import { INSURERS, PROBLEMS, disputeRoute, startingProblem } from './bill-dispute.mjs';
+import { blank, checks, dollars, h, letter, lines, list, money, p, sentence, table } from './blocks.mjs';
 import { COVERAGE, RECEIVED, checkBill, hasInsurerShare, showDate } from './bill-check.mjs';
 import { mayNeedHours } from '../shared/next-steps.mjs';
 import { EXPENSES, FREQUENCIES, PROGRAMS, monthly, toAmount } from './facts.mjs';
@@ -57,18 +61,6 @@ const SOURCES = {
   legal: ['Connecticut Legal Services: Get help', 'https://ctlegal.org/get-help/'],
 };
 
-const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-export const money = value => {
-  const amount = toAmount(value);
-  return amount == null ? '' : dollars.format(amount);
-};
-const lines = value => String(value ?? '').split('\n').map(line => line.trim()).filter(Boolean);
-const blank = (value, hint) => String(value ?? '').trim() || `[${hint}]`;
-const sentence = value => {
-  const clean = String(value ?? '').trim();
-  return !clean || /[.!?]$/.test(clean) ? clean : `${clean}.`;
-};
-
 // Shared contact fields. Typed once, reused in every letter.
 const NAME = { id: 'name', fact: 'name', label: 'Your full name', autocomplete: 'name' };
 const ADDRESS = { id: 'address', fact: 'address', label: 'Your mailing address', type: 'textarea', rows: 2, autocomplete: 'street-address', wide: true };
@@ -95,26 +87,6 @@ const INCOMES = {
   ],
 };
 const COSTS = { id: 'expenses', fact: 'expenses', label: 'Monthly costs', type: 'costs', wide: true, hint: 'Enter monthly amounts. Leave out anything that doesn\u2019t apply.' };
-
-function letter(v, { to, subject, body, enclosures }) {
-  return {
-    kind: 'letter',
-    blocks: [
-      { type: 'lines', lines: [blank(v.name, 'Your full name'), ...(lines(v.address).length ? lines(v.address) : ['[Your mailing address]']), v.phone, v.email].filter(Boolean) },
-      { type: 'text', text: blank(v.date, 'Date') },
-      { type: 'lines', lines: to.filter(Boolean) },
-      { type: 'text', text: `Subject: ${subject}`, strong: true },
-      ...body.filter(Boolean),
-      { type: 'lines', lines: ['Sincerely,', '', '', '______________________________', blank(v.name, 'Your full name')] },
-      ...(enclosures ? [{ type: 'text', text: `Enclosed: ${enclosures}` }] : []),
-    ],
-  };
-}
-const p = text => ({ type: 'text', text });
-const h = text => ({ type: 'heading', text });
-const list = items => ({ type: 'list', items });
-const checks = items => ({ type: 'checks', items });
-const table = (head, rows, foot) => ({ type: 'table', head, rows, foot });
 
 export function incomeSummary(rows = []) {
   const filled = rows.filter(row => row.who || row.source || row.amount);
@@ -777,7 +749,7 @@ export const TOOLS = [
     id: 'bill-check', topic: 'health', kind: 'Checker', title: 'Medical bill checker',
     summary: 'Compare a bill with your insurer\u2019s paperwork and find repeats, math that\u2019s off, and charges to question.',
     suggest: facts => (facts.hospitalBill ? 'You mentioned an unpaid hospital bill' : ''),
-    next: facts => ({ tool: 'bill-dispute', label: checkBill(facts).findings.length ? 'Write a letter about this' : 'Write to the billing office' }),
+    next: facts => ({ tool: 'bill-dispute', label: checkBill(facts).findings.length ? 'Dispute this bill' : 'Dispute a bill' }),
     fields: [
       BILL_PROVIDER, BILL_ACCOUNT,
       { id: 'billCoverage', fact: 'billCoverage', label: 'How were you covered?', type: 'select', options: COVERAGE, wide: true },
@@ -851,45 +823,41 @@ export const TOOLS = [
     sources: [SOURCES.billErrors, SOURCES.billDispute, SOURCES.ohaBills, SOURCES.surpriseBills, SOURCES.huskyContact],
   },
   {
-    id: 'bill-dispute', topic: 'health', kind: 'Letter', title: 'Question a medical bill',
-    summary: 'Ask the billing office to fix or explain each charge. Starts with what the bill checker found.',
-    suggest: facts => (checkBill(facts).findings.length ? 'Your bill check found something to ask about' : ''),
+    id: 'bill-dispute', topic: 'health', kind: 'Letter', title: 'Dispute a medical bill',
+    summary: 'Pick what happened. Get the right letter, who it goes to, and how to send it.',
+    suggest: facts => (checkBill(facts).findings.length ? 'Your bill check found something to ask about' : facts.hospitalBill ? 'You mentioned an unpaid hospital bill' : ''),
+    next: () => ({ tool: 'hospital-aid', label: 'Can\u2019t afford it? Ask for help paying' }),
     fields: [
-      NAME, ADDRESS, PHONE, DATE, BILL_PROVIDER, BILL_ACCOUNT, BILL_OWED,
-      { id: 'billed', label: 'Date on the bill', optional: true },
+      { id: 'problem', label: 'What happened?', type: 'select', options: PROBLEMS, initial: 'error', wide: true, from: startingProblem },
+      { id: 'billCoverage', fact: 'billCoverage', label: 'Who turned it down?', type: 'select', options: INSURERS, wide: true, when: v => v.problem === 'denied' },
+      NAME, ADDRESS, PHONE, DATE,
+      { id: 'recipient', label: 'Name of the insurer or collector', when: v => disputeRoute(v).uses.includes('recipient') },
+      { id: 'recipientAddress', label: 'Where the letter goes', type: 'textarea', rows: 2, optional: true, wide: true, hint: 'Copy the mailing address from the bill or notice.', when: v => !disputeRoute(v).address },
+      { id: 'recipientEmail', label: 'Their email, if they gave you one', type: 'email', optional: true, wide: true, when: v => !disputeRoute(v).address },
+      { ...BILL_PROVIDER, label: 'Hospital or provider' },
+      { ...BILL_ACCOUNT, when: v => disputeRoute(v).uses.includes('account') },
+      { ...BILL_OWED, label: 'Amount they\u2019re asking for', when: v => disputeRoute(v).uses.includes('amount') },
+      { id: 'billEstimate', fact: 'billEstimate', label: 'Good faith estimate', type: 'money', when: v => disputeRoute(v).uses.includes('estimate') },
+      { id: 'memberId', label: 'Member ID on your card', when: v => disputeRoute(v).uses.includes('member') },
+      { id: 'claim', label: 'Claim or reference number', optional: true, when: v => disputeRoute(v).uses.includes('claim') },
+      { id: 'billed', label: 'Date on the bill or notice', optional: true },
+      { id: 'service', label: 'Care you got', optional: true, placeholder: 'For example, emergency visit on November 3', when: v => disputeRoute(v).uses.includes('service') },
       {
-        id: 'issues', label: 'What looks wrong?', type: 'textarea', rows: 7, wide: true, hint: 'One question per line.',
+        id: 'issues', label: 'What looks wrong?', type: 'textarea', rows: 7, wide: true, hint: 'One question per line.', when: v => disputeRoute(v).uses.includes('issues'),
         from: facts => checkBill(facts).findings.map(({ ask }) => ask).join('\n'),
       },
+      { id: 'why', label: 'Why do you disagree?', type: 'textarea', rows: 4, optional: true, wide: true, hint: 'Share only what you want them to read.', when: v => disputeRoute(v).uses.includes('why') },
       { id: 'proof', label: 'Copies you are enclosing', optional: true, wide: true, placeholder: 'For example, the bill and my explanation of benefits' },
     ],
-    build(v) {
-      const issues = lines(v.issues);
-      return letter(v, {
-        to: [blank(v.billProvider, 'Hospital or provider'), 'Billing Office'],
-        subject: `Questions about my bill, account ${blank(v.billAccount, 'account number')}`,
-        body: [
-          p('To the Billing Office:'),
-          p(`I am writing about my bill${v.billed ? ` dated ${v.billed}` : ''}${money(v.billOwed) ? ` for ${money(v.billOwed)}` : ''}. Please review:`),
-          list(issues.length ? issues : ['[Describe each charge or amount you are questioning]']),
-          p('Please:'),
-          list([
-            'Send me an itemized bill with the date, billing code, and charge for each service.',
-            'Correct any errors and send me a new bill, or explain in writing why each charge is right.',
-            'Pause billing and collection on this account while you review it.',
-          ]),
-          p('I am keeping a copy of this letter.'),
-        ],
-        enclosures: v.proof,
-      });
-    },
+    build: v => letter(v, { ...disputeRoute(v).letter(v), enclosures: v.proof }),
+    send: v => disputeRoute(v).send,
     tips: [
-      'Send copies and keep the originals. Write down the day you sent it.',
-      'If a charge doesn\u2019t match your explanation of benefits, call your insurer too. It may be able to fix it with the provider.',
+      'Send copies and keep the originals.',
       'Don\u2019t ignore the bill while you wait. Call if you haven\u2019t heard back.',
-      'Stuck? The Office of the Healthcare Advocate helps for free: 1-866-466-4446.',
+      'If you get court papers about a bill, contact Statewide Legal Services right away: 1-800-453-3320.',
+      'Stuck? The Office of the Healthcare Advocate helps for free, including with appeals: 1-866-466-4446.',
     ],
-    sources: [SOURCES.billErrors, SOURCES.ohaBills],
+    sources: v => [...disputeRoute(v).sources, SOURCES.ohaBills],
   },
   {
     id: 'hospital-aid', topic: 'health', kind: 'Letter', title: 'Ask a hospital for financial assistance',
