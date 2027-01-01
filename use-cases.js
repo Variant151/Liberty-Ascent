@@ -5,6 +5,7 @@
   if (consent) consent.addEventListener('change', () => { optedIn = consent.checked; });
 
   window.LAUseCases = {
+    hasConsent: () => optedIn,
     async record(event, path, topic = 'none', issue = 'none') {
       if (!optedIn) return false;
       const payload = { event, path, topic, issue };

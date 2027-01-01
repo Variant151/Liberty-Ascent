@@ -4,6 +4,8 @@
 .toolkit-intro { display: grid; gap: 8px; margin-bottom: 20px; }
 .toolkit-intro p, .tool-heading > p:last-child { max-width: 65ch; color: var(--ink-soft); }
 
+.toolkit-consent { max-width: 720px; margin-top: 40px; }
+
 .prefill-panel {
   display: flex;
   align-items: center;
